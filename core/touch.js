@@ -43,7 +43,7 @@
   };
   T.TUNED = TUNED;
   // (a phone gets its smaller hub before anything is drawn)
-  if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) document.documentElement.classList.add('touched');
+  if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) { const de = typeof document !== 'undefined' && document.documentElement; if (de && de.classList) de.classList.add('touched'); }
 
   // Where the pieces start (x, y out of 1000). Buttons fill SLOTS in order, from the thumb's resting place outward.
   const HOME = { stick: [150, 740], pause: [965, 65], more: [895, 65], rclick: [925, 270], zin: [45, 330], zout: [45, 450] }; // (❚❚ and ⋯ sit where the desktop Pause button was)
@@ -55,7 +55,7 @@
 
   /* ---------- when it is on ---------- */
   const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  T.wanted = () => { const m = S().mode; return m === 'on' || (m === 'auto' && (seen || coarse())); };
+  T.wanted = () => { const s = S(); if (!s) return false; const m = s.mode; return m === 'on' || (m === 'auto' && (seen || coarse())); };
   T.active = () => !!def && T.wanted() && !document.body.classList.contains('pad-on');
 
   /* ---------- pressing things (each press lasts at least one game update) ---------- */
