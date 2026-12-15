@@ -4,6 +4,10 @@
 (function (KP) {
   'use strict';
   KP.UPDATES = [
+    { id: 'K11-G', date: '2026-12-15', title: 'Phones: every game has its own touch controls, pinch to zoom in menus', items: [
+      ['hub', 'Every game now starts with touch buttons picked for it, with short names (Attack, Shop, Card ◀, Put down...). Only games where you walk or steer get a stick.'],
+      ['hub', 'In a game\'s own menus, pinch to zoom in on the screen and move around with two fingers. Pinch back out to see it all. Starting a match puts it back to normal.'],
+      ['catabolt', 'On a phone: Ammo ◀ and Ammo ▶ buttons pick your orb.'] ] },
     { id: 'K11-F', date: '2026-12-15', title: 'Phones: more room, less clutter', items: [
       ['hub', 'On a phone the stick and action buttons only show while you play. In a game\'s own menus you just tap, with Pause and ••• in the top corner.'],
       ['hub', 'The hub on a phone has a small title and one row of tabs you can swipe, so the games start higher up. The Pause box fits on the screen in two columns.'],

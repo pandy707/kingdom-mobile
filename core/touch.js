@@ -15,15 +15,33 @@
   const S = () => KP.settings.data().touch;
   const BASE = 52; // a button's size in px at 100 %
 
-  // Hand-tuned games: which buttons they start with, whether a finger clicks or only aims, and whether there is a stick.
+  // Every game, picked by hand (K11-G): the buttons it starts with (first = under the thumb), their names, whether there is
+  // a stick, whether a finger clicks or only aims, the Right-click button and what the two wheel buttons say. Anything else
+  // the game has is in the ••• menu, and players can change all of it under Pause > Touch controls.
   const TUNED = {
-    galaxyships: { buttons: ['a:boost', 'a:front', 'a:auto', 'a:smart', 'a:dock', 'a:map'], rclick: false },
-    inkknight: { buttons: ['a:jump', 'a:inkL', 'a:inkR', 'a:erase'], rclick: false },
-    bilgeblade: { tap: 'aim', buttons: ['a:swing', 'a:heavy', 'a:stab', 'a:roll', 'a:fire', 'a:pick'], rclick: false },
-    moonblade: { buttons: ['a:punch', 'a:kick', 'a:block', 'a:art', 'a:throw', 'a:weapon'], rclick: false },
-    lightline: { tap: 'aim', buttons: ['a:boost', 'a:turnLeft', 'a:turnRight', 'a:fastForward'], rclick: false },
-    tictactoe: { stick: false, buttons: ['a:again'], rclick: false },
+    'banner-war': { buttons: ['a:selectAll', 'a:orderAttack', 'a:orderDefend', 'a:orderRally', 'a:unitMiner', 'a:unit1', 'a:unit2'],
+      names: { selectAll: 'Army', orderAttack: 'Attack', orderDefend: 'Defend', orderRally: 'Rally', unitMiner: 'Miner', unit1: 'Footman', unit2: 'Archer', command: 'Move' } },
+    claimfield: { buttons: ['a:sprint', 'a:selectAll', 'a:direct', 'a:build1', 'a:build2', 'a:buy1', 'a:buy2'],
+      names: { sprint: 'Sprint', selectAll: 'Army', direct: 'Attack', build1: 'Factory', build2: 'Barracks', buy1: 'Soldier', buy2: 'Archer', walkMouse: 'Walk to' } },
+    lightline: { tap: 'aim', buttons: ['a:boost', 'a:turnLeft', 'a:turnRight', 'a:fastForward'], rclick: false, names: { turnLeft: 'Turn ◀', turnRight: 'Turn ▶', fastForward: 'Fast' } },
+    tictactoe: { stick: false, buttons: ['a:again'], rclick: false, names: { again: 'New game' } },
+    puttsoccer: { stick: false, buttons: ['a:shoot', 'a:clearAims'], names: { shoot: 'GO', clearAims: 'Clear', cancel: 'Un-aim' } },
     brickslide: { stick: false, buttons: ['a:undo', 'a:restart'] },
+    catabolt: { buttons: ['a:shop', 'a:fast'], rclick: false, wheel: ['◀ Ammo', 'Ammo ▶'], names: { shop: 'Shop', fast: 'Fast' } },
+    tidebound: { buttons: ['a:next', 'a:fireL', 'a:fireR', 'a:dash', 'a:board'], rclick: false, names: { next: 'Fire', fireL: 'Fire ◀', fireR: 'Fire ▶', dash: 'Full sail', board: 'Board' } },
+    dyeland: { stick: false, buttons: ['a:turnL', 'a:turnR'], names: { turnL: 'Turn ◀', turnR: 'Turn ▶', cancel: 'Info' } },
+    honeycut: { stick: false, buttons: ['a:flip', 'a:again'], rclick: false, names: { flip: 'Turn', again: 'Again' } },
+    kindlewyrm: { stick: false, buttons: ['a:charm', 'a:again'], rclick: false, names: { charm: 'Charm', again: 'Again' } },
+    creasefall: { stick: false, buttons: ['a:rally', 'a:fast', 'a:swap', 'a:cancel', 'a:peek', 'a:skip'], rclick: false,
+      names: { rally: 'Rally', fast: 'Faster', swap: 'New pages', cancel: 'Take back', peek: 'Peek', skip: 'Skip' } },
+    underkeep: { stick: false, buttons: ['a:drop', 'a:buy', 'a:quick', 'a:lookUp', 'a:lookDown'], names: { drop: 'Drop', buy: 'Buy', quick: 'Quick merge', lookUp: 'Look up', lookDown: 'Look down' } },
+    sandjar: { stick: false, buttons: ['a:undo', 'a:drop', 'a:shake', 'a:addjar', 'a:restart'], rclick: false, names: { undo: 'Undo', drop: 'Put down', shake: 'Shake', addjar: '+Jar', restart: 'Restart' } },
+    boltbrigade: { stick: false, buttons: ['a:march', 'a:again'], rclick: false, names: { march: 'March', again: 'Again' } },
+    bilgeblade: { tap: 'aim', buttons: ['a:swing', 'a:heavy', 'a:stab', 'a:roll', 'a:fire', 'a:pick'], rclick: false, names: { swing: 'Slash', fire: 'Fire' } },
+    galaxyships: { buttons: ['a:boost', 'a:front', 'a:auto', 'a:smart', 'a:dock', 'a:map'], rclick: false },
+    reefkeepers: { stick: false, buttons: ['a:prev', 'a:next', 'a:cancel', 'a:net', 'a:speed'], rclick: false, names: { prev: 'Card ◀', next: 'Card ▶', cancel: 'Put down', net: 'Net', speed: '2× speed' } },
+    moonblade: { buttons: ['a:punch', 'a:kick', 'a:block', 'a:art', 'a:throw', 'a:weapon'], rclick: false, names: { art: 'Shadow Art' } },
+    inkknight: { buttons: ['a:jump', 'a:inkL', 'a:inkR', 'a:erase'], rclick: false, names: { inkL: 'Ink ◀', inkR: 'Ink ▶' } },
   };
   T.TUNED = TUNED;
   // (a phone gets its smaller hub before anything is drawn)
@@ -80,6 +98,7 @@
     menu = on;
     if (layer) layer.classList.toggle('t-menu', on);
     if (on && !editing) { liftAll(); stickOff(); setArmed(0); }
+    if (!on) resetView(); // (a match always starts at the normal size)
   }
   function tapMode() { return S().tap[gid] || (TUNED[gid] && TUNED[gid].tap) || 'click'; }
 
@@ -115,6 +134,8 @@
     return w.join(' ');
   }
   function nameOf(b) {
+    const own = TUNED[gid] && TUNED[gid].names && b.startsWith('a:') && TUNED[gid].names[b.slice(2)];
+    if (own) return own;
     const n = short(labelOf(b));
     if (b.startsWith('k:')) return n;
     const twin = actionList().some((a) => a.id !== b.slice(2) && short(a.label) === n); // (inkL and inkR are both "Ink")
@@ -184,7 +205,7 @@
     if (hasStick()) add('stick', 'stick', 'Move stick', null, { knob: null });
     add('pause', 'small', '❚❚', null, { fn: () => { if (KP.host.paused) KP.host.resume(); else KP.host.pause(); } });
     add('more', 'small', '•••', null, { fn: openDrawer });
-    if (hasWheel()) { add('zin', 'small', '＋', 'wheel:-1'); add('zout', 'small', '－', 'wheel:1'); }
+    if (hasWheel()) { const w = TUNED[gid] && TUNED[gid].wheel; if (w) { add('zin', 'btn', w[0], 'wheel:-1'); add('zout', 'btn', w[1], 'wheel:1'); } else { add('zin', 'small', '＋', 'wheel:-1'); add('zout', 'small', '－', 'wheel:1'); } }
     if (hasRclick()) { const ra = rightAction(); add('rclick', 'btn', nameOf('a:' + ra.id), null, { toggle: true }); }
     const bl = buttons(), names = bl.map(nameOf);
     bl.forEach((b, i) => add('b:' + b, 'btn', names.indexOf(names[i]) !== i || names.lastIndexOf(names[i]) !== i ? pretty(b.slice(2)) : names[i], codeOf(b)));
@@ -276,7 +297,7 @@
     if (fingers.size === 1) {
       const btn = rArmed ? 'Mouse2' : 'Mouse0';
       if (rArmed === 1) setArmed(0);
-      main = { id: e.pointerId, btn, pressed: false, t: performance.now(), wait: hasWheel() && btn === 'Mouse0' };
+      main = { id: e.pointerId, btn, pressed: false, t: performance.now(), wait: (hasWheel() || menu) && btn === 'Mouse0' }; // (a pinch must never click: wait a moment for a second finger)
       aimAt(e.clientX, e.clientY);
       if (fingerMode() === 'click' && !main.wait) { press(main.btn); main.pressed = true; }
     } else if (fingers.size === 2) {
@@ -284,7 +305,7 @@
       if (main && main.pressed) { lift(main.btn); }
       if (main) main.dead = true;
       const [a, b] = [...fingers.values()];
-      gesture = { d: Math.hypot(a.x - b.x, a.y - b.y), acc: 0, t: performance.now(), moved: false };
+      gesture = { d: Math.hypot(a.x - b.x, a.y - b.y), acc: 0, t: performance.now(), moved: false, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, view: menu };
     }
   }
   function gameMove(e) {
@@ -292,6 +313,13 @@
     f.x = e.clientX; f.y = e.clientY;
     if (gesture && fingers.size >= 2) {
       const [a, b] = [...fingers.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (gesture.view) { // (in a game's menus: pinch zooms the picture itself, two fingers move it)
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        zoomView(d / Math.max(1, gesture.d), mx, my, mx - gesture.mx, my - gesture.my);
+        if (Math.abs(d - gesture.d) > 2 || Math.hypot(mx - gesture.mx, my - gesture.my) > 2) gesture.moved = true;
+        gesture.d = d; gesture.mx = mx; gesture.my = my;
+        return;
+      }
       gesture.acc += d - gesture.d; gesture.d = d;
       if (Math.abs(gesture.acc) > 10) gesture.moved = true;
       while (gesture.acc > 38) { KP.input.wheel(-1); gesture.acc -= 38; }
@@ -326,6 +354,28 @@
   function waitCheck() {
     if (main && main.wait && !main.pressed && !main.dead && !gesture && fingerMode() === 'click' && performance.now() - main.t > 90) { press(main.btn); main.pressed = true; }
   }
+
+  /* ---------- pinch-zoom of the picture in a game's menus (K11-G) ---------- */
+  const view = { z: 1, x: 0, y: 0 };
+  function applyView() {
+    const st = document.querySelector('#game-screen .game-stage'); if (!st) return;
+    st.style.transformOrigin = '50% 50%';
+    st.style.transform = view.z === 1 ? '' : 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.z + ')';
+    KP.input.forget();
+  }
+  // k: how much bigger, around the screen point (cx, cy), then moved by (dx, dy)
+  function zoomView(k, cx, cy, dx, dy) {
+    const st = document.querySelector('#game-screen .game-stage'); if (!st) return;
+    const r = st.getBoundingClientRect(), w = r.width / view.z, hgt = r.height / view.z; // (its size without the zoom)
+    const ox = r.left - view.x + (r.width - w) / 2 + w / 2, oy = r.top - view.y + (r.height - hgt) / 2 + hgt / 2; // its middle, unmoved
+    const z = KP.clamp(view.z * k, 1, 3), q = z / view.z;
+    let x = (cx - ox) - ((cx - ox) - view.x) * q + dx, y = (cy - oy) - ((cy - oy) - view.y) * q + dy;
+    const mx = ((z - 1) * w) / 2, my = ((z - 1) * hgt) / 2;
+    view.z = z < 1.03 ? 1 : z; view.x = view.z === 1 ? 0 : KP.clamp(x, -mx, mx); view.y = view.z === 1 ? 0 : KP.clamp(y, -my, my);
+    applyView();
+  }
+  function resetView() { if (view.z !== 1 || view.x || view.y) { view.z = 1; view.x = view.y = 0; applyView(); } }
+  T.view = view;
 
   /* ---------- the ⋯ drawer: every action, the editor, full screen ---------- */
   function openDrawer() {
@@ -490,7 +540,7 @@
     window.addEventListener('touchstart', () => { if (!seen) { seen = true; document.documentElement.classList.add('touched'); if (def && !built) build(); show(); } }, { capture: true, passive: true });
     window.addEventListener('resize', () => { layoutAll(); rotateCheck(); if (editing) drawPanel(); });
     KP.on('game:start', (d) => { def = d; gid = d.id; menu = false; if (layer) layer.classList.remove('t-menu'); rotOk = false; built = false; editing = false; if (T.wanted()) { build(); goFull(); awake(); } else show(); });
-    KP.on('game:exit', () => { stopEdit(); closeDrawer(); liftAll(); stickOff(); setArmed(0); fingers.clear(); main = null; gesture = null; def = null; gid = null; built = false; if (layer) { layer.replaceChildren(); layer.hidden = true; } els.clear(); document.body.classList.remove('touch-on'); if (rot) { rot.remove(); rot = null; } sleep(); });
+    KP.on('game:exit', () => { resetView(); stopEdit(); closeDrawer(); liftAll(); stickOff(); setArmed(0); fingers.clear(); main = null; gesture = null; def = null; gid = null; built = false; if (layer) { layer.replaceChildren(); layer.hidden = true; } els.clear(); document.body.classList.remove('touch-on'); if (rot) { rot.remove(); rot = null; } sleep(); });
     KP.on('settings', (e) => { if (!def || (e && e.changed !== 'touch' && e.changed !== '*' && e.changed !== 'controls')) return; if (!built && T.wanted()) build(); else { layoutAll(); show(); } });
     KP.on('visible', () => awake());
     document.addEventListener('contextmenu', (e) => { if (document.body.classList.contains('touch-on') && e.target && e.target.closest && e.target.closest('#game-screen')) e.preventDefault(); }, true);
