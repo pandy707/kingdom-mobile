@@ -4,6 +4,9 @@
 (function (KP) {
   'use strict';
   KP.UPDATES = [
+    { id: 'K11-H', date: '2026-12-15', title: 'Phones: pinch the hub to zoom', items: [
+      ['hub', 'On a phone, pinch anywhere in the hub to zoom out (down to 60%) or in (up to 150%). Everything moves around to fit: zoomed out you see more games in a row, and all the tabs fit.'],
+      ['hub', 'It is the same as Settings > Interface > UI size, and it is kept for next time. On a computer the smallest UI size is now 60% too.'] ] },
     { id: 'K11-G', date: '2026-12-15', title: 'Phones: every game has its own touch controls, pinch to zoom in menus', items: [
       ['hub', 'Every game now starts with touch buttons picked for it, with short names (Attack, Shop, Card ◀, Put down...). Only games where you walk or steer get a stick.'],
       ['hub', 'In a game\'s own menus, pinch to zoom in on the screen and move around with two fingers. Pinch back out to see it all. Starting a match puts it back to normal.'],

@@ -675,7 +675,7 @@ body.touch-on .game-hud .hud-pause, body.touch-on .game-hud .hud-help { display:
 @media (max-height: 520px), (max-width: 600px) {
   html.touched .top { padding: max(.35rem, env(safe-area-inset-top)) 1rem .15rem; }
   html.touched .brand { gap: .5rem; }
-  html.touched .brand .pixel-icon svg { width: 30px; height: auto; }
+  html.touched .brand .pixel-icon svg { width: calc(30px * var(--ui-scale, 1)); height: auto; }
   html.touched .title { font-size: 1.35rem; }
   html.touched .tagline { display: none; }
   html.touched .tabs {
@@ -717,3 +717,15 @@ body.touch-on .game-hud .hud-pause, body.touch-on .game-hud .hud-help { display:
 @media (max-width: 600px) {
   html.touched .game-overlay .overlay-box { grid-template-columns: 1fr; }
 }
+
+/* ---------- the hub zooms with a pinch (K11-H) ---------- */
+/* card grids grow and shrink with the UI size, so zooming out fits more cards in a row */
+html.touched .grid { grid-template-columns: repeat(auto-fill, minmax(min(calc(260px * var(--ui-scale, 1)), 100%), 1fr)); gap: calc(1rem * .8); }
+html.touched .theme-grid { grid-template-columns: repeat(auto-fill, minmax(min(calc(170px * var(--ui-scale, 1)), 100%), 1fr)); }
+html.touched .info-list { grid-template-columns: repeat(auto-fill, minmax(min(calc(200px * var(--ui-scale, 1)), 100%), 1fr)); }
+html.touched .ach-grid { grid-template-columns: repeat(auto-fill, minmax(min(calc(250px * var(--ui-scale, 1)), 100%), 1fr)); }
+html.touched .bg-grid { grid-template-columns: repeat(auto-fill, minmax(min(calc(150px * var(--ui-scale, 1)), 100%), 1fr)); }
+html.touched .shop-grid { grid-template-columns: repeat(auto-fill, minmax(min(calc(215px * var(--ui-scale, 1)), 100%), 1fr)); }
+html.touched .style-cards { grid-template-columns: repeat(auto-fill, minmax(min(calc(220px * var(--ui-scale, 1)), 100%), 1fr)); }
+.t-zoom-pill { position: fixed; z-index: 95; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: .5rem 1rem; border-radius: 999px;
+  background: rgba(20,14,8,.85); color: #fff3cf; font: 800 18px/1.2 system-ui, sans-serif; pointer-events: none; border: 2px solid rgba(240,200,110,.8); }

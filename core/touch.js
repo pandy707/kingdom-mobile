@@ -525,6 +525,37 @@
     } else if (!want && rot) { rot.remove(); rot = null; }
   }
 
+  /* ---------- pinch the hub to zoom it out or in (K11-H) ----------
+     Two fingers anywhere outside a game change the UI size live (60..150 %), and everything flows again to fit. It is the
+     same UI size as Settings > Interface, saved when the fingers let go. The browser's own page zoom is kept out of it. */
+  let hz = null, pill = null;
+  const hubPinch = () => !def || !document.body.classList.contains('in-game');
+  function hubStart(e) {
+    if (e.touches.length !== 2 || !hubPinch()) return;
+    const [a, b] = e.touches, v = document.querySelector('#app .view');
+    hz = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), s: KP.settings.data().interface.uiScale, now: KP.settings.data().interface.uiScale,
+      v, ratio: v && v.scrollHeight > v.clientHeight ? v.scrollTop / (v.scrollHeight - v.clientHeight) : 0 };
+    e.preventDefault();
+  }
+  function hubMove(e) {
+    if (!hz || e.touches.length !== 2) return;
+    e.preventDefault();
+    const [a, b] = e.touches, d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    const s = Math.round(KP.clamp(hz.s * (d / Math.max(1, hz.d)), KP.UI_SIZE.min, KP.UI_SIZE.max));
+    if (s === hz.now) return;
+    hz.now = s;
+    document.documentElement.style.setProperty('--ui-scale', String(s / 100));
+    if (hz.v) hz.v.scrollTop = hz.ratio * (hz.v.scrollHeight - hz.v.clientHeight); // (stay at the same place in the list)
+    if (!pill) { pill = h('div', { class: 't-zoom-pill' }); document.body.append(pill); }
+    pill.textContent = s + '%';
+  }
+  function hubEnd(e) {
+    if (!hz || e.touches.length) return;
+    const s = Math.round(hz.now / 5) * 5; hz = null;
+    if (pill) { const p = pill; pill = null; setTimeout(() => p.remove(), 500); }
+    if (s !== KP.settings.data().interface.uiScale) KP.settings.patch('interface', { uiScale: s }); else KP.settings.applyAll();
+  }
+
   /* ---------- start up ---------- */
   T.init = function () {
     const screenEl = document.getElementById('game-screen');
@@ -539,6 +570,10 @@
     // the first touch anywhere turns Auto on, even on a laptop with a touch screen
     window.addEventListener('touchstart', () => { if (!seen) { seen = true; document.documentElement.classList.add('touched'); if (def && !built) build(); show(); } }, { capture: true, passive: true });
     window.addEventListener('resize', () => { layoutAll(); rotateCheck(); if (editing) drawPanel(); });
+    window.addEventListener('touchstart', hubStart, { capture: true, passive: false });
+    window.addEventListener('touchmove', hubMove, { capture: true, passive: false });
+    window.addEventListener('touchend', hubEnd, true); window.addEventListener('touchcancel', hubEnd, true);
+    for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }); // (iPhone Safari's own page zoom)
     KP.on('game:start', (d) => { def = d; gid = d.id; menu = false; if (layer) layer.classList.remove('t-menu'); rotOk = false; built = false; editing = false; if (T.wanted()) { build(); goFull(); awake(); } else show(); });
     KP.on('game:exit', () => { resetView(); stopEdit(); closeDrawer(); liftAll(); stickOff(); setArmed(0); fingers.clear(); main = null; gesture = null; def = null; gid = null; built = false; if (layer) { layer.replaceChildren(); layer.hidden = true; } els.clear(); document.body.classList.remove('touch-on'); if (rot) { rot.remove(); rot = null; } sleep(); });
     KP.on('settings', (e) => { if (!def || (e && e.changed !== 'touch' && e.changed !== '*' && e.changed !== 'controls')) return; if (!built && T.wanted()) build(); else { layoutAll(); show(); } });
