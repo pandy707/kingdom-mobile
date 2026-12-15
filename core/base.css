@@ -729,3 +729,41 @@ html.touched .shop-grid { grid-template-columns: repeat(auto-fill, minmax(min(ca
 html.touched .style-cards { grid-template-columns: repeat(auto-fill, minmax(min(calc(220px * var(--ui-scale, 1)), 100%), 1fr)); }
 .t-zoom-pill { position: fixed; z-index: 95; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: .5rem 1rem; border-radius: 999px;
   background: rgba(20,14,8,.85); color: #fff3cf; font: 800 18px/1.2 system-ui, sans-serif; pointer-events: none; border: 2px solid rgba(240,200,110,.8); }
+
+/* ---------- K11-I: phone feel ---------- */
+/* a button takes a touch a little outside its ring, so a thumb doesn't have to be exact */
+#touch-layer .t-btn::before, #touch-layer .t-small::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
+#touch-layer .t-btn, #touch-layer .t-small { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* a button that can't do anything right now fades away instead of taking room in your head */
+#touch-layer .t-el.t-idle { opacity: 0 !important; pointer-events: none; transition: opacity .2s; }
+#touch-layer .t-el { transition: transform .06s, opacity .2s; }
+#touch-layer.t-editing .t-el.t-idle { opacity: 1 !important; pointer-events: auto; }
+
+/* ---------- K11-I: hub on a phone, less to scroll past ---------- */
+@media (max-height: 520px), (max-width: 600px) {
+  /* rows of sub-tabs (Settings, Shop, Updates) are one row you swipe, like the main tabs */
+  html.touched :is(.settings-nav, .shop-nav, .up-nav) {
+    display: flex; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; gap: .35rem; padding-bottom: .3rem;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; flex-direction: row;
+  }
+  html.touched :is(.settings-nav, .shop-nav, .up-nav)::-webkit-scrollbar { display: none; }
+  html.touched :is(.settings-nav, .shop-nav, .up-nav) .subtab { flex: 0 0 auto; min-height: 2.4rem; padding: .3rem .7rem; font-size: .9rem; white-space: nowrap; }
+  html.touched .shop-layout { display: block; }
+  /* the Shop's heading: just the title and your Bread */
+  html.touched .shop-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .4rem; }
+  html.touched .shop-head p { display: none; }
+  html.touched .shop-head h2 { margin: 0; }
+  html.touched .shop-head .bread-box { padding: .25rem .6rem; margin: 0; transform: scale(.8); transform-origin: right center; }
+  html.touched .shop-how { font-size: .8rem; padding: .35rem .6rem; margin: 0 0 .5rem; }
+  /* every control is at least a thumb tall */
+  html.touched :is(.view, .modal) :is(button, .btn, select, input[type="text"], input[type="search"]) { min-height: 2.5rem; }
+  html.touched :is(.view, .modal) input[type="range"] { min-height: 2rem; }
+}
+/* upright phone: settings put the name above the control, so nothing is squeezed */
+@media (max-width: 600px) {
+  html.touched .set-row { flex-wrap: wrap; gap: .35rem .6rem; }
+  html.touched .set-row .set-control { flex: 1 1 100%; }
+}
+/* (K11-I) zoomed far out, a game card's picture shrinks with the text, and a card never gets thinner than it can be read */
+html.touched .card-icon svg, html.touched .card-icon canvas, html.touched .card-icon img { width: calc(56px * var(--ui-scale, 1)) !important; height: auto !important; }
+html.touched .grid { grid-template-columns: repeat(auto-fill, minmax(min(max(150px, calc(260px * var(--ui-scale, 1))), 100%), 1fr)); }

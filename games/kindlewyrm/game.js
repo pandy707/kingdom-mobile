@@ -276,6 +276,7 @@
       return {
         update(dt) { t += dt; if (mode === 'play') updPlay(dt); else updMenu(); },
         render(alpha) { g = ctx.g; A.low = ctx.quality === 'low'; g.globalAlpha = 1; g.lineCap = 'butt'; if (mode !== 'play') layout(); if (mode === 'menu') drawMenu(); else if (mode === 'levels') drawLevels(); else if (mode === 'result') drawResult(); else drawPlay(cl(alpha == null ? 1 : alpha, 0, 1)); },
+        touchIdle: () => (mode === 'play' && S && !S.over && S.charms.some(Boolean) ? [] : ['charm']), // (K11-I: phone buttons that can't do anything now fade out)
         inMatch, back, onPause() {}, onResume() { if (mode === 'play' && S && !S.over) hold = Math.max(hold, 0.6); mx = inp.mouse.x; },
         padSpots: () => (mode === 'play' ? null : btns.map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h }))),
         dev: () => (mode === 'play' ? [

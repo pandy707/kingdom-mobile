@@ -633,7 +633,7 @@
           render();
         },
       }, s.label)));
-      if (looking) { things = collect(sections, searching(st)); results(); } else panel.replaceChildren(...[].concat(BUILDERS[st.section](st)));
+      if (looking) { things = collect(sections, searching(st)); results(); } else panel.replaceChildren(...[].concat(BUILDERS[st.section](st)).filter((x) => x != null && x !== false));
       };
       // (K4-N) a click that redraws the panel keeps your place: the page doesn't jump back up
       if (KP.ui && KP.ui.keepScroll) KP.ui.keepScroll(wrap, draw); else draw();

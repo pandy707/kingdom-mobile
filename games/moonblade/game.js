@@ -991,6 +991,7 @@
           worldOn = false; g.drawImage(buf, sx, sy, W, H);
         },
         padSpots: () => btns.filter((o) => !o.off).map((o) => ({ x: o.x * Z, y: o.y * Z, w: o.w * Z, h: o.h * Z })),
+        touchIdle: () => (M && M.p && M.p.ki >= 100 ? [] : ['art']), // (K11-I: phone buttons that can't do anything now fade out)
         inMatch: () => mode === 'fight' && !over, // (K10-I: the training menu is a menu)
         back: toMenu,
         dev: () => {

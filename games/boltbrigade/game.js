@@ -369,6 +369,7 @@
         },
         render() { g = ctx.g; g.globalAlpha = 1; if (mode === 'play') drawPlay(); else { drawMuster(); if (over === 'set') drawSet(); } drawWipe(); },
         inMatch: () => mode === 'play' && R && !R.over && !over,
+        touchIdle: () => (mode === 'play' && R && !R.over && !over ? [] : ['again']), // (K11-I: phone buttons that can't do anything now fade out)
         back() { if (over === 'set') { over = null; layout(); } else if (mode === 'play') go(toMuster); },
         padSpots: () => (mode === 'play' && !over ? null : btns.map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h }))),
         dev: () => (mode === 'play' && R && !R.over ? [{ label: 'Reach the gate', info: 'jumps to the gatehouse', fn: () => { R.d = Math.max(R.d, R.L.len - 0.05); return 'Nearly there'; } }, { label: '+50 knights', fn: () => { R.n = Math.min(BB.MAX, R.n + 50); return fmt(R.n) + ' knights'; } }, { label: 'x10 knights', info: 'no limit now', fn: () => { R.n = Math.min(BB.MAX, R.n * 10); return fmt(R.n) + ' knights'; } }]

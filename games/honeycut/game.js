@@ -242,6 +242,7 @@
       return {
         update(dt) { t += dt; if (mode === 'play') updPlay(dt); else { if (demo && mode === 'menu' && !calm()) { demo.step(dt); demo.events.length = 0; } updMenu(dt); } },
         render() { g = ctx.g; g.globalAlpha = 1; g.setLineDash([]); if (mode === 'menu') drawMenu(); else if (mode === 'levels') drawLevels(); else if (mode === 'bees') drawBees(); else if (mode === 'result') drawResult(); else drawPlay(); },
+        touchIdle: () => (mode === 'play' && lvl ? [] : ['again']), // (K11-I: phone buttons that can't do anything now fade out)
         inMatch: () => mode === 'play', back() { const m = lvl ? 'levels' : 'menu'; go(m); }, onPause() { drag = null; }, onResume() { if (mode === 'play') hold = Math.max(hold, 0.4); },
         padSpots: () => (mode === 'play' ? null : btns.map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h }))),
         dev: () => (mode === 'play' ? [

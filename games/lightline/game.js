@@ -434,7 +434,8 @@
         ];
       }
       const padSpots = () => (menu ? cardsAt().concat(oppsAt(), borderAt()) : null); // (K5-L)
-      return { dev: devTools, update, render, inMatch, back, padSpots, onPause() {}, destroy() { ctx.audio.music.stop(); } };
+      const touchIdle = () => { const me = m && m.bikes[0], out = []; if (!m || m.state === 'over' || m.state === 'count') out.push('boost'); if (!me || !me.alive || !m || m.state === 'over') out.push('turnLeft', 'turnRight'); return out; }; // (K11-I: phone buttons that can't do anything now fade out)
+      return { dev: devTools, update, render, inMatch, back, padSpots, touchIdle, onPause() {}, destroy() { ctx.audio.music.stop(); } };
     },
   });
 })();

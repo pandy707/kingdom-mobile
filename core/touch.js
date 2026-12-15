@@ -18,30 +18,28 @@
   // Every game, picked by hand (K11-G): the buttons it starts with (first = under the thumb), their names, whether there is
   // a stick, whether a finger clicks or only aims, the Right-click button and what the two wheel buttons say. Anything else
   // the game has is in the ••• menu, and players can change all of it under Pause > Touch controls.
+  // (K11-I) A button is only here if the game has nothing on screen to tap for it and a finger can't already do it.
   const TUNED = {
-    'banner-war': { buttons: ['a:selectAll', 'a:orderAttack', 'a:orderDefend', 'a:orderRally', 'a:unitMiner', 'a:unit1', 'a:unit2'],
-      names: { selectAll: 'Army', orderAttack: 'Attack', orderDefend: 'Defend', orderRally: 'Rally', unitMiner: 'Miner', unit1: 'Footman', unit2: 'Archer', command: 'Move' } },
-    claimfield: { buttons: ['a:sprint', 'a:selectAll', 'a:direct', 'a:build1', 'a:build2', 'a:buy1', 'a:buy2'],
-      names: { sprint: 'Sprint', selectAll: 'Army', direct: 'Attack', build1: 'Factory', build2: 'Barracks', buy1: 'Soldier', buy2: 'Archer', walkMouse: 'Walk to' } },
-    lightline: { tap: 'aim', buttons: ['a:boost', 'a:turnLeft', 'a:turnRight', 'a:fastForward'], rclick: false, names: { turnLeft: 'Turn ◀', turnRight: 'Turn ▶', fastForward: 'Fast' } },
-    tictactoe: { stick: false, buttons: ['a:again'], rclick: false, names: { again: 'New game' } },
-    puttsoccer: { stick: false, buttons: ['a:shoot', 'a:clearAims'], names: { shoot: 'GO', clearAims: 'Clear', cancel: 'Un-aim' } },
-    brickslide: { stick: false, buttons: ['a:undo', 'a:restart'] },
-    catabolt: { buttons: ['a:shop', 'a:fast'], rclick: false, wheel: ['◀ Ammo', 'Ammo ▶'], names: { shop: 'Shop', fast: 'Fast' } },
-    tidebound: { buttons: ['a:next', 'a:fireL', 'a:fireR', 'a:dash', 'a:board'], rclick: false, names: { next: 'Fire', fireL: 'Fire ◀', fireR: 'Fire ▶', dash: 'Full sail', board: 'Board' } },
-    dyeland: { stick: false, buttons: ['a:turnL', 'a:turnR'], names: { turnL: 'Turn ◀', turnR: 'Turn ▶', cancel: 'Info' } },
-    honeycut: { stick: false, buttons: ['a:flip', 'a:again'], rclick: false, names: { flip: 'Turn', again: 'Again' } },
-    kindlewyrm: { stick: false, buttons: ['a:charm', 'a:again'], rclick: false, names: { charm: 'Charm', again: 'Again' } },
-    creasefall: { stick: false, buttons: ['a:rally', 'a:fast', 'a:swap', 'a:cancel', 'a:peek', 'a:skip'], rclick: false,
-      names: { rally: 'Rally', fast: 'Faster', swap: 'New pages', cancel: 'Take back', peek: 'Peek', skip: 'Skip' } },
-    underkeep: { stick: false, buttons: ['a:drop', 'a:buy', 'a:quick', 'a:lookUp', 'a:lookDown'], names: { drop: 'Drop', buy: 'Buy', quick: 'Quick merge', lookUp: 'Look up', lookDown: 'Look down' } },
-    sandjar: { stick: false, buttons: ['a:undo', 'a:drop', 'a:shake', 'a:addjar', 'a:restart'], rclick: false, names: { undo: 'Undo', drop: 'Put down', shake: 'Shake', addjar: '+Jar', restart: 'Restart' } },
-    boltbrigade: { stick: false, buttons: ['a:march', 'a:again'], rclick: false, names: { march: 'March', again: 'Again' } },
-    bilgeblade: { tap: 'aim', buttons: ['a:swing', 'a:heavy', 'a:stab', 'a:roll', 'a:fire', 'a:pick'], rclick: false, names: { swing: 'Slash', fire: 'Fire' } },
-    galaxyships: { buttons: ['a:boost', 'a:front', 'a:auto', 'a:smart', 'a:dock', 'a:map'], rclick: false },
-    reefkeepers: { stick: false, buttons: ['a:prev', 'a:next', 'a:cancel', 'a:net', 'a:speed'], rclick: false, names: { prev: 'Card ◀', next: 'Card ▶', cancel: 'Put down', net: 'Net', speed: '2× speed' } },
-    moonblade: { buttons: ['a:punch', 'a:kick', 'a:block', 'a:art', 'a:throw', 'a:weapon'], rclick: false, names: { art: 'Shadow Art' } },
-    inkknight: { buttons: ['a:jump', 'a:inkL', 'a:inkR', 'a:erase'], rclick: false, names: { inkL: 'Ink ◀', inkR: 'Ink ▶' } },
+    'banner-war': { buttons: ['a:selectAll'], names: { selectAll: 'Army', command: 'Move' } }, // (orders and unit cards are on screen)
+    claimfield: { buttons: ['a:sprint', 'a:selectAll', 'a:direct'], names: { sprint: 'Sprint', selectAll: 'Army', direct: 'Attack', walkMouse: 'Walk to' } }, // (build and buy cards are on screen)
+    lightline: { tap: 'aim', buttons: ['a:boost', 'a:turnLeft', 'a:turnRight'], rclick: false, names: { turnLeft: 'Turn ◀', turnRight: 'Turn ▶' } },
+    tictactoe: { stick: false, buttons: [], rclick: false },
+    puttsoccer: { stick: false, buttons: [], names: { cancel: 'Un-aim' } }, // (GO and Clear are on screen)
+    brickslide: { stick: false, buttons: [], rclick: false },
+    catabolt: { buttons: [], wheel: false, names: { look: 'Look' } }, // (shop, fast and the ammo slots are on screen)
+    tidebound: { buttons: ['a:fireL', 'a:fireR', 'a:dash', 'a:board'], rclick: false, names: { fireL: 'Fire ◀', fireR: 'Fire ▶', dash: 'Full sail', board: 'Board' } },
+    dyeland: { stick: false, buttons: [], wheel: false, names: { cancel: 'Info' } }, // (drag on the cloth to aim)
+    honeycut: { stick: false, buttons: ['a:again'], rclick: false, wheel: false, names: { again: 'Restart' } }, // (drag on the cake turns the knife)
+    kindlewyrm: { stick: false, buttons: ['a:charm'], rclick: false, names: { charm: 'Charm' } },
+    creasefall: { stick: false, buttons: ['a:fast', 'a:cancel', 'a:peek'], rclick: false, names: { fast: 'Faster', cancel: 'Take back', peek: 'Peek' } }, // (Rally, Skip, New pages are on screen)
+    underkeep: { stick: false, buttons: ['a:quick'], names: { quick: 'Quick merge' } }, // (Drop, Buy and the map are on screen)
+    sandjar: { stick: false, buttons: [], rclick: false }, // (every boost is on screen)
+    boltbrigade: { stick: false, buttons: ['a:again'], rclick: false, names: { again: 'Restart' } },
+    bilgeblade: { tap: 'aim', buttons: ['a:heavy', 'a:stab', 'a:roll', 'a:fire', 'a:pick'], rclick: false, names: { fire: 'Fire' } }, // (a tap slashes)
+    galaxyships: { buttons: ['a:boost', 'a:front', 'a:auto', 'a:smart'], rclick: false }, // (Dock and Map are on screen)
+    reefkeepers: { stick: false, buttons: [], rclick: false }, // (cards, net and speed are on screen)
+    moonblade: { buttons: ['a:kick', 'a:block', 'a:art', 'a:throw', 'a:weapon'], rclick: false, names: { art: 'Shadow Art' } }, // (a tap punches)
+    inkknight: { buttons: ['a:jump'], names: { erase: 'Rub out' } }, // (tap a colour at the top to pick ink; Rub out arms the next touch)
   };
   T.TUNED = TUNED;
   // (a phone gets its smaller hub before anything is drawn)
@@ -205,11 +203,11 @@
     if (hasStick()) add('stick', 'stick', 'Move stick', null, { knob: null });
     add('pause', 'small', '❚❚', null, { fn: () => { if (KP.host.paused) KP.host.resume(); else KP.host.pause(); } });
     add('more', 'small', '•••', null, { fn: openDrawer });
-    if (hasWheel()) { const w = TUNED[gid] && TUNED[gid].wheel; if (w) { add('zin', 'btn', w[0], 'wheel:-1'); add('zout', 'btn', w[1], 'wheel:1'); } else { add('zin', 'small', '＋', 'wheel:-1'); add('zout', 'small', '－', 'wheel:1'); } }
+    if (hasWheel() && !(TUNED[gid] && TUNED[gid].wheel === false)) { const w = TUNED[gid] && TUNED[gid].wheel; if (w) { add('zin', 'btn', w[0], 'wheel:-1'); add('zout', 'btn', w[1], 'wheel:1'); } else { add('zin', 'small', '＋', 'wheel:-1'); add('zout', 'small', '－', 'wheel:1'); } }
     if (hasRclick()) { const ra = rightAction(); add('rclick', 'btn', nameOf('a:' + ra.id), null, { toggle: true }); }
     const bl = buttons(), names = bl.map(nameOf);
     bl.forEach((b, i) => add('b:' + b, 'btn', names.indexOf(names[i]) !== i || names.lastIndexOf(names[i]) !== i ? pretty(b.slice(2)) : names[i], codeOf(b)));
-    built = true;
+    built = true; idleKey = '';
     layoutAll();
     show();
   }
@@ -243,8 +241,17 @@
       return;
     }
     press(it.code);
-    const up = () => { it.el.classList.remove('t-down'); lift(it.code); it.el.removeEventListener('pointerup', up); it.el.removeEventListener('pointercancel', up); };
-    it.el.addEventListener('pointerup', up); it.el.addEventListener('pointercancel', up);
+    // (K11-I: a thumb can slide from one button onto the next, like Punch into Kick, without lifting)
+    let cur = it;
+    const mv = (ev) => {
+      const t = document.elementFromPoint(ev.clientX, ev.clientY), el = t && t.closest && t.closest('#touch-layer .t-btn');
+      const nx = el && [...els.values()].find((x) => x.el === el);
+      if (!nx || nx === cur || !nx.code || nx.toggle || nx.fn) return;
+      cur.el.classList.remove('t-down'); lift(cur.code);
+      cur = nx; cur.el.classList.add('t-down'); press(cur.code); buzz();
+    };
+    const up = () => { cur.el.classList.remove('t-down'); lift(cur.code); it.el.removeEventListener('pointermove', mv); it.el.removeEventListener('pointerup', up); it.el.removeEventListener('pointercancel', up); };
+    it.el.addEventListener('pointermove', mv); it.el.addEventListener('pointerup', up); it.el.addEventListener('pointercancel', up);
   }
 
   let stk = null; // { id, it, ox, oy, held: Set }
@@ -261,7 +268,12 @@
   function stickMove(e) {
     const it = stk.it, R = it.r * 0.85;
     let dx = e.clientX - stk.ox, dy = e.clientY - stk.oy;
-    const L = Math.hypot(dx, dy); if (L > R) { dx *= R / L; dy *= R / L; }
+    const L = Math.hypot(dx, dy);
+    if (L > R * 1.6 && S().stick === 'float') { // (K11-I: the floating stick follows a thumb that runs off it, so it never feels stuck)
+      const k = (L - R * 1.6) / L; stk.ox += dx * k; stk.oy += dy * k; dx = e.clientX - stk.ox; dy = e.clientY - stk.oy;
+      const s = safe(); it.el.style.left = (stk.ox - s.left - it.r) + 'px'; it.el.style.top = (stk.oy - s.top - it.r) + 'px';
+    }
+    { const l = Math.hypot(dx, dy); if (l > R) { dx *= R / l; dy *= R / l; } }
     it.knob.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
     const x = dx / R, y = dy / R, m = moves(), want = new Set();
     if (eff(def).padStick === 4) { stk.four = KP.PAD.four(x, y, stk.four); if (stk.four >= 0 && m[stk.four]) want.add(m[stk.four]); }
@@ -353,6 +365,21 @@
   // (waiting games: a still finger becomes a held click after a moment, so dragging still works)
   function waitCheck() {
     if (main && main.wait && !main.pressed && !main.dead && !gesture && fingerMode() === 'click' && performance.now() - main.t > 90) { press(main.btn); main.pressed = true; }
+  }
+
+  /* ---------- buttons that can't do anything right now fade out (K11-I) ----------
+     A game tells which with inst.touchIdle() -> [action ids]. A held button never fades under a thumb. */
+  let idleT = 0, idleKey = '';
+  function idleCheck() {
+    if (!def || !layer || layer.hidden || editing) return;
+    const now = performance.now(); if (now - idleT < 150) return; idleT = now;
+    const ids = new Set(KP.host.touchIdle() || []), key = [...ids].sort().join();
+    if (key === idleKey) return; idleKey = key;
+    for (const it of els.values()) {
+      const id = it.key.startsWith('b:a:') ? it.key.slice(4) : it.key === 'rclick' ? (rightAction() || {}).id : null;
+      const idle = !!id && ids.has(id) && !it.el.classList.contains('t-down');
+      it.el.classList.toggle('t-idle', idle);
+    }
   }
 
   /* ---------- pinch-zoom of the picture in a game's menus (K11-G) ---------- */
@@ -562,7 +589,7 @@
     layer = h('div', { id: 'touch-layer', hidden: true });
     screenEl.append(layer);
     KP.loop.add({ update() { tick++; for (const c of [...late]) if (tick >= downAt.get(c) + 2) { late.delete(c); KP.input.hold(c, false); downAt.delete(c); } } });
-    KP.loop.early(() => { waitCheck(); if (def) setMenu(!KP.host.inMatch); if (def && layer && !editing) { const hide = !T.active() || KP.host.paused || KP.host.ended; if (layer.hidden !== hide) { if (hide) { liftAll(); stickOff(); closeDrawer(); } show(); } } });
+    KP.loop.early(() => { waitCheck(); idleCheck(); if (def) setMenu(!KP.host.inMatch); if (def && layer && !editing) { const hide = !T.active() || KP.host.paused || KP.host.ended; if (layer.hidden !== hide) { if (hide) { liftAll(); stickOff(); closeDrawer(); } show(); } } });
     window.addEventListener('pointerdown', gameDown, { capture: true, passive: false });
     window.addEventListener('pointermove', gameMove, { capture: true, passive: true });
     window.addEventListener('pointerup', gameUp, true);

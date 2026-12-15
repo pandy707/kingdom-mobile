@@ -493,5 +493,7 @@
     padCell(i) { try { const p = S.inst && S.inst.padCell ? S.inst.padCell(i) : null; return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? p : null; } catch (e) { return null; } },
     padItems(b) { try { const w = S.inst && S.inst.padItems ? S.inst.padItems(b) : null; return w && Array.isArray(w.items) && w.items.length ? w : null; } catch (e) { return null; } }, // (K5-M)
     get inMatch() { return !S.inst || typeof S.inst.inMatch !== 'function' || inMatch(); }, // (K5-K: a game without menus of its own is always in one)
+    // (K11-I) the actions that can't do anything this moment, so a phone can fade their buttons: inst.touchIdle() -> [ids]
+    touchIdle() { try { const r = S.inst && typeof S.inst.touchIdle === 'function' ? S.inst.touchIdle() : null; return Array.isArray(r) ? r : null; } catch (e) { return null; } },
   };
 })(globalThis.KP);

@@ -317,6 +317,7 @@
 
       layout();
       return {
+        touchIdle: () => { const Y = R && R.you, out = []; if (!(R && R.K && R.K.stab) || (Y && Y.gun)) out.push('stab'); if (!(Y && Y.gun)) out.push('fire'); if (!(R && R.near && Y && Y.gun)) out.push('pick'); return out; }, // (K11-I: phone buttons that can't do anything now fade out)
         inMatch: () => mode === 'play', back: () => toBoard(), // (K11-F: the hub knows the level board is a menu: no touch buttons there, Quit goes back one)
         update(dt) {
           t += dt; shake = Math.max(0, shake - dt * 1.5);

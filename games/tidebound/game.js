@@ -961,7 +961,12 @@
         return deck.concat(hits);
       }
       const padItems = (b) => (screen === 'io' && io ? io.padItems(b) : null);
-      return { dev: devTools, update, render, inMatch, back, padSpots, padItems, onPause() {}, destroy() { if (io && !io.over) io.finish(); save(); ctx.audio.music.stop(); } };
+      const touchIdle = () => { // (K11-I: phone buttons that can't do anything now fade out)
+        const bat = screen === 'battle' && battle && !boarding && !battle.over, sea = screen === 'io' && io && !io.over, out = [];
+        if (!bat && !sea) out.push('fireL', 'fireR'); if (!sea) out.push('dash'); if (!(bat && TB.canBoard(battle))) out.push('board');
+        return out;
+      };
+      return { dev: devTools, update, render, inMatch, back, padSpots, padItems, touchIdle, onPause() {}, destroy() { if (io && !io.over) io.finish(); save(); ctx.audio.music.stop(); } };
     },
   });
 })();

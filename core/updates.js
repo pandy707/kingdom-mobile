@@ -4,6 +4,13 @@
 (function (KP) {
   'use strict';
   KP.UPDATES = [
+    { id: 'K11-I', date: '2026-12-15', title: 'Phones: fewer buttons, better feel, zoom out further', items: [
+      ['hub', 'Touch buttons that copy something you can already tap in the game are gone (GO, Shop, unit cards, card picks...). Sandjar, Reef Keepers, Brickslide and Tic-Tac-Toe now have no extra buttons at all.'],
+      ['hub', 'Buttons that can\'t do anything right now fade away: Board only shows when you are alongside, Charm only when you hold one, Fire only with a gun, and so on.'],
+      ['inkknight', 'On a phone: tap a colour at the top to pick your ink. Rub out is a toggle: tap it, then rub out with your finger.'],
+      ['hub', 'Slide your thumb from one button to the next without lifting it. The floating stick follows your thumb. Buttons catch a touch a little outside their ring.'],
+      ['hub', 'The hub pinches out down to 40%, and the game cards shrink neatly. Shop, Settings and Updates have one swipeable row of tabs on a phone, with less text up top.'],
+      ['hub', 'Fixed: a stray "null" under Settings > Dev Mode.'] ] },
     { id: 'K11-H', date: '2026-12-15', title: 'Phones: pinch the hub to zoom', items: [
       ['hub', 'On a phone, pinch anywhere in the hub to zoom out (down to 60%) or in (up to 150%). Everything moves around to fit: zoomed out you see more games in a row, and all the tabs fit.'],
       ['hub', 'It is the same as Settings > Interface > UI size, and it is kept for next time. On a computer the smallest UI size is now 60% too.'] ] },

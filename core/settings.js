@@ -277,7 +277,7 @@
       interface: {
         theme: pick(i.theme, OPTIONS.theme, D.interface.theme),
         background: pick(i.background, OPTIONS.background, D.interface.background),
-        uiScale: num(i.uiScale, 60, 150, D.interface.uiScale, 5), // (K11-H: 60 and 70 for a pinched-out phone)
+        uiScale: num(i.uiScale, 40, 150, D.interface.uiScale, 5), // (K11-H/I: down to 40 for a pinched-out phone)
         buttonSounds: bool(i.buttonSounds, D.interface.buttonSounds),
         menuMusic: bool(i.menuMusic, D.interface.menuMusic),
       },
@@ -327,7 +327,7 @@
   KP.CF_HUD_SIZES = [{ value: 70, label: 'Tiny' }, { value: 85, label: 'Small' }, { value: 100, label: 'Normal' }, { value: 115, label: 'Large' }];
   // (K4-X) UI size: the sizes offered as buttons (percent). Any step of 5 from 80 to 150 can still be set with - and +.
   KP.UI_SIZES = [{ value: 85, label: 'Small' }, { value: 100, label: 'Normal' }, { value: 115, label: 'Large' }, { value: 130, label: 'Larger' }, { value: 150, label: 'Huge' }];
-  KP.UI_SIZE = { min: 60, max: 150, step: 5 };
+  KP.UI_SIZE = { min: 40, max: 150, step: 5 };
   KP.SETTINGS_DEFAULTS = DEFAULTS;
   KP.SETTINGS_OPTIONS = OPTIONS;
 

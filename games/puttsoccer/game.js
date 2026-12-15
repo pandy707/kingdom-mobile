@@ -481,7 +481,8 @@
         ];
       }
       const padSpots = () => (screen === 'card' ? hits : null); // (K5-L: in a match the d-pad aims)
-      return { dev: devTools, update, render, inMatch, back, padSpots, destroy() {} };
+      const touchIdle = () => (screen === 'play' && g && !g.over && g.state === 'aim' ? [] : ['cancel']); // (K11-I: phone buttons that can't do anything now fade out)
+      return { dev: devTools, update, render, inMatch, back, padSpots, touchIdle, destroy() {} };
     },
   });
 })();

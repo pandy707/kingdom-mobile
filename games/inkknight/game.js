@@ -213,12 +213,13 @@
 
       /* ---------- play: input to rules, rules to juice ---------- */
       function pickInk(i) { if (i >= W.prof.inks) { SND.dry(); word(W.k.x + 3, W.k.y - 8, 'LOCKED', '#a0a8d0'); return; } if (W.c !== i) { W.c = i; SND.ink(i); word(W.k.x + 3, W.k.y - 8, INKS[i].name, INKC[i][2]); } }
-      let beatT = 0, lastInkTip = 0;
+      let beatT = 0, lastInkTip = 0, inkHit = []; // (where the ink picker's colours are on screen: a tap on one picks it)
       function play(dt) {
         const K = W.k, st = UI.stick();
         for (let i = 0; i < 4; i++) if (UI.pressed('ink' + (i + 1))) pickInk(i);
         const cyc = (UI.pressed('inkR') ? 1 : 0) - (UI.pressed('inkL') ? 1 : 0) + Math.sign(UI.mouse.wheel);
         if (cyc) pickInk((W.c + cyc + W.prof.inks) % W.prof.inks);
+        if (UI.pressed('draw') && UI.mouse.inside) { const hit = inkHit.find((r) => UI.mouse.x >= r.x - 1 && UI.mouse.x <= r.x + r.s && UI.mouse.y >= r.y - 1 && UI.mouse.y <= r.y + r.s); if (hit) { pickInk(hit.i); noDraw = true; } }
         // where the pen is: the mouse, or the right stick moving it (the hub hands the game its sticks in a page)
         const s2 = UI.stick2(), m = UI.mouse;
         if (s2.x || s2.y) { pen.pad = true; pen.sx = clamp(pen.sx + s2.x * UI.o.penSp * dt, 0, VW - 1); pen.sy = clamp(pen.sy + s2.y * UI.o.penSp * dt, 0, VH - 1); }
@@ -406,11 +407,13 @@
           UI.piece('well', x, y, w, h);
         }
         // the ink picker
+        inkHit = [];
         if (UI.on('inks')) {
           const sz = Math.round(11 * k), x = 2, y = UI.on('well') ? Math.max(24, Math.round(7 * k) + 16) : 2, w = 4 * (sz + 2) + 3 + 50, h = sz + 6;
-          panel(H, x, y, w, h);
+          panel(H, x, y, w, h); inkHit = [];
           for (let i = 0; i < 4; i++) {
             const sx = x + 3 + i * (sz + 2), sy = y + 3, lock = i >= W.prof.inks, on = i === W.c;
+            inkHit.push({ x: sx, y: sy, s: sz, i });
             R(H, sx, sy, sz, sz, on ? GOLD : '#5a4a3a'); R(H, sx + 1, sy + 1, sz - 2, sz - 2, '#1a1210');
             if (lock) { R(H, sx + sz / 2 - 2, sy + sz / 2 - 1, 4, 3, '#6a6070'); P(H, sx + sz / 2 - 1, sy + sz / 2 - 2, '#6a6070'); }
             else { orb(H, sx + sz / 2, sy + sz / 2, Math.max(2, sz / 2 - 2.5), INKC[i]); }
