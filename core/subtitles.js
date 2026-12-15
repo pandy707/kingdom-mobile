@@ -23,6 +23,7 @@
     const el = box();
     if (!el) return null;
     text = String(text);
+    if (opts.kind !== 'sound' && KP.touch && KP.touch.on && KP.touch.on(opts.gameId || (KP.host && KP.host.current && KP.host.current.id))) text = KP.touch.words(text); // (K11-F: 'tap', not 'click', on a phone)
     const line = KP.h('div', { class: 'sub-line' + (opts.kind === 'sound' ? ' sub-sound' : '') },
       opts.speaker ? KP.h('span', { class: 'sub-speaker' }, opts.speaker + ': ') : null,
       text);

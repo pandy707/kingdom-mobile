@@ -662,3 +662,58 @@ html[data-reduce-motion="on"] .t-phone { animation: none; }
 @media (pointer: coarse) {
   html.touched .btn { min-height: 2.5rem; }
 }
+
+/* ---------- phone layout pass (K11-F) ---------- */
+/* in a game's own menus: only ❚❚ and ⋯ (the editor still shows everything) */
+#touch-layer.t-menu:not(.t-editing) .t-stick, #touch-layer.t-menu:not(.t-editing) .t-btn,
+#touch-layer.t-menu:not(.t-editing) [data-key="zin"], #touch-layer.t-menu:not(.t-editing) [data-key="zout"] { display: none; }
+/* ❚❚ and ⋯ replace the desktop Pause / How to play buttons */
+body.touch-on .game-hud .hud-pause, body.touch-on .game-hud .hud-help { display: none !important; }
+#touch-layer .t-small { --t-op: .6; }
+
+/* the hub on a phone: short (sideways) or narrow (upright) */
+@media (max-height: 520px), (max-width: 600px) {
+  html.touched .top { padding: max(.35rem, env(safe-area-inset-top)) 1rem .15rem; }
+  html.touched .brand { gap: .5rem; }
+  html.touched .brand .pixel-icon svg { width: 30px; height: auto; }
+  html.touched .title { font-size: 1.35rem; }
+  html.touched .tagline { display: none; }
+  html.touched .tabs {
+    flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overflow-y: hidden; gap: .4rem;
+    padding: .35rem max(.75rem, env(safe-area-inset-right)) .45rem max(.75rem, env(safe-area-inset-left));
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  html.touched .tabs::-webkit-scrollbar { display: none; }
+  html.touched .tab { flex: 0 0 auto; padding: .35rem .75rem; font-size: .88rem; gap: .35rem; min-height: 2.4rem; }
+  html.touched .tab .pixel-icon svg { width: 16px; height: auto; }
+  html.touched .tab-bread { position: static; transform: none; margin-left: .3rem; padding: .05rem .45rem; font-size: .8rem; box-shadow: none; }
+  html.touched .foot { font-size: .68rem; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; padding-top: .15rem; padding-bottom: max(.15rem, env(safe-area-inset-bottom)); }
+  /* less heading, more games */
+  html.touched .view { padding: 0 max(.5rem, env(safe-area-inset-right)) .5rem max(.5rem, env(safe-area-inset-left)); }
+  html.touched .view > .panel { padding: .6rem .7rem; }
+  html.touched .view h2 { font-size: 1.25rem; margin: 0 0 .3rem; }
+  html.touched .games-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .4rem; }
+  html.touched .games-head > div { display: contents; }
+  html.touched .games-head p.dim { display: none; }
+  html.touched .games-head h2 { margin: 0; }
+  html.touched .games-head .random-game { padding: .35rem .8rem; font-size: .9rem; }
+  html.touched .find-bar { gap: .4rem; margin-bottom: .5rem; }
+  html.touched .find-bar input, html.touched .find-bar select { min-height: 2.4rem; padding-top: .25rem; padding-bottom: .25rem; }
+  /* the pause box: two columns, never taller than the screen */
+  html.touched .game-overlay { padding: .5rem; }
+  html.touched .game-overlay .overlay-box {
+    display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; width: min(560px, 100%);
+    max-height: calc(100dvh - 1rem); overflow-y: auto; padding: .7rem .8rem;
+  }
+  html.touched .game-overlay .overlay-box > :not(.btn) { grid-column: 1 / -1; }
+  html.touched .game-overlay .overlay-box h2 { font-size: 1.3rem; margin: 0; }
+  html.touched .game-overlay .overlay-box .btn { padding: .4rem .6rem; font-size: .9rem; min-height: 2.5rem; }
+  html.touched .game-overlay .overlay-box .btn.primary { grid-column: 1 / -1; }
+  /* windows (How to play, settings...) */
+  html.touched .modal-back { padding: .4rem; }
+  html.touched .modal { max-height: calc(100dvh - .8rem); padding: .7rem .8rem; }
+  html.touched .modal-head h2 { font-size: 1.2rem; }
+}
+@media (max-width: 600px) {
+  html.touched .game-overlay .overlay-box { grid-template-columns: 1fr; }
+}

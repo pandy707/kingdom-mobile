@@ -728,7 +728,7 @@
         h('span', {}, 'Kingdom Projects ' + KP.VERSION),
         bgKey = h('button', { class: 'foot-btn', title: 'Hide the hub and look at the background', onclick: lookNow }),
         h('span', {}, 'Offline')));
-    const nameKey = () => { const k = KP.input.keysFor('showBg', 'global').filter(Boolean)[0]; bgKey.textContent = (k ? KP.input.codeName(k) + ' · ' : '') + 'Show the background'; };
+    const nameKey = () => { const k = KP.input.keysFor('showBg', 'global').filter(Boolean)[0]; bgKey.textContent = (k && !document.documentElement.classList.contains('touched') ? KP.input.codeName(k) + ' · ' : '') + 'Show the background'; };
     nameKey(); KP.on('settings', nameKey);
     document.addEventListener('keydown', (e) => {
       const t = e.target, typing = t && t.closest && t.closest('input:not([type=range]), textarea, select, [contenteditable]');

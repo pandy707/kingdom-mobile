@@ -4,6 +4,11 @@
 (function (KP) {
   'use strict';
   KP.UPDATES = [
+    { id: 'K11-F', date: '2026-12-15', title: 'Phones: more room, less clutter', items: [
+      ['hub', 'On a phone the stick and action buttons only show while you play. In a game\'s own menus you just tap, with Pause and ••• in the top corner.'],
+      ['hub', 'The hub on a phone has a small title and one row of tabs you can swipe, so the games start higher up. The Pause box fits on the screen in two columns.'],
+      ['hub', 'Touch buttons are a little smaller and more see-through to start with (change them under Pause > Touch controls). Subtitles say tap instead of click.'],
+      ['bilgeblade', 'Quit from a level goes back to the level board first, like the other games.'] ] },
     { id: 'K11-E', date: '2026-12-15', title: 'Play on your phone', items: [
       ['hub', 'Kingdom Projects now works on phones and tablets. Open it from its web address and use "Add to Home Screen" to get an app icon. After the first visit it also works with no signal.'],
       ['hub', 'Every game gets touch controls: a stick for moving, round buttons for its actions, and your finger is the mouse. Pinch to zoom, tap with two fingers to right-click.'],

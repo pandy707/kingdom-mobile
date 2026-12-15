@@ -317,6 +317,7 @@
 
       layout();
       return {
+        inMatch: () => mode === 'play', back: () => toBoard(), // (K11-F: the hub knows the level board is a menu: no touch buttons there, Quit goes back one)
         update(dt) {
           t += dt; shake = Math.max(0, shake - dt * 1.5);
           const wd = dt * (mode === 'play' && !over ? slowNow : 1); /* (bits of the world slow down with it; words do not) */

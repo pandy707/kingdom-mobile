@@ -88,8 +88,8 @@
     hud = h('div', { class: 'game-hud' },
       titleEl,
       // (K5-O) in a game's own menus, How to Play is one press away (F1 anywhere, or View on a controller in the menus)
-      helpBtn = h('button', { class: 'btn small', hidden: true, onclick: () => help(), title: 'How to play (F1)' }, h('span', { class: 'pad-key view' }), '? How to play'),
-      pauseBtn = h('button', { class: 'btn small', onclick: () => pause(), title: 'Pause (Esc)' }, '❚❚ Pause'),
+      helpBtn = h('button', { class: 'btn small hud-help', hidden: true, onclick: () => help(), title: 'How to play (F1)' }, h('span', { class: 'pad-key view' }), '? How to play'),
+      pauseBtn = h('button', { class: 'btn small hud-pause', onclick: () => pause(), title: 'Pause (Esc)' }, '❚❚ Pause'),
       // (K5-B) the result box can be hidden to look at the game behind it; this brings it back
       showBtn = h('button', { class: 'btn small primary', hidden: true, onclick: () => showEnd(true), title: 'Show the results again' }, '▣ Show results'));
     pauseBox = h('div', { class: 'game-overlay', hidden: true });

@@ -90,7 +90,7 @@
     touch: {
       mode: 'auto',          // auto = on when the screen is touched | on | off
       size: 100,             // how big the stick and buttons are, 60..160 %
-      opacity: 70,           // 20..100 %
+      opacity: 60,           // 20..100 %
       stick: 'float',        // float = the stick starts where your thumb lands (left side) | fixed = it stays put
       leftHanded: false,     // stick on the right, buttons on the left
       haptics: true,         // a little buzz on a button press (Android)
