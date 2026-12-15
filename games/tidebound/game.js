@@ -964,9 +964,12 @@
       const touchIdle = () => { // (K11-I: phone buttons that can't do anything now fade out)
         const bat = screen === 'battle' && battle && !boarding && !battle.over, sea = screen === 'io' && io && !io.over, out = [];
         if (!bat && !sea) out.push('fireL', 'fireR'); if (!sea) out.push('dash'); if (!(bat && TB.canBoard(battle))) out.push('board');
+        const offer = offerNow(); ['pick1', 'pick2', 'pick3'].forEach((k, i) => { if (!offer || !offer.items[i]) out.push(k); });
         return out;
       };
-      return { dev: devTools, update, render, inMatch, back, padSpots, padItems, touchIdle, onPause() {}, destroy() { if (io && !io.over) io.finish(); save(); ctx.audio.music.stop(); } };
+      const offerNow = () => { try { return screen === 'io' && io && io.padItems ? io.padItems(8) : null; } catch (e) { return null; } };
+      const touchNames = () => { const o = offerNow(), r = {}; if (o) o.items.forEach((it, i) => { r['pick' + (i + 1)] = it[1]; }); return r; }; // (the upgrade cards' own names)
+      return { dev: devTools, update, render, inMatch, back, padSpots, padItems, touchIdle, touchNames, onPause() {}, destroy() { if (io && !io.over) io.finish(); save(); ctx.audio.music.stop(); } };
     },
   });
 })();

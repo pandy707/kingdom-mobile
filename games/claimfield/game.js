@@ -712,7 +712,7 @@
       // (K5-C) the campaign guide (pages over the map or the base) and the tutorial battle's steps
       let guide = null, tut = null;
       const keyOf = (a) => kl(a);
-      const keyWords = (s) => kf(s).replace(/\{(\w+)\}/g, (all, k) => k === 'move' ? [keyOf('up'), keyOf('left'), keyOf('down'), keyOf('right')].join(' ') : keyOf({ boost: 'sprint', use: 'defendArea', army: 'selectAll' }[k] || k));
+      const keyWords = (s) => kf(s).replace(/\{(\w+)\}/g, (all, k) => k === 'move' ? [...new Set([keyOf('up'), keyOf('left'), keyOf('down'), keyOf('right')])].join(' ') : keyOf({ boost: 'sprint', use: 'defendArea', army: 'selectAll' }[k] || k));
       let menuPage = 'title', titleIdx = 0, setupTab = 'match', menuT = 0, selY = null, mHits = [], hoverRow = null, keyPrev = {};
       const TITLE_ITEMS = [
         { id: 'campaign', label: 'CAMPAIGN', sub: 'Start at your home base, then take the kingdom region by region.' },
@@ -1735,7 +1735,7 @@
       const dockW = () => 10 + 5 * (48 + 4) + 14 + (CF.UNIT_LIST.length + 1) * (48 + 4) + 14 + 124 + 6;
       // at big sizes the bar and the minimap no longer fit side by side: the minimap (or the "Map" pill, w wide) goes above the bar
       const miniLift = (vW, w) => (UIDARK && 8 + dockW() * box.dock.w + 12 + (w || 128) + 8 > vW ? DOCK_H * box.dock.h + 12 : 0); // (K6-V: as stretched)
-      function hudK() { const k = (Number(gp().cfHudScale) || 100) / 100; return gp().claimfieldHud === 'classic' ? Math.min(1, k) : k; } // (the Classic bar is built for the full width)
+      function hudK() { const k = (Number(gp().cfHudScale) || 100) / 100 * (KP.touch && KP.touch.isTall && KP.touch.isTall() ? 1.5 : 1); return gp().claimfieldHud === 'classic' ? Math.min(1, k) : k; } // (K11-K: half again bigger upright on a phone) // (the Classic bar is built for the full width)
       // (K5-C) the tutorial: a goal box under your card; a new step is said out loud and flashes
       function tutTick() {
         if (!tut || m.over) return;
@@ -3081,7 +3081,7 @@
       // (K6-D) the menus' buttons, for the d-pad and the stick (not while you walk round your home base)
       const padSpots = () => ((baseMode ? !basePanel : !menu) ? null : mHits.filter((h) => (h.fn || h.title != null) && !h.off && (!guide || h.guide)).map((h) => ({ x: h.x, y: h.y, w: h.w, h: h.h })));
       // (K11-J) phone buttons: what does nothing now fades, and E is Use at home, Defend in battle
-      const touchIdle = () => (menu ? [] : baseMode ? ['selectAll', 'direct', ...(baseNear && !basePanel ? [] : ['defendArea'])] : ['k:Backspace']);
+      const touchIdle = () => (menu ? [] : baseMode ? ['selectAll', 'direct', 'build1', 'build2', 'build3', 'build4', 'buildHouse', 'buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'buy6', 'buyBuilder', 'stance', 'clearAll', ...(baseNear && !basePanel ? [] : ['defendArea'])] : ['k:Backspace']);
       const touchNames = () => ({ defendArea: baseMode ? 'Use' : 'Defend' });
       return { dev: devTools, update, render, inMatch, back, padSpots, padAim, touchIdle, touchNames, onPause() {}, destroy() { ctx.audio.music.stop(); setCursor(''); } };
     },

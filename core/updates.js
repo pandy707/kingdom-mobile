@@ -4,9 +4,19 @@
 (function (KP) {
   'use strict';
   KP.UPDATES = [
+    { id: 'K11-K', date: '2026-12-15', title: 'Phones: every game plays upright', items: [
+      ['hub', 'All 20 games play upright now. The last 8 get big copies of their small on-screen buttons in the space under the game.'],
+      ['banner-war', 'Upright on a phone: every order and unit card is a big button with its price; cards you do not have yet stay hidden.'],
+      ['claimfield', 'Upright on a phone: build and buy buttons under the game, and the HUD is half again bigger.'],
+      ['galaxyships', 'Upright on a phone: stat points, ship picks, Dock and Map are big buttons; they only show when you can use them.'],
+      ['dyeland', 'Upright on a phone: the stick moves the marker, and each card button shows its card and price.'],
+      ['reefkeepers', 'Upright on a phone: each card button shows its critter and price.'],
+      ['tidebound', 'Upright on a phone: the upgrade picks are big buttons with their names.'],
+      ['creasefall', 'Upright on a phone: Choose, Rally, pages and lines are big buttons; the stick moves the marker.'],
+      ['underkeep', 'Upright on a phone: Pick up, Melt, Buy, Drop and the upgrades are big buttons; the stick moves the marker.'],
+      ['claimfield', 'A hint no longer says Stick four times.'] ] },
     { id: 'K11-J', date: '2026-12-15', title: 'Phones: play upright, controls off the game', items: [
       ['hub', 'Hold your phone upright in 12 games: the game sits at the top and every control gets the space under it.'],
-      ['hub', 'Banner War, Claimfield, Galaxy Ships, Tidebound, Dye Land, Creasefall, Underkeep and Reef Keepers have too much small print: they still ask you to turn the phone.'],
       ['hub', 'Sideways on a long phone, the controls move into the black bars at the sides: ❚❚ and ••• no longer cover health bars and timers. A thumb anywhere in the left bar is the stick.'],
       ['hub', 'Upright, in aim games (Bilge Blade, Lightline) the top half of the space under the game is a trackpad for the whole picture.'],
       ['moonblade', 'On a phone: the Punch button is back.'],

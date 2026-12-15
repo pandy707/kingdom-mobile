@@ -775,3 +775,5 @@ body.t-tall #game-screen { background: #0d0a07; }
 #touch-layer .t-pad { position: absolute; border: 2px dashed rgba(240,200,110,.25); border-radius: 18px; pointer-events: none; display: grid; place-items: start center; }
 #touch-layer .t-pad span { margin-top: .5rem; color: rgba(255,243,207,.35); font: 700 13px/1 system-ui, sans-serif; letter-spacing: .05em; }
 #touch-layer.t-menu .t-pad { display: none; }
+#touch-layer .t-el.t-pill { border-radius: 14px; }
+#touch-layer .t-el.t-pill .t-lab { word-break: normal; overflow-wrap: normal; white-space: normal; max-width: 100%; line-height: 1.1; }

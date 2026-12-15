@@ -1746,6 +1746,14 @@
           ];
         },
         debug: () => ({ ed, pk, banner, mode, R, btns, ended, over, HO, HZ, HW, HH, bz, PR, C, cv, itab, ik, iid, tab, cam, vw, vh }),
+        touchIdle: () => { // (K11-K: upright phone buttons that do nothing now fade out)
+          if (mode !== 'play' || !R || !R.you) return [];
+          const out = [], ch = GS.options(R.you), can = GS.canSpend(R.you);
+          if (!can) out.push('st1', 'st2', 'st3', 'st4', 'st5', 'st6', 'st7', 'st8', 'smart');
+          ['br1', 'br2', 'br3', 'br4'].forEach((k, i) => { if (!ch[i] || isStay(ch[i])) out.push(k); }); if (!GS.stayAs(R.you)) out.push('stay');
+          if (!C || !C.dockable) out.push('dock'); if (!C) out.push('map');
+          return out;
+        },
         onPause() { saveCamp(); saveMatch(); pointer(''); }, onResume() {}, onResize() {}, // (K9-Y: the mouse pointer is back over the pause menu)
         destroy() { saveCamp(); saveMatch(); ctx.audio.music.stop(); pointer(''); },
       };

@@ -18,27 +18,36 @@
   // Every game, picked by hand (K11-G): the buttons it starts with (first = under the thumb), their names, whether there is
   // a stick, whether a finger clicks or only aims, the Right-click button and what the two wheel buttons say. Anything else
   // the game has is in the ••• menu, and players can change all of it under Pause > Touch controls.
-  // (K11-J) tall: false = too much small print to play upright: those games still ask you to turn the phone.
+  // (K11-K) Upright: tallButtons = big copies of a game's small in-picture buttons under the picture; tallStick + moves = the
+  // stick drives the game's own marker; tallTap = how a finger works upright. (tall: false would still ask to turn the phone.)
   // (K11-I) A button is only here if the game has nothing on screen to tap for it and a finger can't already do it.
   const TUNED = {
-    'banner-war': { tall: false, buttons: ['a:selectAll'], names: { selectAll: 'Army', command: 'Move' } }, // (orders and unit cards are on screen)
-    claimfield: { tall: false, buttons: ['a:sprint', 'a:defendArea', 'a:direct', 'a:selectAll', 'k:Backspace'], names: { sprint: 'Sprint', selectAll: 'Army', direct: 'Attack', defendArea: 'Defend', walkMouse: 'Walk to', 'k:Backspace': 'Map' } }, // (build and buy cards are on screen)
+    'banner-war': { buttons: ['a:selectAll'], tallButtons: ['a:selectAll', 'a:orderAttack', 'a:orderDefend', 'a:orderRally', 'a:orderRetreat', 'a:clearSel', 'a:upgradeKeep', 'a:speed', 'a:unitMiner', 'a:unit1', 'a:unit2', 'a:unit4', 'a:unit5', 'a:unit6', 'a:unit7', 'a:unit8', 'a:unit9', 'a:unit10', 'a:unit11', 'a:unit12', 'a:unit13'],
+      names: { selectAll: 'Army', command: 'Move', orderAttack: 'Attack', orderDefend: 'Defend', orderRally: 'Rally', orderRetreat: 'Retreat', clearSel: 'Clear', upgradeKeep: 'Keep +', speed: 'Speed', unitMiner: 'Miner', unit1: 'Footman', unit2: 'Archer', unit4: 'Mage', unit5: 'Catapult', unit6: 'Knight', unit7: 'Healer', unit8: 'Horse Archer', unit9: 'Berserker', unit10: 'Crossbow', unit11: 'Bomber', unit12: 'Banner', unit13: 'Golem' } }, // (sideways the orders and unit cards are on screen)
+    claimfield: { buttons: ['a:sprint', 'a:defendArea', 'a:direct', 'a:selectAll', 'k:Backspace'], tallButtons: ['a:sprint', 'a:defendArea', 'a:direct', 'a:selectAll', 'a:build1', 'a:build2', 'a:build3', 'a:build4', 'a:buildHouse', 'a:buy1', 'a:buy2', 'a:buy3', 'a:buy4', 'a:buy5', 'a:buy6', 'a:buyBuilder', 'a:stance', 'a:clearAll', 'k:Backspace'],
+      names: { sprint: 'Sprint', selectAll: 'Army', direct: 'Attack', defendArea: 'Defend', walkMouse: 'Walk to', 'k:Backspace': 'Map', build1: 'Factory', build2: 'Barracks', build3: 'Tower', build4: 'Wall', buildHouse: 'House', buy1: 'Soldier', buy2: 'Archer', buy3: 'Ram', buy4: 'Priest', buy5: 'Scout', buy6: 'Sapper', buyBuilder: 'Builder', stance: 'Stance', clearAll: 'Clear all' } },
     lightline: { tap: 'aim', buttons: ['a:boost', 'a:turnLeft', 'a:turnRight'], rclick: false, names: { turnLeft: 'Turn ◀', turnRight: 'Turn ▶' } },
     tictactoe: { stick: false, buttons: [], rclick: false },
     puttsoccer: { stick: false, buttons: [], names: { cancel: 'Un-aim' } }, // (GO and Clear are on screen)
     brickslide: { stick: false, buttons: [], rclick: false },
     catabolt: { buttons: [], wheel: false, names: { look: 'Look' } }, // (shop, fast and the ammo slots are on screen)
-    tidebound: { tall: false, buttons: ['a:fireL', 'a:fireR', 'a:dash', 'a:board'], rclick: false, names: { fireL: 'Fire ◀', fireR: 'Fire ▶', dash: 'Full sail', board: 'Board' } },
-    dyeland: { tall: false, stick: false, buttons: [], wheel: false, names: { cancel: 'Info' } }, // (drag on the cloth to aim)
+    tidebound: { buttons: ['a:fireL', 'a:fireR', 'a:dash', 'a:board'], tallButtons: ['a:next', 'a:fireL', 'a:fireR', 'a:dash', 'a:board', 'a:pick1', 'a:pick2', 'a:pick3'], rclick: false,
+      names: { next: 'Fire both', fireL: 'Fire ◀', fireR: 'Fire ▶', dash: 'Full sail', board: 'Board', pick1: 'Pick 1', pick2: 'Pick 2', pick3: 'Pick 3' } },
+    dyeland: { stick: false, buttons: [], wheel: false, tallStick: true, tallRclick: false, moves: ['@curUp', '@curDown', '@curLeft', '@curRight'], tallButtons: ['a:drop', 'a:turnL', 'a:turnR', 'a:info', 'a:card1', 'a:card2', 'a:card3', 'a:card4', 'a:cardPrev', 'a:cardNext'],
+      names: { cancel: 'Info', drop: 'Play', turnL: 'Turn ◀', turnR: 'Turn ▶', info: 'Info', card1: 'Card 1', card2: 'Card 2', card3: 'Card 3', card4: 'Card 4', cardPrev: 'Card ◀', cardNext: 'Card ▶' } }, // (sideways: drag on the cloth; upright: the stick moves the marker)
     honeycut: { stick: false, buttons: ['a:again'], rclick: false, wheel: false, names: { again: 'Restart' } }, // (drag on the cake turns the knife)
     kindlewyrm: { stick: false, buttons: ['a:charm'], rclick: false, names: { charm: 'Charm' } },
-    creasefall: { tall: false, stick: false, buttons: ['a:fast', 'a:cancel', 'a:peek'], rclick: false, names: { fast: 'Faster', cancel: 'Take back', peek: 'Peek' } }, // (Rally, Skip, New pages are on screen)
-    underkeep: { tall: false, stick: false, buttons: ['a:quick'], names: { quick: 'Quick merge' } }, // (Drop, Buy and the map are on screen)
+    creasefall: { stick: false, buttons: ['a:fast', 'a:cancel', 'a:peek'], rclick: false, tallStick: true, tallButtons: ['a:ok', 'a:rally', 'a:cancel', 'a:fast', 'a:pick1', 'a:pick2', 'a:pick3', 'a:pick4', 'a:lineB', 'a:lineM', 'a:lineF', 'a:swap', 'a:skip', 'a:peek', 'a:speed', 'a:view'],
+      names: { fast: 'Faster', cancel: 'Take back', peek: 'Peek', ok: 'Choose', rally: 'Rally', pick1: 'Page 1', pick2: 'Page 2', pick3: 'Page 3', pick4: 'Page 4', lineB: 'Back line', lineM: 'Middle', lineF: 'Front line', swap: 'New pages', skip: 'Skip', speed: 'Speed', view: 'View' } },
+    underkeep: { stick: false, buttons: ['a:quick'], tallStick: true, tallButtons: ['a:pick', 'a:melt', 'a:buy', 'a:drop', 'a:up1', 'a:up2', 'a:up3', 'a:quick', 'a:lookUp', 'a:lookDown'],
+      names: { quick: 'Quick merge', pick: 'Pick up', melt: 'Melt', buy: 'Buy', drop: 'Drop', up1: 'Shelf', up2: 'Grips', up3: 'Barrow', lookUp: 'Look up', lookDown: 'Look down' } },
     sandjar: { stick: false, buttons: [], rclick: false }, // (every boost is on screen)
     boltbrigade: { stick: false, buttons: ['a:again'], rclick: false, names: { again: 'Restart' } },
     bilgeblade: { tap: 'aim', buttons: ['a:heavy', 'a:stab', 'a:roll', 'a:fire', 'a:pick'], rclick: false, names: { fire: 'Fire' } }, // (a tap slashes)
-    galaxyships: { tall: false, buttons: ['a:boost', 'a:front', 'a:auto', 'a:smart'], rclick: false }, // (Dock and Map are on screen)
-    reefkeepers: { tall: false, stick: false, buttons: [], rclick: false }, // (cards, net and speed are on screen)
+    galaxyships: { buttons: ['a:boost', 'a:front', 'a:auto', 'a:smart'], rclick: false, tallButtons: ['a:boost', 'a:front', 'a:auto', 'a:smart', 'a:st1', 'a:st2', 'a:st3', 'a:st4', 'a:st5', 'a:st6', 'a:st7', 'a:st8', 'a:br1', 'a:br2', 'a:br3', 'a:br4', 'a:stay', 'a:dock', 'a:map', 'a:info'],
+      names: { st1: 'Regen', st2: 'Health', st3: 'Ram', st4: 'Shot speed', st5: 'Power', st6: 'Reload', st7: 'Thrust', st8: 'Capacity', br1: 'Ship 1', br2: 'Ship 2', br3: 'Ship 3', br4: 'Ship 4', stay: 'Keep ship', dock: 'Dock', map: 'Map', info: 'Info' } },
+    reefkeepers: { stick: false, buttons: [], rclick: false, tallButtons: ['a:cancel', 'a:net', 'a:speed', 'a:next', 'a:c1', 'a:c2', 'a:c3', 'a:c4', 'a:c5', 'a:c6', 'a:prev'],
+      names: { cancel: 'Put down', net: 'Net', speed: '2× speed', next: 'Card ▶', prev: 'Card ◀', c1: 'Card 1', c2: 'Card 2', c3: 'Card 3', c4: 'Card 4', c5: 'Card 5', c6: 'Card 6' } },
     moonblade: { buttons: ['a:punch', 'a:kick', 'a:block', 'a:weapon', 'a:throw', 'a:art'], rclick: false, names: { art: 'Shadow Art' } },
     inkknight: { buttons: ['a:jump'], names: { erase: 'Rub out' } }, // (tap a colour at the top to pick ink; Rub out arms the next touch)
   };
@@ -80,14 +89,14 @@
   const eff = (d) => (KP.PAD && KP.PAD.eff ? KP.PAD.eff(d) : d);
   const actionList = () => KP.input.actionsFor(gid).filter((a) => a.id !== 'pause');
   const actionIds = () => new Set(actionList().map((a) => a.id));
-  function moves() { const m = KP.PAD && KP.PAD.moves ? KP.PAD.moves(def) : ['@up', '@down', '@left', '@right']; const ids = actionIds(); return m.map((c) => (c && ids.has(c.slice(1)) ? c : null)); }
-  function hasStick() { const t = TUNED[gid]; if (t && t.stick === false) return false; return moves().some(Boolean); }
+  function moves() { const t = TUNED[gid], m = t && t.moves && isTall() ? t.moves : KP.PAD && KP.PAD.moves ? KP.PAD.moves(def) : ['@up', '@down', '@left', '@right']; const ids = actionIds(); return m.map((c) => (c && ids.has(c.slice(1)) ? c : null)); }
+  function hasStick() { const t = TUNED[gid]; if (t && t.tallStick && isTall()) return moves().some(Boolean); if (t && t.stick === false) return false; return moves().some(Boolean); } // (K11-K: upright, some games use the stick for their marker)
   function hasWheel() {
     const d = eff(def), pads = [d.pad || {}].concat((d.padStyles || []).map((s) => s.pad || {}));
     return actionIds().has('zoomIn') || pads.some((p) => Object.values(p).some((v) => [].concat(v).some((x) => String(x).startsWith('wheel:'))));
   }
   const rightAction = () => actionList().find((a) => KP.input.keysFor(a.id, gid).includes('Mouse2'));
-  function hasRclick() { const t = TUNED[gid]; return !(t && t.rclick === false) && tapMode() === 'click' && !!rightAction(); }
+  function hasRclick() { if (TUNED[gid] && TUNED[gid].tallRclick === false && isTall()) return false; const t = TUNED[gid]; return !(t && t.rclick === false) && tapMode() === 'click' && !!rightAction(); }
   T.tapMode = tapMode;
   // (in a game's own menus a finger always clicks, and only ❚❚ and ⋯ are on screen)
   let menu = false;
@@ -118,7 +127,9 @@
     }
     return out.slice(0, 6);
   }
-  const buttons = () => (S().buttons[gid] || defaultButtons()).filter((b) => !b.startsWith('a:') || actionIds().has(b.slice(2)));
+  // (K11-K) upright, a game with small in-picture buttons gets big copies of them under the picture (tallButtons)
+  const tallSet = () => { const t = TUNED[gid]; return t && t.tallButtons && isTall() ? t.tallButtons : null; };
+  const buttons = () => (tallSet() || S().buttons[gid] || defaultButtons()).filter((b) => !b.startsWith('a:') || actionIds().has(b.slice(2)));
   function labelOf(b) {
     if (b.startsWith('k:')) return KP.input.codeName(b.slice(2));
     const a = actionList().find((x) => x.id === b.slice(2));
@@ -152,6 +163,7 @@
   let G = null; // the screen shape, worked out again on every layout
   T.tallOk = (id) => { const t = TUNED[id || gid]; return !(t && t.tall === false); };
   function isTall() { return !!def && T.active() && innerHeight > innerWidth * 1.05 && def.width >= def.height && T.tallOk(); }
+  T.isTall = () => isTall(); // (K11-K: a game can ask, to make its own readouts bigger upright)
   function geo() {
     const r = layer.getBoundingClientRect(), cs = getComputedStyle(layer), c = document.getElementById('game-canvas');
     const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
@@ -181,15 +193,24 @@
   function homeOf(key) {
     const H = homesNow();
     if (H.home[key]) return H.home[key];
-    const bl = buttons(), i = key === 'rclick' ? bl.length : bl.indexOf(key.slice(2)); // (Right-click takes the next free spot after the buttons)
+    let bl = buttons();
+    if (H.home === HOME_T && bl.length > 6) bl = bl.filter((b, j) => j < 4 || !idleNow.has(b.startsWith('a:') ? b.slice(2) : b)); // (upright rows close up over buttons that are faded out)
+    const i = key === 'rclick' ? bl.length : bl.indexOf(key.slice(2)); // (Right-click takes the next free spot after the buttons)
     if (key === 'rclick' && H.home === HOME) return HOME.rclick;
+    if (i < 0 && key !== 'rclick') return [500, 500, 0, 1]; // (faded out upright: hidden, its row closed up)
+    const n = bl.length + (hasRclick() ? 1 : 0), main = 4;
+    if (H.home === HOME_T && n > 6 && i >= main) { // (many buttons upright: the first four under the thumb, the rest in rows at the top of the space)
+      const j = i - main, rest = n - main, cols = rest > 12 ? 5 : 4, rows = Math.ceil(rest / cols);
+      const r = Math.floor(j / cols), c = j % cols, inRow = Math.min(cols, rest - r * cols), step = Math.min(118, (0.6 * 1000 - 150) / Math.max(1, rows));
+      return [((c + 0.5 + (cols - inRow) / 2) / cols) * 1000, 165 + r * step, cols];
+    }
     return H.slots[i >= 0 ? i % H.slots.length : 0];
   }
   function place(key) { // [x, y, scale, hidden]
     const L = S().layouts[gid] || {}, l = L[pre() + key] || (safe().mode === 'bar' ? L[key] : null); // (bars: a layout made before them still counts)
     if (l) return l;
     const p = homeOf(key);
-    return [p[0], p[1], 100, 0];
+    return [p[0], p[1], 100, p[3] ? 1 : 0];
   }
   function savePlace(key, v) {
     const all = KP.clone(S().layouts), g = Object.assign({}, all[gid]);
@@ -206,17 +227,23 @@
     return Math.round(BASE * k);
   }
   function position(it) {
-    const s = safe(), p = place(it.key), sz = sizeOf(it), lr = layer.getBoundingClientRect();
+    const s = safe(), p = place(it.key), lr = layer.getBoundingClientRect(), hm = it.kind === 'btn' && s.mode === 'tall' ? homeOf(it.key) : null;
+    const pill = !!(hm && hm[2]) && (p[0] === hm[0] && p[1] === hm[1]); // (K11-K: a grid button upright is a wide pill, so its name fits)
+    const sz = pill ? Math.min(Math.round(s.w / hm[2]) - 8, 96) : sizeOf(it), ht = pill ? Math.round(Math.min(48, sizeOf(it) * 0.8)) : sz;
     const x = KP.clamp(s.x + (flipX(p[0]) / 1000) * s.w, sz / 2 + 2, Math.max(sz / 2 + 2, lr.width - sz / 2 - 2)), y = KP.clamp(s.y + (p[1] / 1000) * s.h, sz / 2 + 2, Math.max(sz / 2 + 2, lr.height - sz / 2 - 2)); // (never off the screen)
-    it.el.style.width = it.el.style.height = sz + 'px';
+    it.el.style.width = sz + 'px'; it.el.style.height = ht + 'px';
+    it.el.classList.toggle('t-pill', pill);
     it.el.style.left = Math.round(x - sz / 2) + 'px';
-    it.el.style.top = Math.round(y - sz / 2) + 'px';
-    it.el.style.fontSize = Math.max(9, Math.round(sz * (it.kind === 'small' ? 0.36 : 0.2))) + 'px';
+    it.el.style.top = Math.round(y - ht / 2) + 'px';
+    it.el.style.fontSize = (pill ? 12 : Math.max(9, Math.round(sz * (it.kind === 'small' ? 0.36 : 0.2)))) + 'px';
     it.cx = x; it.cy = y; it.r = sz / 2;
     it.el.classList.toggle('t-hidden', !!p[3]);
     if (it.kind === 'stick') it.knob.style.transform = 'translate(-50%,-50%)';
   }
-  function layoutAll() { if (!layer) return; G = null; const tall = isTall(); if (document.body.classList.contains('t-tall') !== tall) { document.body.classList.toggle('t-tall', tall); window.dispatchEvent(new Event('resize')); return; } layer.classList.toggle('t-tall', tall); padBox(tall); layer.style.setProperty('--t-op', String(S().opacity / 100)); layer.classList.toggle('t-nolabels', !S().labels); for (const it of els.values()) position(it); }
+  let builtTall = null;
+  function layoutAll() { if (!layer) return; G = null; const tall = isTall();
+    if (built && builtTall !== null && builtTall !== tall && TUNED[gid] && (TUNED[gid].tallButtons || TUNED[gid].tallStick)) { builtTall = tall; build(); return; } /* (turned the phone: this game has another set) */
+    if (document.body.classList.contains('t-tall') !== tall) { document.body.classList.toggle('t-tall', tall); window.dispatchEvent(new Event('resize')); return; } layer.classList.toggle('t-tall', tall); padBox(tall); layer.style.setProperty('--t-op', String(S().opacity / 100)); layer.classList.toggle('t-nolabels', !S().labels); for (const it of els.values()) position(it); }
 
   /* ---------- building the HUD for a game ---------- */
   function add(key, kind, label, code, extra) {
@@ -240,7 +267,7 @@
     if (hasRclick()) { const ra = rightAction(); add('rclick', 'btn', nameOf('a:' + ra.id), null, { toggle: true }); }
     const bl = buttons(), names = bl.map(nameOf);
     bl.forEach((b, i) => add('b:' + b, 'btn', names.indexOf(names[i]) !== i || names.lastIndexOf(names[i]) !== i ? pretty(b.slice(2)) : names[i], codeOf(b)));
-    built = true; idleKey = '';
+    built = true; idleKey = ''; builtTall = isTall();
     layoutAll();
     show();
   }
@@ -431,12 +458,14 @@
 
   /* ---------- buttons that can't do anything right now fade out (K11-I) ----------
      A game tells which with inst.touchIdle() -> [action ids]. A held button never fades under a thumb. */
-  let idleT = 0, idleKey = '';
+  let idleT = 0, idleKey = '', idleNow = new Set();
   function idleCheck() {
     if (!def || !layer || layer.hidden || editing) return;
     const now = performance.now(); if (now - idleT < 150) return; idleT = now;
     const ids = new Set(KP.host.touchIdle() || []), nm = KP.host.touchNames && KP.host.touchNames(), key = [...ids].sort().join() + '|' + (nm ? JSON.stringify(nm) : '');
     if (key === idleKey) return; idleKey = key;
+    const was = [...idleNow].sort().join(); idleNow = ids;
+    if (safe().mode === 'tall' && buttons().length > 6 && was !== [...ids].sort().join()) layoutAll();
     for (const it of els.values()) {
       const id = it.key.startsWith('b:a:') ? it.key.slice(4) : it.key.startsWith('b:k:') ? it.key.slice(2) : it.key === 'rclick' ? (rightAction() || {}).id : null;
       if (nm && id && nm[id] && it.label !== nm[id]) { it.label = nm[id]; const lab = it.el.querySelector('.t-lab'); if (lab) lab.textContent = nm[id]; } // (K11-J: the game can rename a button for the moment)

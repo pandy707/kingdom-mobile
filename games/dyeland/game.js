@@ -407,6 +407,8 @@
 
       if (rematch && rematch.tutorial) tutorial(); else if (rematch) begin(rematch); else go('menu', save.get('tried') || save.get('taught') || P.total() ? 0 : 4);
       return {
+        // (K11-K) upright phone buttons: each card button shows its card, with its price
+        touchNames: () => { if (mode !== 'match' || !Z) return null; const o = {}; (Z.hands[0] || []).slice(0, 4).forEach((k, i) => { if (U[k]) o['card' + (i + 1)] = U[k].name.split(' ').pop() + ' ' + U[k].cost; }); return o; },
         update(dt) { t += dt; if (mode === 'match') updMatch(dt); else updMenu(dt); },
         render() {
           A.teamColors(KP.settings.data().video.colorblind === 'off' ? null : ctx.palette().team);

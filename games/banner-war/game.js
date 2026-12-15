@@ -1564,6 +1564,9 @@
         back,
         padItems,
         padSpots,
+        // (K11-K) phone buttons: unit cards you don't have yet fade out, and each one shows its price
+        touchIdle: () => { if (mode !== 'battle' || !s) return []; const B = s.teams.blue; return CARD_ACTIONS.filter((a, i) => !B.roster.includes(BW.PLAYER_ROSTER[i])); },
+        touchNames: () => { if (mode !== 'battle' || !s) return null; const o = {}; CARD_ACTIONS.forEach((a, i) => { const ty = BW.PLAYER_ROSTER[i]; if (BW.UNITS[ty]) o[a] = BW.UNITS[ty].name + ' ' + BW.unitCost(s, ty); }); return o; },
         onPause() { drag = null; },
         destroy() { if (customBox) customBox.close(); ctx.audio.music.stop(); },
       };
