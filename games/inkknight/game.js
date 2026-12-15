@@ -219,7 +219,10 @@
         for (let i = 0; i < 4; i++) if (UI.pressed('ink' + (i + 1))) pickInk(i);
         const cyc = (UI.pressed('inkR') ? 1 : 0) - (UI.pressed('inkL') ? 1 : 0) + Math.sign(UI.mouse.wheel);
         if (cyc) pickInk((W.c + cyc + W.prof.inks) % W.prof.inks);
-        if (UI.pressed('draw') && UI.mouse.inside) { const hit = inkHit.find((r) => UI.mouse.x >= r.x - 1 && UI.mouse.x <= r.x + r.s && UI.mouse.y >= r.y - 1 && UI.mouse.y <= r.y + r.s); if (hit) { pickInk(hit.i); noDraw = true; } }
+        if (UI.pressed('draw') && UI.mouse.inside && inkHit.length) { // (a tap on a colour picks it; anywhere else on the ink panel, the next one)
+          const mx = UI.mouse.x, my = UI.mouse.y, P = inkHit.panel, hit = inkHit.find((r) => mx >= r.x - 1 && mx <= r.x + r.s + 1 && my >= r.y - 3 && my <= r.y + r.s + 3);
+          if (hit) { pickInk(hit.i); noDraw = true; } else if (P && mx >= P.x - 2 && mx <= P.x + P.w + 2 && my >= P.y - 3 && my <= P.y + P.h + 6) { if (W.prof.inks > 1) pickInk((W.c + 1) % W.prof.inks); noDraw = true; }
+        }
         // where the pen is: the mouse, or the right stick moving it (the hub hands the game its sticks in a page)
         const s2 = UI.stick2(), m = UI.mouse;
         if (s2.x || s2.y) { pen.pad = true; pen.sx = clamp(pen.sx + s2.x * UI.o.penSp * dt, 0, VW - 1); pen.sy = clamp(pen.sy + s2.y * UI.o.penSp * dt, 0, VH - 1); }
@@ -410,7 +413,7 @@
         inkHit = [];
         if (UI.on('inks')) {
           const sz = Math.round(11 * k), x = 2, y = UI.on('well') ? Math.max(24, Math.round(7 * k) + 16) : 2, w = 4 * (sz + 2) + 3 + 50, h = sz + 6;
-          panel(H, x, y, w, h); inkHit = [];
+          panel(H, x, y, w, h); inkHit = []; inkHit.panel = { x, y, w, h };
           for (let i = 0; i < 4; i++) {
             const sx = x + 3 + i * (sz + 2), sy = y + 3, lock = i >= W.prof.inks, on = i === W.c;
             inkHit.push({ x: sx, y: sy, s: sz, i });

@@ -494,6 +494,7 @@
     padItems(b) { try { const w = S.inst && S.inst.padItems ? S.inst.padItems(b) : null; return w && Array.isArray(w.items) && w.items.length ? w : null; } catch (e) { return null; } }, // (K5-M)
     get inMatch() { return !S.inst || typeof S.inst.inMatch !== 'function' || inMatch(); }, // (K5-K: a game without menus of its own is always in one)
     // (K11-I) the actions that can't do anything this moment, so a phone can fade their buttons: inst.touchIdle() -> [ids]
+    touchNames() { try { const r = S.inst && typeof S.inst.touchNames === 'function' ? S.inst.touchNames() : null; return r && typeof r === 'object' ? r : null; } catch (e) { return null; } },
     touchIdle() { try { const r = S.inst && typeof S.inst.touchIdle === 'function' ? S.inst.touchIdle() : null; return Array.isArray(r) ? r : null; } catch (e) { return null; } },
   };
 })(globalThis.KP);

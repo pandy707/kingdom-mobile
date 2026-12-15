@@ -4,6 +4,15 @@
 (function (KP) {
   'use strict';
   KP.UPDATES = [
+    { id: 'K11-J', date: '2026-12-15', title: 'Phones: play upright, controls off the game', items: [
+      ['hub', 'Hold your phone upright in 12 games: the game sits at the top and every control gets the space under it.'],
+      ['hub', 'Banner War, Claimfield, Galaxy Ships, Tidebound, Dye Land, Creasefall, Underkeep and Reef Keepers have too much small print: they still ask you to turn the phone.'],
+      ['hub', 'Sideways on a long phone, the controls move into the black bars at the sides: ❚❚ and ••• no longer cover health bars and timers. A thumb anywhere in the left bar is the stick.'],
+      ['hub', 'Upright, in aim games (Bilge Blade, Lightline) the top half of the space under the game is a trackpad for the whole picture.'],
+      ['moonblade', 'On a phone: the Punch button is back.'],
+      ['claimfield', 'On a phone: Use (at home, Defend in battle) and Map buttons.'],
+      ['inkknight', 'On a phone: a tap anywhere on the ink panel switches to the next ink.'],
+      ['hub', 'Turning the phone mid-match lets go of every button, and no button can end up off the screen.'] ] },
     { id: 'K11-I', date: '2026-12-15', title: 'Phones: fewer buttons, better feel, zoom out further', items: [
       ['hub', 'Touch buttons that copy something you can already tap in the game are gone (GO, Shop, unit cards, card picks...). Sandjar, Reef Keepers, Brickslide and Tic-Tac-Toe now have no extra buttons at all.'],
       ['hub', 'Buttons that can\'t do anything right now fade away: Board only shows when you are alongside, Charm only when you hold one, Fire only with a gun, and so on.'],

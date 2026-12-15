@@ -3080,7 +3080,10 @@
       const padAim = () => { if (!m || !me || !me.sv) return null; const r = Math.min(Math.max(90, CF.reachOf(m, me) * z), W * 0.42); return { x: (me.sv.x - cam.x) * z, y: (me.sv.y - cam.y) * z, rx: r, ry: Math.min(r, H * 0.42) }; };
       // (K6-D) the menus' buttons, for the d-pad and the stick (not while you walk round your home base)
       const padSpots = () => ((baseMode ? !basePanel : !menu) ? null : mHits.filter((h) => (h.fn || h.title != null) && !h.off && (!guide || h.guide)).map((h) => ({ x: h.x, y: h.y, w: h.w, h: h.h })));
-      return { dev: devTools, update, render, inMatch, back, padSpots, padAim, onPause() {}, destroy() { ctx.audio.music.stop(); setCursor(''); } };
+      // (K11-J) phone buttons: what does nothing now fades, and E is Use at home, Defend in battle
+      const touchIdle = () => (menu ? [] : baseMode ? ['selectAll', 'direct', ...(baseNear && !basePanel ? [] : ['defendArea'])] : ['k:Backspace']);
+      const touchNames = () => ({ defendArea: baseMode ? 'Use' : 'Defend' });
+      return { dev: devTools, update, render, inMatch, back, padSpots, padAim, touchIdle, touchNames, onPause() {}, destroy() { ctx.audio.music.stop(); setCursor(''); } };
     },
   });
 })();

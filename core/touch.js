@@ -18,27 +18,28 @@
   // Every game, picked by hand (K11-G): the buttons it starts with (first = under the thumb), their names, whether there is
   // a stick, whether a finger clicks or only aims, the Right-click button and what the two wheel buttons say. Anything else
   // the game has is in the ••• menu, and players can change all of it under Pause > Touch controls.
+  // (K11-J) tall: false = too much small print to play upright: those games still ask you to turn the phone.
   // (K11-I) A button is only here if the game has nothing on screen to tap for it and a finger can't already do it.
   const TUNED = {
-    'banner-war': { buttons: ['a:selectAll'], names: { selectAll: 'Army', command: 'Move' } }, // (orders and unit cards are on screen)
-    claimfield: { buttons: ['a:sprint', 'a:selectAll', 'a:direct'], names: { sprint: 'Sprint', selectAll: 'Army', direct: 'Attack', walkMouse: 'Walk to' } }, // (build and buy cards are on screen)
+    'banner-war': { tall: false, buttons: ['a:selectAll'], names: { selectAll: 'Army', command: 'Move' } }, // (orders and unit cards are on screen)
+    claimfield: { tall: false, buttons: ['a:sprint', 'a:defendArea', 'a:direct', 'a:selectAll', 'k:Backspace'], names: { sprint: 'Sprint', selectAll: 'Army', direct: 'Attack', defendArea: 'Defend', walkMouse: 'Walk to', 'k:Backspace': 'Map' } }, // (build and buy cards are on screen)
     lightline: { tap: 'aim', buttons: ['a:boost', 'a:turnLeft', 'a:turnRight'], rclick: false, names: { turnLeft: 'Turn ◀', turnRight: 'Turn ▶' } },
     tictactoe: { stick: false, buttons: [], rclick: false },
     puttsoccer: { stick: false, buttons: [], names: { cancel: 'Un-aim' } }, // (GO and Clear are on screen)
     brickslide: { stick: false, buttons: [], rclick: false },
     catabolt: { buttons: [], wheel: false, names: { look: 'Look' } }, // (shop, fast and the ammo slots are on screen)
-    tidebound: { buttons: ['a:fireL', 'a:fireR', 'a:dash', 'a:board'], rclick: false, names: { fireL: 'Fire ◀', fireR: 'Fire ▶', dash: 'Full sail', board: 'Board' } },
-    dyeland: { stick: false, buttons: [], wheel: false, names: { cancel: 'Info' } }, // (drag on the cloth to aim)
+    tidebound: { tall: false, buttons: ['a:fireL', 'a:fireR', 'a:dash', 'a:board'], rclick: false, names: { fireL: 'Fire ◀', fireR: 'Fire ▶', dash: 'Full sail', board: 'Board' } },
+    dyeland: { tall: false, stick: false, buttons: [], wheel: false, names: { cancel: 'Info' } }, // (drag on the cloth to aim)
     honeycut: { stick: false, buttons: ['a:again'], rclick: false, wheel: false, names: { again: 'Restart' } }, // (drag on the cake turns the knife)
     kindlewyrm: { stick: false, buttons: ['a:charm'], rclick: false, names: { charm: 'Charm' } },
-    creasefall: { stick: false, buttons: ['a:fast', 'a:cancel', 'a:peek'], rclick: false, names: { fast: 'Faster', cancel: 'Take back', peek: 'Peek' } }, // (Rally, Skip, New pages are on screen)
-    underkeep: { stick: false, buttons: ['a:quick'], names: { quick: 'Quick merge' } }, // (Drop, Buy and the map are on screen)
+    creasefall: { tall: false, stick: false, buttons: ['a:fast', 'a:cancel', 'a:peek'], rclick: false, names: { fast: 'Faster', cancel: 'Take back', peek: 'Peek' } }, // (Rally, Skip, New pages are on screen)
+    underkeep: { tall: false, stick: false, buttons: ['a:quick'], names: { quick: 'Quick merge' } }, // (Drop, Buy and the map are on screen)
     sandjar: { stick: false, buttons: [], rclick: false }, // (every boost is on screen)
     boltbrigade: { stick: false, buttons: ['a:again'], rclick: false, names: { again: 'Restart' } },
     bilgeblade: { tap: 'aim', buttons: ['a:heavy', 'a:stab', 'a:roll', 'a:fire', 'a:pick'], rclick: false, names: { fire: 'Fire' } }, // (a tap slashes)
-    galaxyships: { buttons: ['a:boost', 'a:front', 'a:auto', 'a:smart'], rclick: false }, // (Dock and Map are on screen)
-    reefkeepers: { stick: false, buttons: [], rclick: false }, // (cards, net and speed are on screen)
-    moonblade: { buttons: ['a:kick', 'a:block', 'a:art', 'a:throw', 'a:weapon'], rclick: false, names: { art: 'Shadow Art' } }, // (a tap punches)
+    galaxyships: { tall: false, buttons: ['a:boost', 'a:front', 'a:auto', 'a:smart'], rclick: false }, // (Dock and Map are on screen)
+    reefkeepers: { tall: false, stick: false, buttons: [], rclick: false }, // (cards, net and speed are on screen)
+    moonblade: { buttons: ['a:punch', 'a:kick', 'a:block', 'a:weapon', 'a:throw', 'a:art'], rclick: false, names: { art: 'Shadow Art' } },
     inkknight: { buttons: ['a:jump'], names: { erase: 'Rub out' } }, // (tap a colour at the top to pick ink; Rub out arms the next touch)
   };
   T.TUNED = TUNED;
@@ -132,7 +133,7 @@
     return w.join(' ');
   }
   function nameOf(b) {
-    const own = TUNED[gid] && TUNED[gid].names && b.startsWith('a:') && TUNED[gid].names[b.slice(2)];
+    const own = TUNED[gid] && TUNED[gid].names && TUNED[gid].names[b.startsWith('a:') ? b.slice(2) : b];
     if (own) return own;
     const n = short(labelOf(b));
     if (b.startsWith('k:')) return n;
@@ -141,40 +142,72 @@
   }
   const codeOf = (b) => (b.startsWith('k:') ? b.slice(2) : '@' + b.slice(2));
 
-  /* ---------- the layout ---------- */
+  /* ---------- the layout (K11-J: three shapes of screen) ----------
+     wide: the picture fills the screen, the controls sit on it (the old way).
+     bar:  a sideways phone wider than the game: the black bars at the sides hold ❚❚ •••, the zoom and the buttons.
+     tall: an upright phone: the picture sits at the top and every control lives in the space under it.
+     Each shape keeps its own saved layout (keys 'bar:' / 'tall:'), so moving a button upright doesn't move it sideways. */
+  const HOME_T = { stick: [235, 790], pause: [935, 70], more: [810, 70], zin: [75, 70], zout: [200, 70] };
+  const SLOTS_T = [[830, 850], [615, 935], [855, 665], [645, 750], [870, 480], [670, 565], [470, 700], [465, 945], [480, 470]];
+  let G = null; // the screen shape, worked out again on every layout
+  T.tallOk = (id) => { const t = TUNED[id || gid]; return !(t && t.tall === false); };
+  function isTall() { return !!def && T.active() && innerHeight > innerWidth * 1.05 && def.width >= def.height && T.tallOk(); }
+  function geo() {
+    const r = layer.getBoundingClientRect(), cs = getComputedStyle(layer), c = document.getElementById('game-canvas');
+    const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+    const base = { left: r.left, top: r.top };
+    if (isTall() && c) {
+      const y = Math.max(pt, c.offsetTop + c.offsetHeight + 6);
+      return Object.assign(base, { mode: 'tall', x: pl, y, w: Math.max(1, r.width - pl - pr), h: Math.max(1, r.height - pb - y) });
+    }
+    const bar = c ? (r.width - c.offsetWidth) / 2 : 0;
+    if (bar >= 56 && c) return Object.assign(base, { mode: 'bar', x: 0, y: pt, w: Math.max(1, r.width), h: Math.max(1, r.height - pt - pb), bar });
+    return Object.assign(base, { mode: 'wide', x: pl, y: pt, w: Math.max(1, r.width - pl - pr), h: Math.max(1, r.height - pt - pb) });
+  }
+  function safe() { return G || (G = geo()); }
+  const pre = () => { const m = safe().mode; return m === 'wide' ? '' : m + ':'; };
+  function homesNow() {
+    const g = safe();
+    if (g.mode === 'tall') return { home: HOME_T, slots: SLOTS_T };
+    if (g.mode === 'bar') { // (in the bars: px turned into 0..1000 of the whole screen)
+      const X = (px) => (px / g.w) * 1000, Y = (px) => (px / g.h) * 1000, bx = X(g.bar / 2), rx = 1000 - bx, x2 = 1000 - X(g.bar + 36);
+      return {
+        home: { pause: [rx, Y(26)], more: [rx, Y(72)], zin: [bx, Y(26)], zout: [bx, Y(72)], stick: [bx, 1000 - Y(70)] },
+        slots: [[rx, 1000 - Y(42)], [rx, 1000 - Y(108)], [rx, 1000 - Y(174)], [rx, 1000 - Y(240)], [x2, 1000 - Y(42)], [x2, 1000 - Y(108)], [x2, 1000 - Y(174)], [x2, 1000 - Y(240)], [bx, 1000 - Y(170)], [bx, 1000 - Y(236)]], // (the bar's own column first; past that, one row in from it)
+      };
+    }
+    return { home: HOME, slots: SLOTS };
+  }
   function homeOf(key) {
-    if (HOME[key]) return HOME[key];
-    const i = buttons().indexOf(key.slice(2));
-    return SLOTS[i >= 0 ? i % SLOTS.length : 0];
+    const H = homesNow();
+    if (H.home[key]) return H.home[key];
+    const bl = buttons(), i = key === 'rclick' ? bl.length : bl.indexOf(key.slice(2)); // (Right-click takes the next free spot after the buttons)
+    if (key === 'rclick' && H.home === HOME) return HOME.rclick;
+    return H.slots[i >= 0 ? i % H.slots.length : 0];
   }
   function place(key) { // [x, y, scale, hidden]
-    const l = (S().layouts[gid] || {})[key];
+    const L = S().layouts[gid] || {}, l = L[pre() + key] || (safe().mode === 'bar' ? L[key] : null); // (bars: a layout made before them still counts)
     if (l) return l;
     const p = homeOf(key);
-    return [p[0], p[1], key === 'stick' ? 100 : 100, 0];
+    return [p[0], p[1], 100, 0];
   }
   function savePlace(key, v) {
     const all = KP.clone(S().layouts), g = Object.assign({}, all[gid]);
-    g[key] = v.map((n, i) => (i < 2 ? Math.round(KP.clamp(n, 0, 1000)) : n));
+    g[pre() + key] = v.map((n, i) => (i < 2 ? Math.round(KP.clamp(n, 0, 1000)) : n));
     all[gid] = g;
     KP.settings.patch('touch', { layouts: all });
-  }
-  function safe() {
-    const r = layer.getBoundingClientRect(), cs = getComputedStyle(layer);
-    const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
-    return { x: pl, y: pt, w: Math.max(1, r.width - pl - pr), h: Math.max(1, r.height - pt - pb), left: r.left, top: r.top };
   }
   const flipX = (x) => (S().leftHanded ? 1000 - x : x);
 
   function sizeOf(it) {
-    const p = place(it.key), k = (S().size / 100) * (p[2] / 100);
-    if (it.kind === 'stick') return Math.round(BASE * 2.1 * k);
+    const p = place(it.key), k = (S().size / 100) * (p[2] / 100) * (safe().mode === 'tall' && it.kind !== 'small' ? 1.2 : 1); // (upright there is room: a bit bigger)
+    if (it.kind === 'stick') { const full = Math.round(BASE * 2.1 * k); return it.rest && safe().mode === 'bar' && S().stick === 'float' ? Math.min(full, Math.round(safe().bar - 10)) : full; } // (K11-J bars: it rests small in the bar, and grows where the thumb lands)
     if (it.kind === 'small') return Math.round(BASE * 0.72 * k);
     return Math.round(BASE * k);
   }
   function position(it) {
-    const s = safe(), p = place(it.key), sz = sizeOf(it);
-    const x = s.x + (flipX(p[0]) / 1000) * s.w, y = s.y + (p[1] / 1000) * s.h;
+    const s = safe(), p = place(it.key), sz = sizeOf(it), lr = layer.getBoundingClientRect();
+    const x = KP.clamp(s.x + (flipX(p[0]) / 1000) * s.w, sz / 2 + 2, Math.max(sz / 2 + 2, lr.width - sz / 2 - 2)), y = KP.clamp(s.y + (p[1] / 1000) * s.h, sz / 2 + 2, Math.max(sz / 2 + 2, lr.height - sz / 2 - 2)); // (never off the screen)
     it.el.style.width = it.el.style.height = sz + 'px';
     it.el.style.left = Math.round(x - sz / 2) + 'px';
     it.el.style.top = Math.round(y - sz / 2) + 'px';
@@ -183,7 +216,7 @@
     it.el.classList.toggle('t-hidden', !!p[3]);
     if (it.kind === 'stick') it.knob.style.transform = 'translate(-50%,-50%)';
   }
-  function layoutAll() { if (!layer) return; layer.style.setProperty('--t-op', String(S().opacity / 100)); layer.classList.toggle('t-nolabels', !S().labels); for (const it of els.values()) position(it); }
+  function layoutAll() { if (!layer) return; G = null; const tall = isTall(); if (document.body.classList.contains('t-tall') !== tall) { document.body.classList.toggle('t-tall', tall); window.dispatchEvent(new Event('resize')); return; } layer.classList.toggle('t-tall', tall); padBox(tall); layer.style.setProperty('--t-op', String(S().opacity / 100)); layer.classList.toggle('t-nolabels', !S().labels); for (const it of els.values()) position(it); }
 
   /* ---------- building the HUD for a game ---------- */
   function add(key, kind, label, code, extra) {
@@ -200,7 +233,7 @@
     if (!def || !layer) return;
     liftAll(); stickOff();
     layer.replaceChildren(); els.clear();
-    if (hasStick()) add('stick', 'stick', 'Move stick', null, { knob: null });
+    if (hasStick()) add('stick', 'stick', 'Move stick', null, { knob: null, rest: true });
     add('pause', 'small', '❚❚', null, { fn: () => { if (KP.host.paused) KP.host.resume(); else KP.host.pause(); } });
     add('more', 'small', '•••', null, { fn: openDrawer });
     if (hasWheel() && !(TUNED[gid] && TUNED[gid].wheel === false)) { const w = TUNED[gid] && TUNED[gid].wheel; if (w) { add('zin', 'btn', w[0], 'wheel:-1'); add('zout', 'btn', w[1], 'wheel:1'); } else { add('zin', 'small', '＋', 'wheel:-1'); add('zout', 'small', '－', 'wheel:1'); } }
@@ -257,6 +290,7 @@
   let stk = null; // { id, it, ox, oy, held: Set }
   function stickDown(e, it) {
     const float = S().stick === 'float';
+    if (float && it.rest) { it.rest = false; const sz = sizeOf(it); it.el.style.width = it.el.style.height = sz + 'px'; it.r = sz / 2; it.rest = true; }
     stk = { id: e.pointerId, it, ox: float ? e.clientX : it.cx + safe().left, oy: float ? e.clientY : it.cy + safe().top, held: new Set(), four: -1 };
     if (float) { const s = safe(); it.el.style.left = (e.clientX - s.left - it.r) + 'px'; it.el.style.top = (e.clientY - s.top - it.r) + 'px'; }
     it.el.classList.add('t-down');
@@ -302,6 +336,17 @@
 
   function gameDown(e) {
     if (e.pointerType === 'mouse' || !onGame(e.target) || !T.active() || editing) return;
+    if (safe().mode !== 'wide' && !menu) { // (K11-J: off the picture is the controls' space: upright under it, sideways the bars)
+      const c = document.getElementById('game-canvas'), r = c && c.getBoundingClientRect(), tall = safe().mode === 'tall';
+      if (r && (tall ? e.clientY > r.bottom : e.clientX < r.left || e.clientX > r.right)) {
+        e.preventDefault();
+        const g = safe(), padTop = tall && tapMode() === 'aim' && e.clientY < g.top + g.y + g.h * 0.48;
+        if (padTop) { e = padEv(e); pads.add(e.pointerId); } // (upright aim games: the top half of that space is a trackpad for the picture)
+        const st = els.get('stick'), lefty = !padTop && S().leftHanded ? e.clientX > (tall ? innerWidth * 0.45 : r.right) : e.clientX < (tall ? innerWidth * 0.55 : r.left);
+        if (!padTop && st && !stk && lefty && S().stick === 'float' && !st.el.classList.contains('t-hidden')) { try { st.el.setPointerCapture(e.pointerId); } catch (err) { /* */ } stickDown(e, st); return; } // (a thumb anywhere there is the stick)
+        if (!padTop) return;
+      }
+    }
     e.preventDefault(); // (no copied mouse events after this)
     seen = true;
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() });
@@ -320,7 +365,23 @@
       gesture = { d: Math.hypot(a.x - b.x, a.y - b.y), acc: 0, t: performance.now(), moved: false, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, view: menu };
     }
   }
+  function padBox(tall) { // (a faint frame shows where the trackpad is)
+    let el = layer.querySelector('.t-pad');
+    const want = tall && !!def && tapMode() === 'aim';
+    if (!want) { if (el) el.remove(); return; }
+    if (!el) { el = h('div', { class: 't-pad' }, h('span', {}, 'Aim here')); layer.prepend(el); }
+    const g = safe();
+    Object.assign(el.style, { left: '8px', top: (g.y + 44) + 'px', width: (layer.getBoundingClientRect().width - 16) + 'px', height: (g.h * 0.48 - 48) + 'px' });
+  }
+  // (K11-J) the trackpad: the space under the picture, right of the stick, stands for the whole picture
+  const pads = new Set();
+  function padEv(e) {
+    const c = document.getElementById('game-canvas').getBoundingClientRect(), g = safe(), x0 = g.left + 8, y0 = g.top + g.y + 44, w = innerWidth - 16, hh = Math.max(40, g.h * 0.48 - 48); // (the same box the frame shows)
+    const u = KP.clamp((e.clientX - x0) / Math.max(1, w), 0, 1), v = KP.clamp((e.clientY - y0) / Math.max(1, hh), 0, 1);
+    return { pointerId: e.pointerId, pointerType: e.pointerType, target: e.target, preventDefault: () => e.preventDefault(), clientX: c.left + u * c.width, clientY: c.top + v * c.height };
+  }
   function gameMove(e) {
+    if (pads.has(e.pointerId)) e = padEv(e);
     const f = fingers.get(e.pointerId); if (!f) return;
     f.x = e.clientX; f.y = e.clientY;
     if (gesture && fingers.size >= 2) {
@@ -345,6 +406,7 @@
     }
   }
   function gameUp(e) {
+    if (pads.has(e.pointerId)) { e = padEv(e); pads.delete(e.pointerId); }
     const f = fingers.get(e.pointerId); if (!f) return;
     fingers.delete(e.pointerId);
     const now = performance.now();
@@ -373,10 +435,11 @@
   function idleCheck() {
     if (!def || !layer || layer.hidden || editing) return;
     const now = performance.now(); if (now - idleT < 150) return; idleT = now;
-    const ids = new Set(KP.host.touchIdle() || []), key = [...ids].sort().join();
+    const ids = new Set(KP.host.touchIdle() || []), nm = KP.host.touchNames && KP.host.touchNames(), key = [...ids].sort().join() + '|' + (nm ? JSON.stringify(nm) : '');
     if (key === idleKey) return; idleKey = key;
     for (const it of els.values()) {
-      const id = it.key.startsWith('b:a:') ? it.key.slice(4) : it.key === 'rclick' ? (rightAction() || {}).id : null;
+      const id = it.key.startsWith('b:a:') ? it.key.slice(4) : it.key.startsWith('b:k:') ? it.key.slice(2) : it.key === 'rclick' ? (rightAction() || {}).id : null;
+      if (nm && id && nm[id] && it.label !== nm[id]) { it.label = nm[id]; const lab = it.el.querySelector('.t-lab'); if (lab) lab.textContent = nm[id]; } // (K11-J: the game can rename a button for the moment)
       const idle = !!id && ids.has(id) && !it.el.classList.contains('t-down');
       it.el.classList.toggle('t-idle', idle);
     }
@@ -529,7 +592,7 @@
     if (!(force || S().fullscreen) || !fsAble()) return;
     try {
       const p = document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-      if (p && p.then) p.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* not on this phone */ } }, () => {});
+      if (p && p.then && !T.tallOk()) p.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* not on this phone */ } }, () => {});
     } catch (e) { /* not allowed */ }
   }
   let lock = null;
@@ -541,7 +604,7 @@
 
   let rot = null, rotOk = false;
   function rotateCheck() {
-    const want = !!def && T.active() && S().rotateHint && !rotOk && innerHeight > innerWidth * 1.05 && (def.width >= def.height);
+    const want = !!def && T.active() && S().rotateHint && !rotOk && innerHeight > innerWidth * 1.05 && (def.width >= def.height) && !T.tallOk(); // (K11-J: only games too small to play upright ask)
     if (want && !rot) {
       rot = h('div', { class: 't-rotate' }, h('div', { class: 'panel' },
         h('div', { class: 't-phone' }, '📱'),
@@ -596,7 +659,12 @@
     window.addEventListener('pointercancel', gameUp, true);
     // the first touch anywhere turns Auto on, even on a laptop with a touch screen
     window.addEventListener('touchstart', () => { if (!seen) { seen = true; document.documentElement.classList.add('touched'); if (def && !built) build(); show(); } }, { capture: true, passive: true });
-    window.addEventListener('resize', () => { layoutAll(); rotateCheck(); if (editing) drawPanel(); });
+    let wasWide = innerWidth >= innerHeight;
+    window.addEventListener('resize', () => {
+      const wide = innerWidth >= innerHeight;
+      if (wide !== wasWide) { wasWide = wide; liftAll(); stickOff(); } // (turned the phone mid-match: let go of everything)
+      layoutAll(); rotateCheck(); if (editing) drawPanel();
+    });
     window.addEventListener('touchstart', hubStart, { capture: true, passive: false });
     window.addEventListener('touchmove', hubMove, { capture: true, passive: false });
     window.addEventListener('touchend', hubEnd, true); window.addEventListener('touchcancel', hubEnd, true);

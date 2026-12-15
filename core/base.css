@@ -767,3 +767,11 @@ html.touched .style-cards { grid-template-columns: repeat(auto-fill, minmax(min(
 /* (K11-I) zoomed far out, a game card's picture shrinks with the text, and a card never gets thinner than it can be read */
 html.touched .card-icon svg, html.touched .card-icon canvas, html.touched .card-icon img { width: calc(56px * var(--ui-scale, 1)) !important; height: auto !important; }
 html.touched .grid { grid-template-columns: repeat(auto-fill, minmax(min(max(150px, calc(260px * var(--ui-scale, 1))), 100%), 1fr)); }
+
+/* ---------- K11-J: upright phones ---------- */
+/* the picture sits at the top, under the notch; the controls get all the room under it */
+body.t-tall #game-screen .game-stage { place-items: start center; padding-top: env(safe-area-inset-top); }
+body.t-tall #game-screen { background: #0d0a07; }
+#touch-layer .t-pad { position: absolute; border: 2px dashed rgba(240,200,110,.25); border-radius: 18px; pointer-events: none; display: grid; place-items: start center; }
+#touch-layer .t-pad span { margin-top: .5rem; color: rgba(255,243,207,.35); font: 700 13px/1 system-ui, sans-serif; letter-spacing: .05em; }
+#touch-layer.t-menu .t-pad { display: none; }
