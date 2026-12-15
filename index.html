@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en" data-theme="kingdom">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Kingdom Projects</title>
+  <!-- (K11-E) add to home screen -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#2a1a10">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kingdom">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="core/base.css">
+  <link rel="stylesheet" href="themes/themes.css">
+</head>
+<body>
+  <div id="root">
+    <canvas id="menu-bg" aria-hidden="true"></canvas>
+    <div id="app"></div>
+    <div id="game-screen" hidden></div>
+    <div id="subtitles" aria-live="polite"></div>
+    <div id="modal-root"></div>
+    <div id="toasts"></div>
+    <div id="fps" hidden></div>
+  </div>
+  <noscript>Kingdom Projects needs JavaScript turned on.</noscript>
+
+  <!-- Core (order matters) -->
+  <script src="core/kp.js"></script>
+  <script src="core/library.js"></script>
+  <script src="core/settings.js"></script>
+  <script src="core/storage.js"></script>
+  <script src="core/apply.js"></script>
+  <script src="core/audio.js"></script>
+  <script src="core/subtitles.js"></script>
+  <script src="core/input.js"></script>
+  <script src="core/loop.js"></script>
+  <script src="core/pixel.js"></script>
+  <script src="core/games.js"></script>
+  <script src="core/genres.js"></script>
+  <script src="core/menubg.js"></script>
+  <script src="core/updates.js"></script>
+  <script src="core/ui.js"></script>
+  <script src="core/settings-ui.js"></script>
+  <script src="core/achievements.js"></script>
+  <script src="core/achdone.js"></script>
+  <script src="core/shop.js"></script>
+  <script src="core/pad.js"></script>
+  <script src="core/padhints.js"></script>
+  <script src="core/touch.js"></script>
+
+  <!-- GAMES: add one line per game file, like <script src="games/my-game.js"></script> -->
+  <script src="games/banner-war/data.js"></script>
+  <script src="games/banner-war/sim.js"></script>
+  <script src="games/banner-war/sprites.js"></script>
+  <script src="games/banner-war/pixelfont.js"></script>
+  <script src="games/banner-war/game.js"></script>
+  <script src="games/claimfield/data.js"></script>
+  <script src="games/claimfield/sim.js"></script>
+  <script src="games/claimfield/campaign.js"></script>
+  <script src="games/claimfield/cosmetics.js"></script>
+  <script src="games/claimfield/game.js"></script>
+  <script src="games/lightline/data.js"></script>
+  <script src="games/lightline/sim.js"></script>
+  <script src="games/lightline/game.js"></script>
+  <script src="games/tictactoe/sim.js"></script>
+  <script src="games/tictactoe/game.js"></script>
+  <script src="games/puttsoccer/sim.js"></script>
+  <script src="games/puttsoccer/game.js"></script>
+  <script src="games/brickslide/sim.js"></script>
+  <script src="games/brickslide/levels.js"></script>
+  <script src="games/brickslide/game.js"></script>
+  <script src="games/catabolt/data.js"></script>
+  <script src="games/catabolt/sim.js"></script>
+  <script src="games/catabolt/camp.js"></script>
+  <script src="games/catabolt/game.js"></script>
+  <script src="games/tidebound/data.js"></script>
+  <script src="games/tidebound/sim.js"></script>
+  <script src="games/tidebound/social.js"></script>
+  <script src="games/tidebound/board.js"></script>
+  <script src="games/tidebound/legends.js"></script>
+  <script src="games/tidebound/seas.js"></script>
+  <script src="games/tidebound/log.js"></script>
+  <script src="games/tidebound/io-data.js"></script>
+  <script src="games/tidebound/io-sim.js"></script>
+  <script src="games/tidebound/io-game.js"></script>
+  <script src="games/tidebound/game.js"></script>
+  <script src="games/dyeland/data.js"></script>
+  <script src="games/dyeland/sim.js"></script>
+  <script src="games/dyeland/bot.js"></script>
+  <script src="games/dyeland/progress.js"></script>
+  <script src="games/dyeland/about.js"></script>
+  <script src="games/dyeland/sprites.js"></script>
+  <script src="games/dyeland/game.js"></script>
+  <script src="games/honeycut/data.js"></script>
+  <script src="games/honeycut/sim.js"></script>
+  <script src="games/honeycut/game.js"></script>
+  <script src="games/kindlewyrm/data.js"></script>
+  <script src="games/kindlewyrm/sim.js"></script>
+  <script src="games/kindlewyrm/art.js"></script>
+  <script src="games/kindlewyrm/game.js"></script>
+  <script src="games/creasefall/data.js"></script>
+  <script src="games/creasefall/sim.js"></script>
+  <script src="games/creasefall/art.js"></script>
+  <script src="games/creasefall/game.js"></script>
+  <script src="games/underkeep/data.js"></script>
+  <script src="games/underkeep/sim.js"></script>
+  <script src="games/underkeep/art.js"></script>
+  <script src="games/underkeep/game.js"></script>
+  <script src="games/sandjar/data.js"></script>
+  <script src="games/sandjar/levels.js"></script>
+  <script src="games/sandjar/sim.js"></script>
+  <script src="games/sandjar/art.js"></script>
+  <script src="games/sandjar/game.js"></script>
+  <script src="games/boltbrigade/data.js"></script>
+  <script src="games/boltbrigade/levels.js"></script>
+  <script src="games/boltbrigade/sim.js"></script>
+  <script src="games/boltbrigade/art.js"></script>
+  <script src="games/boltbrigade/game.js"></script>
+  <script src="games/bilgeblade/data.js"></script>
+  <script src="games/bilgeblade/levels.js"></script>
+  <script src="games/bilgeblade/sim.js"></script>
+  <script src="games/bilgeblade/art.js"></script>
+  <script src="games/bilgeblade/game.js"></script>
+  <script src="games/galaxyships/data.js"></script>
+  <script src="games/galaxyships/sim.js"></script>
+  <script src="games/galaxyships/camp.js"></script>
+  <script src="games/galaxyships/art.js"></script>
+  <script src="games/galaxyships/game.js"></script>
+  <script src="games/reefkeepers/data.js"></script>
+  <script src="games/reefkeepers/sim.js"></script>
+  <script src="games/reefkeepers/art.js"></script>
+  <script src="games/reefkeepers/game.js"></script>
+  <script src="games/moonblade/data.js"></script>
+  <script src="games/moonblade/sim.js"></script>
+  <script src="games/moonblade/art.js"></script>
+  <script src="games/moonblade/mapart.js"></script>
+  <script src="games/moonblade/game.js"></script>
+  <script src="games/inkknight/kit.js"></script>
+  <script src="games/inkknight/data.js"></script>
+  <script src="games/inkknight/sim.js"></script>
+  <script src="games/inkknight/art.js"></script>
+  <script src="games/inkknight/game.js"></script>
+  <!-- END GAMES -->
+
+  <!-- LIBRARY: one line per separate game, written by tools/add-game.mjs (don't edit by hand) -->
+
+  <!-- END LIBRARY -->
+
+  <script src="core/main.js"></script>
+</body>
+</html>

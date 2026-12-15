@@ -1,0 +1,523 @@
+/* Phone and tablet controls (K11-E).
+   - A finger on the game is the mouse: it points, and (Tap = Click) holds the left button while it is down. With Tap = Aim a
+     drag only moves the pointer and a quick tap clicks. Two fingers: pinch = the mouse wheel (zoom), a two-finger tap = a
+     right click. The Right-click button makes the next touch a right click (hold it to keep it on).
+   - A stick holds the game's move actions (the same ones a controller's left stick holds, KP.PAD.moves).
+   - Buttons hold the game's actions through KP.input.hold('@id'), so changed keys never matter. A game's buttons start as its
+     controller layout (pad: {}), or a hand-made list below (TUNED); players add, remove, move and resize them in the editor.
+   - The ⋯ drawer has every action of the game, plus the editor and full screen.
+   Positions are kept per game in settings.touch.layouts: x and y from 0 to 1000 of the safe part of the screen.
+   Also: a "turn your phone" note, the screen kept awake, full screen on Android, a buzz on presses. All numbers PROVISIONAL. */
+(function (KP) {
+  'use strict';
+  const h = KP.h;
+  const T = KP.touch = {};
+  const S = () => KP.settings.data().touch;
+  const BASE = 58; // a button's size in px at 100 %
+
+  // Hand-tuned games: which buttons they start with, whether a finger clicks or only aims, and whether there is a stick.
+  const TUNED = {
+    galaxyships: { buttons: ['a:boost', 'a:front', 'a:auto', 'a:smart', 'a:dock', 'a:map'], rclick: false },
+    inkknight: { buttons: ['a:jump', 'a:inkL', 'a:inkR', 'a:erase'], rclick: false },
+    bilgeblade: { tap: 'aim', buttons: ['a:swing', 'a:heavy', 'a:stab', 'a:roll', 'a:fire', 'a:pick'], rclick: false },
+    moonblade: { buttons: ['a:punch', 'a:kick', 'a:block', 'a:art', 'a:throw', 'a:weapon'], rclick: false },
+    lightline: { tap: 'aim', buttons: ['a:boost', 'a:turnLeft', 'a:turnRight', 'a:fastForward'], rclick: false },
+    tictactoe: { stick: false, buttons: ['a:again'], rclick: false },
+    brickslide: { stick: false, buttons: ['a:undo', 'a:restart'] },
+  };
+  T.TUNED = TUNED;
+
+  // Where the pieces start (x, y out of 1000). Buttons fill SLOTS in order, from the thumb's resting place outward.
+  const HOME = { stick: [150, 740], pause: [45, 70], more: [125, 70], rclick: [925, 270], zin: [45, 330], zout: [45, 450] };
+  const SLOTS = [[900, 800], [775, 860], [920, 610], [790, 680], [665, 800], [930, 440], [800, 500], [660, 630], [545, 860], [540, 690], [790, 330], [660, 460]];
+
+  let tick = 0, layer = null, def = null, gid = null, built = false, seen = false, editing = false, sel = null, drawer = null, panel = null;
+  const els = new Map(); // element key -> { key, kind, el, code, label }
+  const downAt = new Map(), late = new Set(); // code -> tick it went down; codes let go too soon (released after the game saw them)
+
+  /* ---------- when it is on ---------- */
+  const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  T.wanted = () => { const m = S().mode; return m === 'on' || (m === 'auto' && (seen || coarse())); };
+  T.active = () => !!def && T.wanted() && !document.body.classList.contains('pad-on');
+
+  /* ---------- pressing things (each press lasts at least one game update) ---------- */
+  function press(code) {
+    if (!code) return;
+    if (code.startsWith('wheel:')) { KP.input.wheel(Number(code.slice(6)) || 0); buzz(); return; }
+    late.delete(code);
+    KP.input.hold(code, true);
+    downAt.set(code, tick);
+    buzz();
+  }
+  function lift(code) {
+    if (!code || code.startsWith('wheel:') || !downAt.has(code)) return;
+    if (tick < downAt.get(code) + 1) { late.add(code); return; }
+    KP.input.hold(code, false); downAt.delete(code);
+  }
+  function liftAll() { for (const c of [...downAt.keys()]) { KP.input.hold(c, false); } downAt.clear(); late.clear(); }
+  function buzz(ms) { if (S().haptics && navigator.vibrate) try { navigator.vibrate(ms || 9); } catch (e) { /* not allowed yet */ } }
+
+  /* ---------- what a game has ---------- */
+  const eff = (d) => (KP.PAD && KP.PAD.eff ? KP.PAD.eff(d) : d);
+  const actionList = () => KP.input.actionsFor(gid).filter((a) => a.id !== 'pause');
+  const actionIds = () => new Set(actionList().map((a) => a.id));
+  function moves() { const m = KP.PAD && KP.PAD.moves ? KP.PAD.moves(def) : ['@up', '@down', '@left', '@right']; const ids = actionIds(); return m.map((c) => (c && ids.has(c.slice(1)) ? c : null)); }
+  function hasStick() { const t = TUNED[gid]; if (t && t.stick === false) return false; return moves().some(Boolean); }
+  function hasWheel() {
+    const d = eff(def), pads = [d.pad || {}].concat((d.padStyles || []).map((s) => s.pad || {}));
+    return actionIds().has('zoomIn') || pads.some((p) => Object.values(p).some((v) => [].concat(v).some((x) => String(x).startsWith('wheel:'))));
+  }
+  const rightAction = () => actionList().find((a) => KP.input.keysFor(a.id, gid).includes('Mouse2'));
+  function hasRclick() { const t = TUNED[gid]; return !(t && t.rclick === false) && tapMode() === 'click' && !!rightAction(); }
+  T.tapMode = tapMode;
+  function tapMode() { return S().tap[gid] || (TUNED[gid] && TUNED[gid].tap) || 'click'; }
+
+  // the buttons a game starts with: its own controller layout, most-used buttons first
+  function defaultButtons() {
+    const t = TUNED[gid], ids = actionIds();
+    if (t && t.buttons) return t.buttons.filter((b) => !b.startsWith('a:') || ids.has(b.slice(2)));
+    const map = KP.PAD.map(def, true), mv = new Set(moves().filter(Boolean)), out = [];
+    const rc = hasRclick(), righty = (id) => rc && KP.input.keysFor(id, gid).includes('Mouse2'); // (the Right-click button has it already)
+    const clicky = (id) => tapMode() === 'click' && KP.input.keysFor(id, gid).includes('Mouse0'); // (scoped: this runs before the game's input is attached)
+    for (const b of [7, 5, 0, 2, 3, 6, 4, 1, 10, 11, 12, 13, 14, 15]) {
+      for (const c of map[b] || []) {
+        let k = null;
+        if (c.startsWith('@')) { const id = c.slice(1); if (id !== 'pause' && ids.has(id) && !mv.has(c) && !clicky(id) && !righty(id)) k = 'a:' + id; }
+        else if (!c.startsWith('wheel:') && !/^(Enter|Space|Arrow)/.test(c) && KP.KEY_CODE_RE.test(c)) k = 'k:' + c;
+        if (k && !out.includes(k)) out.push(k);
+      }
+    }
+    return out.slice(0, 6);
+  }
+  const buttons = () => (S().buttons[gid] || defaultButtons()).filter((b) => !b.startsWith('a:') || actionIds().has(b.slice(2)));
+  function labelOf(b) {
+    if (b.startsWith('k:')) return KP.input.codeName(b.slice(2));
+    const a = actionList().find((x) => x.id === b.slice(2));
+    return a ? a.label : b.slice(2);
+  }
+  const short = (s) => { s = String(s).split(/\s*\(|\s+or\s+|:\s|,\s/)[0]; return s.length > 11 ? s.slice(0, 10) + '…' : s; };
+  // a name that fits on a round button: the action's own name if it is short, else one made from its id (turnL -> Turn ◀)
+  function pretty(id) {
+    const w = String(id).replace(/([a-z])([A-Z0-9])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase()).split(' ');
+    const last = w[w.length - 1];
+    if (w.length > 1 && /^(L|Left|Prev)$/.test(last)) w[w.length - 1] = '◀'; else if (w.length > 1 && /^(R|Right|Next)$/.test(last)) w[w.length - 1] = '▶';
+    return w.join(' ');
+  }
+  function nameOf(b) {
+    const n = short(labelOf(b));
+    if (b.startsWith('k:')) return n;
+    const twin = actionList().some((a) => a.id !== b.slice(2) && short(a.label) === n); // (inkL and inkR are both "Ink")
+    return /…$/.test(n) || twin ? pretty(b.slice(2)) : n;
+  }
+  const codeOf = (b) => (b.startsWith('k:') ? b.slice(2) : '@' + b.slice(2));
+
+  /* ---------- the layout ---------- */
+  function homeOf(key) {
+    if (HOME[key]) return HOME[key];
+    const i = buttons().indexOf(key.slice(2));
+    return SLOTS[i >= 0 ? i % SLOTS.length : 0];
+  }
+  function place(key) { // [x, y, scale, hidden]
+    const l = (S().layouts[gid] || {})[key];
+    if (l) return l;
+    const p = homeOf(key);
+    return [p[0], p[1], key === 'stick' ? 100 : 100, 0];
+  }
+  function savePlace(key, v) {
+    const all = KP.clone(S().layouts), g = Object.assign({}, all[gid]);
+    g[key] = v.map((n, i) => (i < 2 ? Math.round(KP.clamp(n, 0, 1000)) : n));
+    all[gid] = g;
+    KP.settings.patch('touch', { layouts: all });
+  }
+  function safe() {
+    const r = layer.getBoundingClientRect(), cs = getComputedStyle(layer);
+    const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+    return { x: pl, y: pt, w: Math.max(1, r.width - pl - pr), h: Math.max(1, r.height - pt - pb), left: r.left, top: r.top };
+  }
+  const flipX = (x) => (S().leftHanded ? 1000 - x : x);
+
+  function sizeOf(it) {
+    const p = place(it.key), k = (S().size / 100) * (p[2] / 100);
+    if (it.kind === 'stick') return Math.round(BASE * 2.1 * k);
+    if (it.kind === 'small') return Math.round(BASE * 0.72 * k);
+    return Math.round(BASE * k);
+  }
+  function position(it) {
+    const s = safe(), p = place(it.key), sz = sizeOf(it);
+    const x = s.x + (flipX(p[0]) / 1000) * s.w, y = s.y + (p[1] / 1000) * s.h;
+    it.el.style.width = it.el.style.height = sz + 'px';
+    it.el.style.left = Math.round(x - sz / 2) + 'px';
+    it.el.style.top = Math.round(y - sz / 2) + 'px';
+    it.el.style.fontSize = Math.max(9, Math.round(sz * (it.kind === 'small' ? 0.36 : 0.2))) + 'px';
+    it.cx = x; it.cy = y; it.r = sz / 2;
+    it.el.classList.toggle('t-hidden', !!p[3]);
+    if (it.kind === 'stick') it.knob.style.transform = 'translate(-50%,-50%)';
+  }
+  function layoutAll() { if (!layer) return; layer.style.setProperty('--t-op', String(S().opacity / 100)); layer.classList.toggle('t-nolabels', !S().labels); for (const it of els.values()) position(it); }
+
+  /* ---------- building the HUD for a game ---------- */
+  function add(key, kind, label, code, extra) {
+    const el = h('div', { class: 't-el t-' + kind, 'data-key': key, role: 'button', 'aria-label': label });
+    if (kind === 'stick') { el.append(extra.knob = h('div', { class: 't-knob' })); }
+    else el.append(h('span', { class: 't-lab' }, label));
+    const it = Object.assign({ key, kind, el, code, label }, extra || {});
+    els.set(key, it);
+    layer.append(el);
+    el.addEventListener('pointerdown', (e) => onElDown(e, it));
+    return it;
+  }
+  function build() {
+    if (!def || !layer) return;
+    liftAll(); stickOff();
+    layer.replaceChildren(); els.clear();
+    if (hasStick()) add('stick', 'stick', 'Move stick', null, { knob: null });
+    add('pause', 'small', '❚❚', null, { fn: () => { if (KP.host.paused) KP.host.resume(); else KP.host.pause(); } });
+    add('more', 'small', '⋯', null, { fn: openDrawer });
+    if (hasWheel()) { add('zin', 'small', '＋', 'wheel:-1'); add('zout', 'small', '－', 'wheel:1'); }
+    if (hasRclick()) { const ra = rightAction(); add('rclick', 'btn', nameOf('a:' + ra.id), null, { toggle: true }); }
+    const bl = buttons(), names = bl.map(nameOf);
+    bl.forEach((b, i) => add('b:' + b, 'btn', names.indexOf(names[i]) !== i || names.lastIndexOf(names[i]) !== i ? pretty(b.slice(2)) : names[i], codeOf(b)));
+    built = true;
+    layoutAll();
+    show();
+  }
+  function show() {
+    if (!layer) return;
+    const on = T.active();
+    document.body.classList.toggle('touch-on', on);
+    const was = layer.hidden;
+    layer.hidden = !on || (!editing && (KP.host.paused || KP.host.ended));
+    if (was && !layer.hidden) layoutAll(); // (sizes can only be measured once it shows)
+    rotateCheck();
+  }
+
+  /* ---------- buttons and the stick ---------- */
+  let rArmed = 0; // 0 off, 1 the next touch, 2 kept on
+  function setArmed(n) { rArmed = n; const it = els.get('rclick'); if (it) { it.el.classList.toggle('t-on', n > 0); it.el.classList.toggle('t-lock', n === 2); } }
+
+  function onElDown(e, it) {
+    e.preventDefault(); e.stopPropagation();
+    seen = true;
+    if (editing) { editDown(e, it); return; }
+    try { it.el.setPointerCapture(e.pointerId); } catch (err) { /* gone already */ }
+    if (it.kind === 'stick') { stickDown(e, it); return; }
+    it.el.classList.add('t-down');
+    if (it.fn) { buzz(); const up = () => { it.el.classList.remove('t-down'); it.el.removeEventListener('pointerup', up); it.el.removeEventListener('pointercancel', up); }; it.el.addEventListener('pointerup', up); it.el.addEventListener('pointercancel', up); it.fn(); return; }
+    if (it.toggle) {
+      buzz();
+      const t0 = performance.now(), hold = setTimeout(() => { setArmed(2); buzz(25); }, 450);
+      const up = () => { clearTimeout(hold); it.el.classList.remove('t-down'); it.el.removeEventListener('pointerup', up); it.el.removeEventListener('pointercancel', up); if (performance.now() - t0 < 450) setArmed(rArmed ? 0 : 1); };
+      it.el.addEventListener('pointerup', up); it.el.addEventListener('pointercancel', up);
+      return;
+    }
+    press(it.code);
+    const up = () => { it.el.classList.remove('t-down'); lift(it.code); it.el.removeEventListener('pointerup', up); it.el.removeEventListener('pointercancel', up); };
+    it.el.addEventListener('pointerup', up); it.el.addEventListener('pointercancel', up);
+  }
+
+  let stk = null; // { id, it, ox, oy, held: Set }
+  function stickDown(e, it) {
+    const float = S().stick === 'float';
+    stk = { id: e.pointerId, it, ox: float ? e.clientX : it.cx + safe().left, oy: float ? e.clientY : it.cy + safe().top, held: new Set(), four: -1 };
+    if (float) { const s = safe(); it.el.style.left = (e.clientX - s.left - it.r) + 'px'; it.el.style.top = (e.clientY - s.top - it.r) + 'px'; }
+    it.el.classList.add('t-down');
+    stickMove(e);
+    const mv = (ev) => { if (ev.pointerId === stk.id) stickMove(ev); };
+    const up = (ev) => { if (!stk || ev.pointerId !== stk.id) return; it.el.removeEventListener('pointermove', mv); it.el.removeEventListener('pointerup', up); it.el.removeEventListener('pointercancel', up); stickOff(); };
+    it.el.addEventListener('pointermove', mv); it.el.addEventListener('pointerup', up); it.el.addEventListener('pointercancel', up);
+  }
+  function stickMove(e) {
+    const it = stk.it, R = it.r * 0.85;
+    let dx = e.clientX - stk.ox, dy = e.clientY - stk.oy;
+    const L = Math.hypot(dx, dy); if (L > R) { dx *= R / L; dy *= R / L; }
+    it.knob.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
+    const x = dx / R, y = dy / R, m = moves(), want = new Set();
+    if (eff(def).padStick === 4) { stk.four = KP.PAD.four(x, y, stk.four); if (stk.four >= 0 && m[stk.four]) want.add(m[stk.four]); }
+    else { const k = 0.38; if (y < -k && m[0]) want.add(m[0]); if (y > k && m[1]) want.add(m[1]); if (x < -k && m[2]) want.add(m[2]); if (x > k && m[3]) want.add(m[3]); }
+    for (const c of stk.held) if (!want.has(c)) { lift(c); stk.held.delete(c); }
+    for (const c of want) if (!stk.held.has(c)) { press(c); stk.held.add(c); }
+  }
+  function stickOff() {
+    if (!stk) return;
+    for (const c of stk.held) lift(c);
+    const it = stk.it; stk = null;
+    it.el.classList.remove('t-down');
+    position(it);
+  }
+
+  /* ---------- a finger on the game ---------- */
+  const fingers = new Map(); // pointerId -> { x, y, sx, sy, t }
+  let main = null, gesture = null, lastTap = 0;
+  function toGame(cx, cy) {
+    const c = document.getElementById('game-canvas'); if (!c || !def) return null;
+    const r = c.getBoundingClientRect();
+    return { x: KP.clamp((cx - r.left) / r.width, 0, 1) * def.width, y: KP.clamp((cy - r.top) / r.height, 0, 1) * def.height };
+  }
+  function aimAt(cx, cy) { const p = toGame(cx, cy); if (!p) return; const m = KP.input.mouse; KP.input.point(p.x, p.y, p.x - m.x, p.y - m.y); }
+  const onGame = (t) => !!t && !!def && (t.id === 'game-canvas' || t.classList.contains('game-stage') || t.classList.contains('game-canvas-3d'));
+
+  function gameDown(e) {
+    if (e.pointerType === 'mouse' || !onGame(e.target) || !T.active() || editing) return;
+    e.preventDefault(); // (no copied mouse events after this)
+    seen = true;
+    fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() });
+    try { e.target.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
+    if (fingers.size === 1) {
+      const btn = rArmed ? 'Mouse2' : 'Mouse0';
+      if (rArmed === 1) setArmed(0);
+      main = { id: e.pointerId, btn, pressed: false, t: performance.now(), wait: hasWheel() && btn === 'Mouse0' };
+      aimAt(e.clientX, e.clientY);
+      if (tapMode() === 'click' && !main.wait) { press(main.btn); main.pressed = true; }
+    } else if (fingers.size === 2) {
+      // a second finger: a pinch or a two-finger tap, never a click
+      if (main && main.pressed) { lift(main.btn); }
+      if (main) main.dead = true;
+      const [a, b] = [...fingers.values()];
+      gesture = { d: Math.hypot(a.x - b.x, a.y - b.y), acc: 0, t: performance.now(), moved: false };
+    }
+  }
+  function gameMove(e) {
+    const f = fingers.get(e.pointerId); if (!f) return;
+    f.x = e.clientX; f.y = e.clientY;
+    if (gesture && fingers.size >= 2) {
+      const [a, b] = [...fingers.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+      gesture.acc += d - gesture.d; gesture.d = d;
+      if (Math.abs(gesture.acc) > 10) gesture.moved = true;
+      while (gesture.acc > 38) { KP.input.wheel(-1); gesture.acc -= 38; }
+      while (gesture.acc < -38) { KP.input.wheel(1); gesture.acc += 38; }
+      aimAt((a.x + b.x) / 2, (a.y + b.y) / 2);
+      return;
+    }
+    if (main && main.id === e.pointerId && !main.dead) {
+      aimAt(e.clientX, e.clientY);
+      if (main.wait && !main.pressed && Math.hypot(f.x - f.sx, f.y - f.sy) > 9 && tapMode() === 'click') { press(main.btn); main.pressed = true; }
+    }
+  }
+  function gameUp(e) {
+    const f = fingers.get(e.pointerId); if (!f) return;
+    fingers.delete(e.pointerId);
+    const now = performance.now();
+    if (gesture) {
+      if (fingers.size === 0) {
+        if (!gesture.moved && now - gesture.t < 320) { press('Mouse2'); lift('Mouse2'); } // two-finger tap = right click
+        gesture = null; main = null;
+      }
+      return;
+    }
+    if (!main || main.id !== e.pointerId) return;
+    const quick = now - main.t < 260 && Math.hypot(f.x - f.sx, f.y - f.sy) < 14;
+    if (main.pressed) lift(main.btn);
+    else if (!main.dead && (quick || tapMode() === 'click')) { press(main.btn); lift(main.btn); } // a tap = a click
+    if (quick) lastTap = now;
+    main = null;
+  }
+  // (waiting games: a still finger becomes a held click after a moment, so dragging still works)
+  function waitCheck() {
+    if (main && main.wait && !main.pressed && !main.dead && !gesture && tapMode() === 'click' && performance.now() - main.t > 90) { press(main.btn); main.pressed = true; }
+  }
+
+  /* ---------- the ⋯ drawer: every action, the editor, full screen ---------- */
+  function openDrawer() {
+    if (drawer) { closeDrawer(); return; }
+    const grid = h('div', { class: 't-grid' });
+    for (const a of actionList()) {
+      if (moves().includes('@' + a.id)) continue;
+      // a tap presses it (the list scrolls with a drag, so nothing fires on touch-down)
+      grid.append(h('button', { class: 'btn small t-act', type: 'button', onclick: () => { press('@' + a.id); lift('@' + a.id); } }, a.label));
+    }
+    drawer = h('div', { class: 't-drawer panel' },
+      h('div', { class: 't-row' },
+        h('strong', {}, def.name),
+        h('button', { class: 'btn small', type: 'button', onclick: () => { closeDrawer(); T.edit(); } }, '✎ Edit controls'),
+        fsAble() ? h('button', { class: 'btn small', type: 'button', onclick: () => { goFull(true); closeDrawer(); } }, '⛶ Full screen') : null,
+        h('button', { class: 'btn small primary', type: 'button', onclick: closeDrawer }, '✕')),
+      h('p', { class: 'dim small' }, 'Tap an action to press it. Drag to scroll.'),
+      grid);
+    layer.parentNode.append(drawer);
+  }
+  function closeDrawer() { if (drawer) { drawer.remove(); drawer = null; } }
+
+  /* ---------- the editor ---------- */
+  T.edit = function () {
+    if (!def) return;
+    closeDrawer();
+    if (!KP.host.paused) KP.host.pause();
+    editing = true; sel = null;
+    layer.classList.add('t-editing');
+    show(); layoutAll();
+    drawPanel();
+  };
+  function stopEdit() {
+    editing = false; sel = null;
+    layer.classList.remove('t-editing');
+    for (const it of els.values()) it.el.classList.remove('t-sel');
+    if (panel) { panel.remove(); panel = null; }
+    show();
+  }
+  function editDown(e, it) {
+    sel = it.key;
+    for (const x of els.values()) x.el.classList.toggle('t-sel', x === it);
+    const s = safe(), p = place(it.key).slice(), ox = e.clientX, oy = e.clientY;
+    try { it.el.setPointerCapture(e.pointerId); } catch (err) { /* */ }
+    const mv = (ev) => {
+      const nx = p[0] + ((S().leftHanded ? -1 : 1) * (ev.clientX - ox) / s.w) * 1000, ny = p[1] + ((ev.clientY - oy) / s.h) * 1000;
+      const q = [KP.clamp(nx, 0, 1000), KP.clamp(ny, 0, 1000), p[2], p[3]];
+      it._tmp = q; // (shown now, saved on let go) it.el.style.left = (s.x + (flipX(q[0]) / 1000) * s.w - it.r) + 'px'; it.el.style.top = (s.y + (q[1] / 1000) * s.h - it.r) + 'px';
+    };
+    const up = () => { it.el.removeEventListener('pointermove', mv); it.el.removeEventListener('pointerup', up); it.el.removeEventListener('pointercancel', up); if (it._tmp) { savePlace(it.key, it._tmp); it._tmp = null; } drawPanel(); };
+    it.el.addEventListener('pointermove', mv); it.el.addEventListener('pointerup', up); it.el.addEventListener('pointercancel', up);
+    drawPanel();
+  }
+  function seg(label, value, opts, onPick) {
+    return h('div', { class: 't-seg' }, h('span', { class: 'dim' }, label),
+      ...opts.map(([v, l]) => h('button', { type: 'button', class: 'btn small' + (v === value ? ' primary' : ''), onclick: () => { onPick(v); drawPanel(); } }, l)));
+  }
+  function slider(label, value, lo, hi, step, onSet) {
+    const out = h('span', { class: 't-val' }, value + '%');
+    const r = h('input', { type: 'range', min: lo, max: hi, step, value });
+    r.addEventListener('input', () => { out.textContent = r.value + '%'; onSet(Number(r.value)); });
+    return h('label', { class: 't-slider' }, h('span', { class: 'dim' }, label), r, out);
+  }
+  let panelBottom = false;
+  function drawPanel() {
+    if (!editing) return;
+    if (panel) panel.remove();
+    const set = (o) => { KP.settings.patch('touch', o); layoutAll(); };
+    const it = sel && els.get(sel), p = it && place(it.key);
+    const scale = (d) => { const q = place(it.key).slice(); q[2] = KP.clamp(q[2] + d, 50, 200); savePlace(it.key, q); layoutAll(); drawPanel(); };
+    const hide = () => { const q = place(it.key).slice(); q[3] = q[3] ? 0 : 1; savePlace(it.key, q); layoutAll(); drawPanel(); };
+    const remove = () => { const l = buttons().filter((b) => 'b:' + b !== it.key); KP.settings.patch('touch', { buttons: Object.assign({}, S().buttons, { [gid]: l }) }); sel = null; build(); drawPanel(); };
+    panel = h('div', { class: 't-panel panel' + (panelBottom ? ' t-bottom' : '') },
+      h('div', { class: 't-row' },
+        h('strong', {}, '✎ ' + def.name + ' controls'),
+        h('button', { type: 'button', class: 'btn small', title: 'Move this box', onclick: () => { panelBottom = !panelBottom; drawPanel(); } }, panelBottom ? '⇡' : '⇣'),
+        h('button', { type: 'button', class: 'btn small primary', onclick: stopEdit }, '✓ Done')),
+      it
+        ? h('div', { class: 't-row' }, h('span', {}, it.kind === 'stick' ? 'Stick' : it.label),
+          h('button', { type: 'button', class: 'btn small', onclick: () => scale(-10) }, '− Smaller'),
+          h('span', { class: 't-val' }, p[2] + '%'),
+          h('button', { type: 'button', class: 'btn small', onclick: () => scale(10) }, '+ Bigger'),
+          h('button', { type: 'button', class: 'btn small', onclick: hide }, p[3] ? '👁 Show' : '🚫 Hide'),
+          it.key.startsWith('b:') ? h('button', { type: 'button', class: 'btn small danger', onclick: remove }, 'Remove') : null)
+        : h('p', { class: 'dim small' }, 'Drag any piece to move it. Tap one to resize or hide it.'),
+      h('div', { class: 't-row t-wrap' },
+        slider('Size', S().size, 60, 160, 5, (v) => set({ size: v })),
+        slider('See-through', S().opacity, 20, 100, 5, (v) => set({ opacity: v }))),
+      h('div', { class: 't-row t-wrap' },
+        hasStick() ? seg('Stick', S().stick, [['float', 'Follows thumb'], ['fixed', 'Stays put']], (v) => set({ stick: v })) : null,
+        seg('Finger on game', tapMode(), [['click', 'Clicks'], ['aim', 'Aims (tap clicks)']], (v) => { set({ tap: Object.assign({}, S().tap, { [gid]: v }) }); build(); }),
+        seg('Hand', S().leftHanded ? 'l' : 'r', [['r', 'Right'], ['l', 'Left']], (v) => set({ leftHanded: v === 'l' })),
+        seg('Labels', S().labels, [[true, 'On'], [false, 'Off']], (v) => set({ labels: v })),
+        navigator.vibrate ? seg('Buzz', S().haptics, [[true, 'On'], [false, 'Off']], (v) => set({ haptics: v })) : null),
+      h('div', { class: 't-row t-wrap' },
+        h('button', { type: 'button', class: 'btn small', onclick: () => addList() }, '＋ Add a button'),
+        h('button', { type: 'button', class: 'btn small', onclick: () => { const L = KP.clone(S().layouts), B = KP.clone(S().buttons), P = KP.clone(S().tap); delete L[gid]; delete B[gid]; delete P[gid]; KP.settings.patch('touch', { layouts: L, buttons: B, tap: P }); sel = null; build(); drawPanel(); } }, '↺ Reset this game'),
+        seg('Touch controls', S().mode, [['auto', 'Auto'], ['on', 'Always'], ['off', 'Off']], (v) => { set({ mode: v }); show(); if (v === 'off') stopEdit(); })));
+    layer.parentNode.append(panel);
+  }
+  function addList() {
+    const have = new Set(buttons()), mv = new Set(moves().filter(Boolean));
+    const list = h('div', { class: 't-grid' });
+    for (const a of actionList()) {
+      const k = 'a:' + a.id; if (mv.has('@' + a.id)) continue;
+      list.append(h('button', { type: 'button', class: 'btn small' + (have.has(k) ? ' primary' : ''), onclick: () => {
+        const l = buttons(); const i = l.indexOf(k); if (i >= 0) l.splice(i, 1); else l.push(k);
+        KP.settings.patch('touch', { buttons: Object.assign({}, S().buttons, { [gid]: l.slice(0, 16) }) });
+        build(); addList();
+      } }, (have.has(k) ? '✓ ' : '') + a.label));
+    }
+    if (panel) panel.remove();
+    panel = h('div', { class: 't-panel panel' + (panelBottom ? ' t-bottom' : '') },
+      h('div', { class: 't-row' }, h('strong', {}, 'Buttons on screen (tap to add or take off, up to 16)'), h('button', { type: 'button', class: 'btn small primary', onclick: drawPanel }, '✓ Back')),
+      list);
+    layer.parentNode.append(panel);
+  }
+
+  /* ---------- phone comforts ---------- */
+  const standalone = () => (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) || navigator.standalone === true;
+  const fsAble = () => !!(document.fullscreenEnabled && !document.fullscreenElement && !standalone());
+  function goFull(force) {
+    if (!(force || S().fullscreen) || !fsAble()) return;
+    try {
+      const p = document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      if (p && p.then) p.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* not on this phone */ } }, () => {});
+    } catch (e) { /* not allowed */ }
+  }
+  let lock = null;
+  async function awake() {
+    if (!S().keepAwake || !def || !navigator.wakeLock || document.hidden) return;
+    try { if (!lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch (e) { lock = null; }
+  }
+  function sleep() { if (lock) { try { lock.release(); } catch (e) { /* */ } lock = null; } }
+
+  let rot = null, rotOk = false;
+  function rotateCheck() {
+    const want = !!def && T.active() && S().rotateHint && !rotOk && innerHeight > innerWidth * 1.05 && (def.width >= def.height);
+    if (want && !rot) {
+      rot = h('div', { class: 't-rotate' }, h('div', { class: 'panel' },
+        h('div', { class: 't-phone' }, '📱'),
+        h('h2', {}, 'Turn your phone sideways'),
+        h('p', { class: 'dim' }, def.name + ' is made for a wide screen.'),
+        h('button', { type: 'button', class: 'btn', onclick: () => { rotOk = true; rotateCheck(); } }, 'Play tall anyway')));
+      document.getElementById('game-screen').append(rot);
+    } else if (!want && rot) { rot.remove(); rot = null; }
+  }
+
+  /* ---------- start up ---------- */
+  T.init = function () {
+    const screenEl = document.getElementById('game-screen');
+    layer = h('div', { id: 'touch-layer', hidden: true });
+    screenEl.append(layer);
+    KP.loop.add({ update() { tick++; for (const c of [...late]) if (tick >= downAt.get(c) + 2) { late.delete(c); KP.input.hold(c, false); downAt.delete(c); } } });
+    KP.loop.early(() => { waitCheck(); if (def && layer && !editing) { const hide = !T.active() || KP.host.paused || KP.host.ended; if (layer.hidden !== hide) { if (hide) { liftAll(); stickOff(); closeDrawer(); } show(); } } });
+    window.addEventListener('pointerdown', gameDown, { capture: true, passive: false });
+    window.addEventListener('pointermove', gameMove, { capture: true, passive: true });
+    window.addEventListener('pointerup', gameUp, true);
+    window.addEventListener('pointercancel', gameUp, true);
+    // the first touch anywhere turns Auto on, even on a laptop with a touch screen
+    window.addEventListener('touchstart', () => { if (!seen) { seen = true; document.documentElement.classList.add('touched'); if (def && !built) build(); show(); } }, { capture: true, passive: true });
+    window.addEventListener('resize', () => { layoutAll(); rotateCheck(); if (editing) drawPanel(); });
+    KP.on('game:start', (d) => { def = d; gid = d.id; rotOk = false; built = false; editing = false; if (T.wanted()) { build(); goFull(); awake(); } else show(); });
+    KP.on('game:exit', () => { stopEdit(); closeDrawer(); liftAll(); stickOff(); setArmed(0); fingers.clear(); main = null; gesture = null; def = null; gid = null; built = false; if (layer) { layer.replaceChildren(); layer.hidden = true; } els.clear(); document.body.classList.remove('touch-on'); if (rot) { rot.remove(); rot = null; } sleep(); });
+    KP.on('settings', (e) => { if (!def || (e && e.changed !== 'touch' && e.changed !== '*' && e.changed !== 'controls')) return; if (!built && T.wanted()) build(); else { layoutAll(); show(); } });
+    KP.on('visible', () => awake());
+    document.addEventListener('contextmenu', (e) => { if (document.body.classList.contains('touch-on') && e.target && e.target.closest && e.target.closest('#game-screen')) e.preventDefault(); }, true);
+    if (coarse()) document.documentElement.classList.add('touched');
+  };
+  /* ---------- names for hints (KP.input.label / fill ask these while touch controls are on) ---------- */
+  // Is the touch HUD what this game's hints should talk about? (also in How to Play opened from the hub)
+  T.on = (scope) => !!scope && !!KP.games.byId[scope] && T.wanted() && !document.body.classList.contains('pad-on');
+  function withGame(scope, fn) { // (the helpers above work on the game being played; How to Play can ask about another)
+    if (scope === gid) return fn();
+    const d0 = def, g0 = gid; def = KP.games.byId[scope]; gid = scope;
+    try { return fn(); } finally { def = d0; gid = g0; }
+  }
+  const shown = (key) => !place(key)[3];
+  // what to press for an action: its button, the stick, a tap, two fingers, a pinch, or the ⋯ menu
+  T.label = function (action, scope, isShort) {
+    if (!T.on(scope)) return null;
+    const n = withGame(scope, () => {
+      if (action === 'pause') return '❚❚';
+      if (buttons().includes('a:' + action) && shown('b:a:' + action)) return nameOf('a:' + action);
+      if (moves().includes('@' + action)) return 'Stick';
+      const keys = KP.input.keysFor(action, gid);
+      if (keys.includes('Mouse0')) return 'Tap';
+      if (keys.includes('Mouse2')) { const ra = rightAction(); return hasRclick() && ra && ra.id === action && shown('rclick') ? nameOf('a:' + action) : 'Two-finger tap'; }
+      if (action === 'zoomIn' || action === 'zoomOut') return 'Pinch';
+      for (const k of keys) if (k && buttons().includes('k:' + k) && shown('b:k:' + k)) return nameOf('k:' + k);
+      return '⋯ ' + nameOf('a:' + action);
+    });
+    return isShort ? (n === 'Two-finger tap' ? '2-Tap' : n.length > 5 ? n.slice(0, 4) + '.' : n) : n;
+  };
+  // a fixed key ({#ShiftLeft}): its button if it has one
+  T.keyLabel = (code, scope) => (T.on(scope) ? withGame(scope, () => (buttons().includes('k:' + code) ? nameOf('k:' + code) : null)) : null);
+  // mouse words into finger words
+  T.words = (s) => String(s)
+    .replace(/\bright[- ]click(s|ed|ing)?\b/gi, (w) => (w[0] === 'R' ? 'Two-finger tap' : 'two-finger tap'))
+    .replace(/\bdouble[- ]click(s|ed|ing)?\b/gi, (w, e) => (w[0] === 'D' ? 'Double-tap' : 'double-tap') + (e || ''))
+    .replace(/\bclick(s|ed|ing)?\b/gi, (w, e) => (w[0] === 'C' ? 'Tap' : 'tap') + (e === 'ed' ? 'ped' : e === 'ing' ? 'ping' : e || ''))
+    .replace(/\bthe right stick\b/gi, (w) => (w[0] === 'T' ? 'Your finger' : 'your finger'))
+    .replace(/\bthe mouse\b/gi, (w) => (w[0] === 'T' ? 'Your finger' : 'your finger'))
+    .replace(/\bmouse\b/gi, (w) => (w[0] === 'M' ? 'Finger' : 'finger'));
+  T.debug = () => ({ def: def && def.id, active: T.active(), buttons: def ? buttons() : null, stick: def ? hasStick() : null, tap: def ? tapMode() : null, wheel: def ? hasWheel() : null, tick });
+})(globalThis.KP);
