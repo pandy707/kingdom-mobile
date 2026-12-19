@@ -158,7 +158,7 @@
         if (ended) return;
         const mo = inp.mouse;
         hover = mo.inside ? hitAt(mo.x, mo.y) : null;
-        if (inp.wasPressed('pick') && hover && hover.slider) drag = { x: mo.x };
+        if (inp.wasPressed('pick') && hover && hover.slider) drag = { x: mo.x, level };
         else if (inp.wasPressed('pick') && hover && hover.fn) { hover.fn(); return; }
         if (drag) {
           // drag the knob: it follows the mouse, the level changes as it passes each third, and it snaps when you let go
@@ -355,7 +355,8 @@
       }
       // (K5-Q) Tilt and mark: where square i is right now
       const padCell = (i) => { if (!g || screen === 'card' || g.over || !human(g.turn)) return null; const r = g.mode === 'classic' ? cellRect(0, i) : g.active >= 0 ? cellRect(g.active, i) : keyBoard >= 0 ? cellRect(keyBoard, i) : cellRect(i, 4); return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; };
-      return { dev: devTools, update, render, inMatch, back, padSpots, padCell, destroy() {} };
+      function touchCancel(code) { if (drag && (!code || code === '@pick')) { level = drag.level; drag = null; } }
+      return { dev: devTools, update, render, inMatch, back, padSpots, padCell, touchCancel, destroy() {} };
     },
   });
 })();

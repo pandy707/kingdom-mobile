@@ -629,7 +629,7 @@
         sfx('cmd', 0.05, () => ctx.audio.tone({ freq: 440, type: 'triangle', dur: 0.06, vol: 0.06 }));
       }
 
-      let flagDrag = null; // (the index of the rally flag you are dragging)
+      let flagDrag = null, flagStart = null; // index and original position, in case a touch is interrupted
       // Is the mouse on the rally flag? (a generous box round the pole and banner)
       // which rally flag is under the mouse (-1 = none)
       function overFlag(mx, my) { const p = toWorld(mx, my); return s.teams.blue.rallies.findIndex((r) => p.x > r.x - 5 && p.x < r.x + 12 && p.y > r.y - 18 && p.y < r.y + 4); }
@@ -795,7 +795,7 @@
           if (!inp.isDown('select')) { const F = s.teams.blue.rallies[flagDrag] || s.teams.blue.rally; flagDrag = null; marks.push({ x: F.x, y: F.y, t: 0, col: '#7ec8ff' }); msg('Rally flag moved: new troops gather here first'); ctx.audio.tone({ freq: 520, type: 'triangle', dur: 0.07, vol: 0.06 }); }
           return;
         }
-        if (inp.wasPressed('select') && m.inside && !hudHit(m.x, m.y) && overFlag(m.x, m.y) >= 0) { flagDrag = overFlag(m.x, m.y); ctx.audio.tone({ freq: 380, type: 'triangle', dur: 0.05, vol: 0.05 }); return; }
+        if (inp.wasPressed('select') && m.inside && !hudHit(m.x, m.y) && overFlag(m.x, m.y) >= 0) { flagDrag = overFlag(m.x, m.y); flagStart = s.teams.blue.rallies[flagDrag]; ctx.audio.tone({ freq: 380, type: 'triangle', dur: 0.05, vol: 0.05 }); return; }
         if (inp.wasPressed('select')) {
           const h = hudHit(m.x, m.y);
           if (h) { if (h.fn) h.fn(); drag = h.mini ? { mini: true } : null; if (h.mini) miniJump(m.x, m.y); }
@@ -1564,6 +1564,13 @@
         back,
         padItems,
         padSpots,
+        touchCancel(code) {
+          if (code && code !== '@select') return;
+          drag = null;
+          if (drawing && drawing.pts) drawing = null;
+          if (flagDrag != null && flagStart) BW.setRally(s, 'blue', flagStart.x, flagStart.y, flagDrag);
+          flagDrag = flagStart = null;
+        },
         // (K11-K) phone buttons: unit cards you don't have yet fade out, and each one shows its price
         touchIdle: () => { if (mode !== 'battle' || !s) return []; const B = s.teams.blue; return CARD_ACTIONS.filter((a, i) => !B.roster.includes(BW.PLAYER_ROSTER[i])); },
         touchNames: () => { if (mode !== 'battle' || !s) return null; const o = {}; CARD_ACTIONS.forEach((a, i) => { const ty = BW.PLAYER_ROSTER[i]; if (BW.UNITS[ty]) o[a] = BW.UNITS[ty].name + ' ' + BW.unitCost(s, ty); }); return o; },

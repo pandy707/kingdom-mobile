@@ -286,7 +286,7 @@
         if (inp.wasPressed('hideHud')) { hudHidden = !hudHidden; hudNote = 2.5; ctx.save.set('hudHidden', hudHidden); ctx.audio.tone({ freq: hudHidden ? 440 : 660, type: 'triangle', dur: 0.06, vol: 0.05 }); } // (K5-D)
         if (hudNote > 0) hudNote -= dt;
         // Watching after you crash: hold F (or boost) to fast-forward, N skips to the next round.
-        const watching = !m.bikes[0].alive && (m.state === 'play' || m.state === 'end');
+        const watching = spectating();
         if (watching && inp.wasPressed('skipRound')) { skipRound(); return; }
         if (watching && (inp.isDown('fastForward') || inp.isDown('boost'))) { ffHeld += dt; ffSpeed = Math.min(LL.SPECTATE.maxSpeed, 2 + ffHeld * LL.SPECTATE.ramp); }
         else { ffHeld = 0; ffSpeed = 1; }
@@ -434,8 +434,16 @@
         ];
       }
       const padSpots = () => (menu ? cardsAt().concat(oppsAt(), borderAt()) : null); // (K5-L)
-      const touchIdle = () => { const me = m && m.bikes[0], out = []; if (!m || m.state === 'over' || m.state === 'count') out.push('boost'); if (!me || !me.alive || !m || m.state === 'over') out.push('turnLeft', 'turnRight'); return out; }; // (K11-I: phone buttons that can't do anything now fade out)
-      return { dev: devTools, update, render, inMatch, back, padSpots, touchIdle, onPause() {}, destroy() { ctx.audio.music.stop(); } };
+      const spectating = () => m && !m.bikes[0].alive && (m.state === 'play' || m.state === 'end');
+      const touchIdle = () => {
+        const out = [];
+        if (!m || m.state === 'over' || m.state === 'count') out.push('boost');
+        if (!m || !m.bikes[0].alive || m.state === 'over') out.push('turnLeft', 'turnRight', 'up', 'down', 'left', 'right');
+        if (!spectating()) out.push('skipRound', 'fastForward');
+        return out;
+      };
+      const touchNames = () => ({ boost: spectating() ? 'Faster' : 'Boost' });
+      return { dev: devTools, update, render, inMatch, back, padSpots, touchIdle, touchNames, onPause() {}, destroy() { ctx.audio.music.stop(); } };
     },
   });
 })();

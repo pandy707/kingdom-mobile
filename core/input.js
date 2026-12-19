@@ -119,6 +119,8 @@
   function hold(code, on, again) {
     if (on) { if (!down.has(code) && !again) pressed.add(code); down.add(code); } else if (down.delete(code)) released.add(code);
   }
+  // An interrupted gesture must not leave a pending press or a release that fires a shot.
+  function cancelHold(code) { down.delete(code); pressed.delete(code); released.delete(code); }
   // Put the pointer somewhere, in the game's own units.
   function point(x, y, dx, dy) { mouse.x = x; mouse.y = y; mouse.dx += dx || 0; mouse.dy += dy || 0; mouse.inside = true; }
   let sticks = null; // (K5-Q) the two sticks, while a controller style lets the game read them itself
@@ -320,7 +322,7 @@
     isDown, wasPressed, wasReleased, axis, keyDown, mouse,
     keysFor, actionsFor, setBinding, resetBindings, conflicts,
     captureNext, cancelCapture, capturing, codeName, label, fill,
-    hold, point, away, wheel, toPage, forget,
+    hold, cancelHold, point, away, wheel, toPage, forget,
     setSticks, get sticks() { return active ? sticks : null; },
     get active() { return active; },
   };

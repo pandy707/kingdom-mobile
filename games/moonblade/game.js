@@ -287,6 +287,8 @@
       }
       // (K10-R) HUD ELEMENTS: a fight goes on behind the screen, and the pieces of the HUD are dragged to where you want them
       const hudAt = (id) => Object.assign({ x: 0, y: 0, off: false, see: 100 }, hud[id]);
+      // A finger uses the Punch action even if the mouse has been rebound.
+      const pointing = () => inp.keyDown('Mouse0') || (inp.keyDown('@punch') && KP.touch && KP.touch.active());
       const hudSave = () => { P.opt('hud', MB.hudOk(hud)); hud = opts().hud; };
       const newDemo = () => { const D = MB.makeMatch({ n: 2, seed: ++seed, weapon: P.data().weapon, guard: !opts().oldBlock, long: true }); D.phase = 'fight'; D.calm = calm(); return D; };
       function openHud() { over = 'hud'; sel = 0; drag = null; hud = opts().hud; demoF = newDemo(); }
@@ -299,7 +301,7 @@
         ghost = [demoF.p, demoF.e].map((F) => F.hp / F.max); cam = MB.camAim(demoF, opts().cam !== false && !calm());
         const on = at();
         if (drag) { // follows the mouse every frame; let go and it is kept
-          if (inp.keyDown('Mouse0')) hudMove(drag.id, drag.x + mx() - drag.mx, drag.y + my() - drag.my); else { drag = null; hudSave(); layout(); }
+          if (pointing()) hudMove(drag.id, drag.x + mx() - drag.mx, drag.y + my() - drag.my); else { drag = null; hudSave(); layout(); }
           return;
         }
         if (click) {
@@ -959,7 +961,8 @@
       return {
         update(dt) {
           if (first) { const a = first; first = null; startAgain(a); } // (K10-Y) Restart: the same fight from the start
-          click = (inp.keyDown('Mouse0') && !held) || (inp.wasPressed('punch') && KP.input.keysFor('punch', ID).includes('Mouse0') && !held) /* (a tap shorter than one picture) */; held = inp.keyDown('Mouse0'); // (K10-R)
+          const down = pointing();
+          click = !held && (down || (inp.wasPressed('punch') && KP.input.keysFor('punch', ID).includes('Mouse0'))); held = down; // (K10-R)
           t += dt; shake = Math.max(0, shake - dt * 1.6); msgT = Math.max(0, msgT - dt);
           const wd = dt * (mode === 'fight' && !ended ? slowNow : 1); /* (K8-S) sparks slow down with the world */
           for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.x += p.vx * wd; p.y += p.vy * wd; p.vy += 60 * wd; p.vx *= Math.pow(0.9, wd * 60); p.life -= wd; if (p.life <= 0) parts.splice(i, 1); }
@@ -991,7 +994,9 @@
           worldOn = false; g.drawImage(buf, sx, sy, W, H);
         },
         padSpots: () => btns.filter((o) => !o.off).map((o) => ({ x: o.x * Z, y: o.y * Z, w: o.w * Z, h: o.h * Z })),
-        touchIdle: () => (M && M.p && M.p.ki >= 100 ? [] : ['art']), // (K11-I: phone buttons that can't do anything now fade out)
+        touchCancel(code) { if (drag && (!code || code === '@punch')) { hudMove(drag.id, drag.x, drag.y); drag = null; layout(); } },
+        touchIdle: () => [...(M && M.p.ki >= 100 ? [] : ['art']), ...(M && !M.guard ? ['block'] : []), ...(dojo.on ? [] : ['dojo'])],
+        touchNames: () => ({ throw: M && M.p.ranged ? 'Throw' : 'Grab' }),
         inMatch: () => mode === 'fight' && !over, // (K10-I: the training menu is a menu)
         back: toMenu,
         dev: () => {

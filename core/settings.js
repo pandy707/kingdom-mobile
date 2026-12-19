@@ -98,6 +98,8 @@
       fullscreen: true,      // go full screen when a game starts (Android)
       keepAwake: true,       // the screen stays on while you play
       rotateHint: true,      // ask to turn the phone sideways in a game
+      alternate: {},         // gameId -> use the second set of touch controls
+      slide: {},             // gameId -> slide between buttons (default true) or hold the first one
       tap: {},               // gameId -> 'click' (a finger is the mouse held down) | 'aim' (a drag only aims, a quick tap clicks)
       layouts: {},           // gameId -> element -> [x, y, scale, hidden]: x and y 0..1000 of the screen, scale 50..200 %
       buttons: {},           // gameId -> [action ids on the HUD]
@@ -198,6 +200,7 @@
     const D = DEFAULTS;
     // (K11-E) the phone HUD: per game, where each piece is and which buttons are on it
     const t = sect(r.touch), tTap = {}, tLay = {}, tBtn = {};
+    const touchFlags = (map) => Object.fromEntries(Object.entries(sect(map)).filter(([id, flag]) => KP.ID_RE.test(id) && typeof flag === 'boolean'));
     for (const g of Object.keys(sect(t.tap))) if (KP.ID_RE.test(g) && OPTIONS.touchTap.includes(t.tap[g])) tTap[g] = t.tap[g];
     for (const g of Object.keys(sect(t.layouts))) {
       if (!KP.ID_RE.test(g)) continue;
@@ -210,7 +213,7 @@
     }
     for (const g of Object.keys(sect(t.buttons))) {
       const l = t.buttons[g];
-      if (KP.ID_RE.test(g) && Array.isArray(l)) tBtn[g] = [...new Set(l.filter((x) => typeof x === 'string' && /^[a-z0-9:_-]{1,60}$/i.test(x)))].slice(0, 16);
+      if (KP.ID_RE.test(g) && Array.isArray(l)) tBtn[g] = [...new Set(l.filter((x) => typeof x === 'string' && /^[a-z0-9:_-]{1,60}$/i.test(x)))].slice(0, g.startsWith('tall-') ? 24 : 16);
     }
 
     const subtitleGames = {};
@@ -317,6 +320,7 @@
         fullscreen: bool(t.fullscreen, D.touch.fullscreen),
         keepAwake: bool(t.keepAwake, D.touch.keepAwake),
         rotateHint: bool(t.rotateHint, D.touch.rotateHint),
+        alternate: touchFlags(t.alternate), slide: touchFlags(t.slide),
         tap: tTap, layouts: tLay, buttons: tBtn,
       },
     };

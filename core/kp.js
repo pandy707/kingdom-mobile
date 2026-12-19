@@ -3,7 +3,7 @@
   'use strict';
   const KP = root.KP || {};
 
-  KP.VERSION = '0.227.0 (K11-K)';
+  KP.VERSION = '0.228.0 (K11-L)';
 
   KP.clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   KP.isObj = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);

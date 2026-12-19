@@ -416,6 +416,7 @@
           const c = ctx.g; c.imageSmoothingEnabled = false; const s = mode === 'match' && shake > 0 ? ((t * 60 | 0) % 2 ? 2 : -2) : 0; c.fillStyle = DARK; c.fillRect(0, 0, W, H); c.drawImage(sheet, s, 0);
         },
         inMatch, back,
+        touchCancel(code) { if (!code || code === '@place') { drag = null; if (show) show.scrub = false; } }, // keep the card selected without playing it
         padSpots: () => (mode !== 'match' || peek ? buttons().map((b) => ({ x: b.x + OX, y: b.y, w: b.w, h: b.h })) : null),
         dev: () => (mode !== 'match' ? [
           { label: 'Beat the next stop', info: 'one star', fn: () => { const i = P.next(); P.finish({ win: true, pct: 55, cards: 99, lost: 99, popped: 0, used: ['kettle', 'bees'], dyed: 1 }, { stop: i, world: DL.ROAD[i].world, map: '0'.repeat(288) }); return DL.ROAD[i].name + ' beaten'; } },

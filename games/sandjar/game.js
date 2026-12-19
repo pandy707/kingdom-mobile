@@ -214,7 +214,7 @@
         if (dx || dy) { keys = true; if (kcur < 0 || kcur >= L.list.length) kcur = 0; else { const a = L.list[kcur]; let best = -1, bs = Infinity; L.list.forEach((b, i) => { if (i === kcur) return; const ox = b.x - a.x, oy = b.y - a.y, ahead = ox * dx + oy * dy, off = Math.abs(dx ? oy : ox); if (ahead < 5) return; const s = ahead + off * 2.5; if (s < bs) { bs = s; best = i; } }); if (best >= 0) kcur = best; } tone(440, 0.03); }
         if (inp.wasPressed('choose') && kcur >= 0 && L.list[kcur]) tap(L.list[kcur].i);
         if (inp.wasPressed('drop') && sel >= 0) { sel = -1; tone(380, 0.04); }
-        if (inp.wasPressed('pick')) { const b = btnAt(mo.x, mo.y); if (b >= 0) { btns[b].fn(); return; } const i = jarAt(mo.x, mo.y); if (i >= 0) drag = { i, x: mo.x, y: mo.y, moved: false }; else if (sel >= 0) { sel = -1; tone(380, 0.04); } }
+        if (inp.wasPressed('pick')) { const b = btnAt(mo.x, mo.y); if (b >= 0) { btns[b].fn(); return; } const i = jarAt(mo.x, mo.y); if (i >= 0) drag = { i, x: mo.x, y: mo.y, moved: false, sel }; else if (sel >= 0) { sel = -1; tone(380, 0.04); } }
         if (drag) {
           if (!drag.moved && Math.hypot(mo.x - drag.x, mo.y - drag.y) > 12) { drag.moved = true; if (anim) endAnim(); if (B.J[drag.i].length && !B.isCorked(drag.i)) sel = drag.i; }
           if (!inp.isDown('pick')) { const d = drag; drag = null; if (!d.moved) tap(d.i); else if (sel === d.i) { const to = jarAt(mo.x, mo.y); if (to >= 0 && to !== d.i) tap(to); else { sel = -1; tone(380, 0.04); } } }
@@ -354,6 +354,7 @@
         update(dt) { t += dt; updFx(dt); if (mode === 'play') updPlay(dt); else { if (inp.wasPressed('drop') && mode === 'records') { go('road'); return; } updButtons(); } },
         render() { g = ctx.g; g.globalAlpha = 1; g.setLineDash([]); if (mode === 'play') drawPlay(); else if (mode === 'records') drawRecords(); else drawRoad(); },
         inMatch: () => mode === 'play', back() { go('road'); }, onPause() { drag = null; },
+        touchCancel(code) { if (drag && (!code || code === '@pick')) { sel = drag.sel; drag = null; } },
         padSpots: () => (mode === 'play' && !over ? spots().list.map((s) => s.r).concat(btns.map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h }))) : btns.map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h }))),
         dev: () => (mode === 'play' && B && !B.over ? [{ label: 'Pour the way to win', info: 'the solver plays it', fn: () => { const r = SJ.solve(B.J, B.M, 400000); if (!r.path) return 'No way from here'; for (const [a, b] of r.path) B.pour(a, b); anim = null; heard(); return r.path.length + ' pours'; } }]
           : [{ label: 'Give 1000 coins', fn: () => { const d = P.data(); d.coins += 1000; ctx.save.set('sj', d); return 'Rich'; } }]),

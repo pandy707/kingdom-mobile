@@ -116,6 +116,8 @@
       function fresh() { parts = []; flying = []; pops = []; drag = null; broken = null; msgT = 0; near = 99; }
       function begin(o) { // { level } or { endless }
         if (mode === 'play') write(); rematch = o; res = null; saved = false; lost = false; endT = 0; hold = 0.6; shown = 0; mode = 'play'; kx = B.x; ky = B.y; fresh();
+        // Start the phone knife on the cake, not on the menu button just tapped.
+        if (KP.touch && KP.touch.active()) { keys = true; mx = inp.mouse.x; my = inp.mouse.y; }
         if (o.level) { lvl = o.level; run = null; Z = HC.level(lvl); } else { lvl = 0; run = HC.makeRun((Date.now() ^ (Math.random() * 1e9)) >>> 0); Z = run.Z; }
         ctx.audio.play('open'); const L = HC.LEVELS[lvl - 1], kinds = [...new Set(Z.bees.map((b) => b.kind))], news = kinds.filter((k) => !met().includes(k));
         if (news.length) { ctx.save.set('met', [...new Set(met().concat(news))]); const k = HC.BEES[news[news.length - 1]]; if (P.total() || news[0] !== 'bumble') ctx.say(k.name + ': ' + k.tip.toLowerCase() + '.', { speaker: 'Baker' }); }
@@ -161,7 +163,7 @@
         const kxd = inp.axis('left', 'right'), kyd = inp.axis('up', 'down'); if (kxd || kyd) { if (!keys) { keys = true; if (mo.inside) { kx = mo.x; ky = mo.y; } } const v = 300 * dt; kx = cl(kx + kxd * v, B.x - 350, B.x + 350); ky = cl(ky + kyd * v, B.y - 270, B.y + 270); }
         if (inp.isDown('turnL')) ang -= dt * 2.6; if (inp.isDown('turnR')) ang += dt * 2.6; if (inp.wasPressed('flip')) { ang += Math.PI / 2; tone(520, 0.04); } if (mo.wheel) ang += (mo.wheel > 0 ? 1 : -1) * 0.1309;
         const tilt = inp.sticks && inp.sticks.r; if (tilt && Math.hypot(tilt.x, tilt.y) > 0.4) ang = Math.atan2(tilt.y, tilt.x);
-        if (inp.sticks && inp.wasPressed('place')) { keys = false; tryCut(mo.x, mo.y); } else if (inp.wasPressed('place')) { drag = { x: mo.x, y: mo.y, far: false }; keys = false; }
+        if (inp.sticks && inp.wasPressed('place')) { keys = false; tryCut(mo.x, mo.y); } else if (inp.wasPressed('place')) { drag = { x: mo.x, y: mo.y, far: false, ang }; keys = false; }
         if (drag) { const dx = mo.x - drag.x, dy = mo.y - drag.y; if (Math.hypot(dx, dy) > 12) { drag.far = true; ang = Math.atan2(dy, dx); } if (!inp.isDown('place')) { const d = drag; drag = null; tryCut(d.x, d.y); } }
         if (inp.wasPressed('cut')) { const [x, y] = point(); tryCut(x, y); }
         if (run) run.step(dt); else Z.step(dt);
@@ -243,6 +245,7 @@
         update(dt) { t += dt; if (mode === 'play') updPlay(dt); else { if (demo && mode === 'menu' && !calm()) { demo.step(dt); demo.events.length = 0; } updMenu(dt); } },
         render() { g = ctx.g; g.globalAlpha = 1; g.setLineDash([]); if (mode === 'menu') drawMenu(); else if (mode === 'levels') drawLevels(); else if (mode === 'bees') drawBees(); else if (mode === 'result') drawResult(); else drawPlay(); },
         touchIdle: () => (mode === 'play' && lvl ? [] : ['again']), // (K11-I: phone buttons that can't do anything now fade out)
+        touchCancel(code) { if (drag && (!code || code === '@place')) { ang = drag.ang; drag = null; } },
         inMatch: () => mode === 'play', back() { const m = lvl ? 'levels' : 'menu'; go(m); }, onPause() { drag = null; }, onResume() { if (mode === 'play') hold = Math.max(hold, 0.4); },
         padSpots: () => (mode === 'play' ? null : btns.map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h }))),
         dev: () => (mode === 'play' ? [

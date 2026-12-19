@@ -19,6 +19,7 @@
         'XP raises your level, and each level gives a stat point. Spend it with {st1} to {st8}, or click the stat (hold the click to keep spending). {smart} spends a point for you.',
         'At level 20 pick a new ship: Twin Lance, Long Rail, Hive Pod or Comet Ram ({br1} {br2} {br3} {br4}, or click it). At level 30 each one branches again: a Long Rail can become a Star Sniper, and a Comet Ram a Tow Hook.',
         'At level 40 your ship branches once more, into the strongest ones. Lance ships: Flak Burst or Corsair. Rail ships: Sun Lens or Night Ray. Hive ships: Swarm Queen or Mine Moth. Ram ships: Nova Ram or Moon Jockey. It does not matter which level 30 ship of that kind you fly.',
+        'At level 150 every level 40 ship can upgrade one last time. Flak Burst: Hailstorm. Corsair: Dread Corsair. Sun Lens: Solar Crown. Night Ray: Void Wraith. Swarm Queen: Hive Empress. Mine Moth: Web Weaver. Nova Ram: Star Breaker. Moon Jockey: Twin Moons. Each keeps its secret stat and gets a new trick and a new right click.',
         'A Swarm Queen has the most drones of all. A Mine Moth tosses mines that wait for a ship to come close; {front} sets them all off. A Night Ray hides when it stops shooting for a moment: bots can not see it and it is off the map, and its first shot out of hiding hits much harder. Auto-fire rests on this ship: hold {fire} to shoot. {front} sends out a fake ship that bots go for. A Moon Jockey swings a moon on a chain while you hold {fire}, and points it at your aim when you do not; {front} lets it go. On a Flak Burst, {front} fires a shell that bursts into shrapnel where you aim ({front} again bursts it sooner). On a Corsair, {front} is a Strafing Run: it rushes at your aim with guns firing out of both sides. Up close to a Moon Jockey the moon flies over you.',
         'The five ships of the Campaign fly in rounds too. From level 30 a Twin Lance can become a Prospector (breaks rocks 2.5x as fast, and gets 25% more XP from them), and from level 40 a Corsair (three guns, fast). A Long Rail can become a Frost Lancer (slows ships down), a Hive Pod a Void Warden (drones and a gun), and a Comet Ram a Star Hauler (tough, with one heavy gun). In the Campaign you still build them at the station.',
         'Like the ship you have? STAY ({stay}) keeps it at level 20, at level 30 and at level 40. It stays the same ship but better, gets gold marks, and gets a secret stat of its own: Mastery (more damage, health and healing in one; spend on it with {secret2}). A Spark Pod that stayed at 20 can still pick a new ship at 30.',
@@ -84,7 +85,7 @@
       { id: 'comet', name: 'Comet Catcher', desc: 'Pop a Comet Core.' },
       { id: 'top', name: 'Top of the Belt', desc: 'End a round first on the board.' },
       { id: 'max', name: 'Fully Grown', desc: 'Reach level 45.' },
-      { id: 'all', name: 'Shipwright', desc: 'Fly all 21 ships.', goal: 21 },
+      { id: 'all', name: 'Shipwright', desc: 'Fly all 29 ships.', goal: 29 },
       { id: 'boss', name: 'Crown Breaker', desc: 'Beat a boss in the Campaign.' },
       { id: 'wreck', name: 'Salvager', desc: 'Salvage a derelict in the Campaign.' },
       { id: 'chart', name: 'Star Charter', desc: 'Fill the Campaign Explorer Log.' },
@@ -924,18 +925,34 @@
         else if (e.alt === 'decoy') { puff(e.x, e.y, 16, ['#8a7ad0', '#c8b8ff', '#ffffff'], 60, 0.5); tone(720, 0.2, 'sine', 0.04 * v, { slide: -420 }); }
         else if (e.alt === 'moon') { dust(10, ['#c8cce0', '#ffffff'], 120, 0); hiss(0.2, 0.06 * v, 700); tone(180, 0.2, 'triangle', 0.05 * v, { slide: -60 }); if (me) bump(0.15); }
         else if (e.alt === 'frost') { dust(10, ['#9ae8ff', '#ffffff'], 120, 0); tone(1320, 0.15, 'sine', 0.04 * v, { slide: -500 }); }
+        // (K11-L) the level 150 ships
+        else if (e.alt === 'flakwall') { puff(e.x, e.y, 12, ['#ffe03a', '#ff9a3a'], 120, 0.3); hiss(0.18, 0.07 * v, 800); tone(140, 0.18, 'sawtooth', 0.04 * v, { slide: -40 }); }
+        else if (e.alt === 'ghosts') { puff(e.x, e.y, 18, ['#c8d8ff', '#ffffff', '#8aa8ff'], 70, 0.6); tone(330, 0.3, 'sine', 0.04 * v, { slide: 220 }); tone(495, 0.3, 'sine', 0.03 * v, { delay: 0.08, slide: 220 }); }
+        else if (e.alt === 'sunburst') { const L = e.len || 100, n = low() ? 6 : 12; for (let i = 1; i <= n; i++) { const d = L * i / n; puff(e.x + Math.cos(a) * d, e.y + Math.sin(a) * d, 4, ['#ffffff', '#ffe03a', '#ff8a2a'], 90, 0.45); } hiss(0.35, 0.1 * v, 600); tone(90, 0.4, 'sawtooth', 0.06 * v, { slide: -30 }); if (me) bump(0.35); }
+        else if (e.alt === 'shadow') { puff(e.x0, e.y0, 14, ['#5a3ab0', '#a88aff', '#2a1a5a'], 70, 0.5); puff(e.x, e.y, 10, ['#a88aff', '#ffffff'], 50, 0.4); tone(880, 0.16, 'sine', 0.04 * v, { slide: -600 }); }
+        else if (e.alt === 'lance') { dust(14, ['#e8c0ff', '#ffffff'], 160, 0); hiss(0.2, 0.06 * v, 1200); tone(300, 0.2, 'square', 0.04 * v, { slide: 300 }); }
+        else if (e.alt === 'snap') { tone(1200, 0.08, 'square', 0.04 * v); tone(800, 0.12, 'square', 0.04 * v, { delay: 0.06 }); }
+        else if (e.alt === 'meteor') { if (e.land) { waves.push({ x: e.x, y: e.y, r: e.r, t: 0, col: '#ff8a2a' }); puff(e.x, e.y, 28, ['#ff8a2a', '#ffd23a', '#ffffff', '#9a8a7a'], 170, 0.55); hiss(0.35, 0.1 * v, 450); tone(70, 0.4, 'sawtooth', 0.06 * v, { slide: -30 }); if (me) bump(0.4); } else { dust(12, ['#ff8a2a', '#ffd23a'], 90, PI); tone(200, 0.3, 'triangle', 0.04 * v, { slide: 300 }); } }
+        else if (e.alt === 'saw') { dust(12, ['#c8cce0', '#ffffff'], 120, 0); hiss(0.4, 0.06 * v, 1600); tone(180, 0.3, 'sawtooth', 0.04 * v, { slide: 120 }); }
       }
       // (K10-U) a straight line of little squares, w px wide, from x, y along a. skip: only every skip-th px (a chain)
       function ray(x, y, a, from, to, w, col, skip) { const ca = Math.cos(a), sa = Math.sin(a), h = w / 2; for (let d = from; d < to; d += skip || Math.max(1, w * 0.6)) A.R(b, Math.round(x + ca * d - h), Math.round(y + sa * d - h), w, w, typeof col === 'string' ? col : col[Math.floor(d / skip) % col.length]); }
       const HEAT = ['#c8601a', '#ff8a2a', '#ffb04a'], PRISM = ['#ffe03a', '#ff6ad8', '#5ae0ff'];
       // the beams of a Sun Lens and the hook of a Tow Hook, under the ships (ox, oy: where the view starts)
       function drawTools(ox, oy) {
+        const vis = (X, Y, m) => X - ox > -m && X - ox < vw + m && Y - oy > -m && Y - oy < vh + m; // (K11-L)
         for (const s of R.ships) {
           if (s.dead) continue; const C = GS.CLS[s.cls], x = s.x - ox, y = s.y - oy;
           if (s.mn && C.moon) { const M = s.mn, p = GS.moonAt(s), px = p.x - ox, py = p.y - oy; if (px > -60 && py > -60 && px < vw + 60 && py < vh + 60) { if (!M.out) ray(x, y, M.th, C.r, hyp(px - x, py - y) - C.moon.r * M.g, 2, ['#9aa3b5', '#4a5266', '#d4dae6'], 3); else if (!calm()) { b.globalAlpha = 0.35; A.moon(b, px - M.out.vx * 0.03, py - M.out.vy * 0.03, C.moon.r - 2); b.globalAlpha = 1; } A.moon(b, px, py, C.moon.r * M.g); } } // (K11-A)
           if (s.bm) { const three = s.bm[1].lit; for (const q of s.bm) { if (!q.lit) continue; const L = C.r * 1.9, w = three ? 3 : 2 + Math.round(q.h * 3), end = Math.max(L, q.d); if (Math.max(Math.min(x, x + Math.cos(q.a) * end), Math.min(y, y + Math.sin(q.a) * end)) > Math.max(vw, vh) + 20 || Math.max(x, x + Math.cos(q.a) * end) < -20 || Math.max(y, y + Math.sin(q.a) * end) < -20) continue;
             b.globalAlpha = 0.75; ray(x, y, q.a, L, end, w, three ? PRISM[q.i + 1] : HEAT[Math.min(2, Math.floor(q.h * 3))]); b.globalAlpha = 1; ray(x, y, q.a, L, end, three ? 1 : 1 + Math.round(q.h * 1.4), q.h > 0.8 || three ? '#ffffff' : '#ffe03a');
             if (q.hit) { const hx = Math.round(x + Math.cos(q.a) * end), hy = Math.round(y + Math.sin(q.a) * end), n = 2 + Math.round(q.h * 3) + (calm() ? 0 : Math.floor(t * 20) % 2); A.disc(b, hx, hy, n, three ? PRISM[q.i + 1] : '#ff9a3a'); A.disc(b, hx, hy, Math.max(1, n - 2), '#ffffff'); } } }
+          // (K11-L) Twin Moons' second moon, a Flak Wall's shells, a Web Weaver's strings, a Star Breaker's fire
+          if (s.mn && C.moon && C.moon.n > 1 && !s.mn.out) { const M = s.mn, p = GS.moonAt(s, 1), px = p.x - ox, py = p.y - oy; if (px > -60 && py > -60 && px < vw + 60 && py < vh + 60) { ray(x, y, M.th + PI, C.r, hyp(px - x, py - y) - C.moon.r * M.g, 2, ['#9aa3b5', '#4a5266', '#d4dae6'], 3); A.moon(b, px, py, C.moon.r * M.g); } }
+          if (s.mn && C.alt === 'saw' && s.abOn > 0 && !calm()) { const l = GS.moonLen(s); b.globalAlpha = 0.35; for (let i = 0; i < 40; i++) { const w = s.mn.th + i / 40 * PI * 2; A.P(b, x + Math.cos(w) * l, y + Math.sin(w) * l, i % 2 ? '#ffd23a' : '#c8cce0'); } b.globalAlpha = 1; }
+          if (s.fw) for (const F of s.fw) { const fx = Math.round(F.x - ox), fy = Math.round(F.y - oy); A.disc(b, fx, fy, 3, '#ff8a2a'); A.disc(b, fx, fy, 1, calm() || Math.floor(t * 16) % 2 ? '#ffffff' : '#ffe03a'); }
+          if (s.web) for (const [x1, y1, x2, y2] of s.web) { const d = hyp(x2 - x1, y2 - y1); if (vis((x1 + x2) / 2, (y1 + y2) / 2, d)) { b.globalAlpha = 0.8; ray(x1 - ox, y1 - oy, Math.atan2(y2 - y1, x2 - x1), 0, d, 1, calm() || Math.floor(t * 8) % 2 ? '#ff4a6a' : '#c81a3a'); b.globalAlpha = 1; } }
+          if (s.tr) for (const q of s.tr) { const f = (R.t - q.t) / C.trail.life; if (f < 1 && vis(q.x, q.y, 8)) A.R(b, Math.round(q.x - ox) - 1, Math.round(q.y - oy) - 1, f < 0.3 ? 3 : 2, f < 0.3 ? 3 : 2, f < 0.25 ? '#ffe03a' : f < 0.6 ? '#ff8a2a' : '#9a3a1a'); }
           if (s.fs) { const F = s.fs, fx = Math.round(F.x - ox), fy = Math.round(F.y - oy), k = hyp(F.vx, F.vy) || 1; for (let i = 1; i <= 4; i++) A.P(b, Math.round(fx - F.vx / k * i * 2), Math.round(fy - F.vy / k * i * 2), i < 3 ? '#ffd23a' : '#9a6a3a'); A.disc(b, fx, fy, 3, '#ff8a2a'); A.disc(b, fx, fy, 1, calm() || Math.floor(t * 16) % 2 ? '#ffffff' : '#ffe03a'); } // (K11-C) a Flak Shell in flight
           if (s.hook) { const H = s.hook, hx = H.x - ox, hy = H.y - oy, a = Math.atan2(hy - y, hx - x), d = hyp(hx - x, hy - y), ro = H.on ? (H.on.hull != null ? GS.CLS[H.on.cls].r : H.on.r) : 0, end = Math.max(C.r, d - ro);
             if (!H.in) ray(x, y, a, C.r, end, 2, ['#9aa3b5', '#4a5266', '#d4dae6'], 2);
@@ -949,7 +966,7 @@
         if (s.slowT > 0) { b.globalAlpha = 0.3; b.fillStyle = '#9ae8ff'; b.beginPath(); b.arc(x, y, r + 2, 0, PI * 2); b.fill(); b.globalAlpha = 1; dots(6, r + 4, '#ffffff', 1 * still); }
         if (id === 'over' && s.abOn > 0) { dots(10, r + 3, '#ffd23a', 6 * still); dots(10, r + 4, '#ff9a3a', -5 * still); }
         else if (id === 'shell' && s.abOn > 0) { b.globalAlpha = 0.25; b.fillStyle = '#ffd890'; b.beginPath(); b.arc(x, y, r + 5, 0, PI * 2); b.fill(); b.globalAlpha = 1; for (let i = 0; i < 6; i++) { const a0 = i / 6 * PI * 2, a1 = a0 + PI / 3; for (let k = 0; k < 8; k++) A.P(b, x + (Math.cos(a0) + (Math.cos(a1) - Math.cos(a0)) * k / 8) * (r + 6), y + (Math.sin(a0) + (Math.sin(a1) - Math.sin(a0)) * k / 8) * (r + 6), k % 4 ? '#ffd890' : '#ffffff'); } }
-        else if ((id === 'charge' || id === 'nova') && s.ch > 0) { dots(24, r + 5, s.ch >= 1 ? (Math.floor(t * 10) % 2 && still ? '#ffffff' : '#ffd23a') : '#9ad8ff', 0, s.ch); if (id === 'charge') { const n = r + 5, w = Math.round(1 + s.ch * 2), px = Math.round(x + Math.cos(s.a) * n), py = Math.round(y + Math.sin(s.a) * n); A.R(b, px - (w >> 1), py - (w >> 1), w, w, '#ffffff'); } }
+        else if ((id === 'charge' || id === 'nova' || id === 'sunburst') && s.ch > 0) { dots(24, r + 5, s.ch >= 1 ? (Math.floor(t * 10) % 2 && still ? '#ffffff' : '#ffd23a') : '#9ad8ff', 0, s.ch); if (id === 'charge') { const n = r + 5, w = Math.round(1 + s.ch * 2), px = Math.round(x + Math.cos(s.a) * n), py = Math.round(y + Math.sin(s.a) * n); A.R(b, px - (w >> 1), py - (w >> 1), w, w, '#ffffff'); } }
         else if (id === 'scope' && s.alt && s === R.you) for (let i = 2; i < 30; i++) { b.globalAlpha = 0.7 - i * 0.02; A.P(b, x + Math.cos(s.a) * (r + i * 5), y + Math.sin(s.a) * (r + i * 5), '#ff5a5a'); } // a dotted line where it shoots
         else if (id === 'defend' && s.split) { let n = 0; for (const d of R.drones) if (d.own === s.id && d.hp > 0) n++; b.globalAlpha = 0.35; dots(30, Math.max(r + GS.ALT.defend.ring, n * GS.DRONE.gap * 1.15 / (PI * 2)), '#9ad8ff', 0.3 * still); } // (K11-C: as wide as the ring the drones keep)
         else if (id === 'mirror' && s.split && s === R.you && s.aimX != null) { const p = Math.round(2 * x - (s.aimX - cam.x)), q = Math.round(2 * y - (s.aimY - cam.y)); for (const [i, j] of [[-3, 0], [3, 0], [0, -3], [0, 3], [-2, 0], [2, 0], [0, -2], [0, 2]]) A.P(b, p + i, q + j, '#e8c0ff'); } // where the other half goes
@@ -999,6 +1016,8 @@
           // (K11-A) mines, moons, hiding and wormholes
           else if (e.k === 'boom') { if (nearYou(e.x, e.y)) { waves.push({ x: e.x, y: e.y, r: e.r, t: 0, col: '#ff9a3a' }); puff(e.x, e.y, 16, ['#ff8a2a', '#ffd23a', '#ffffff'], 130, 0.45); if (sndT <= 0) { hiss(0.2, 0.06, 600); tone(120, 0.18, 'sawtooth', 0.035, { slide: -50 }); sndT = 0.06; } } }
           else if (e.k === 'moonHit') { if (nearYou(e.x, e.y)) { puff(e.x, e.y, 6 + Math.round(6 * Math.min(1, e.f)), ['#c8cce0', '#ffffff', '#ffd890'], 90, 0.3); if (e.id === Y.id && sndT <= 0) { tone(140, 0.1, 'square', 0.04, { slide: -40 }); sndT = 0.06; } } }
+          else if (e.k === 'droneBomb') { if (nearYou(e.x, e.y)) { waves.push({ x: e.x, y: e.y, r: e.r, t: 0, col: '#e8c0ff' }); puff(e.x, e.y, 8, ['#a86aff', '#ffffff', '#ffd23a'], 90, 0.35); if (sndT <= 0) { tone(150, 0.12, 'square', 0.03, { slide: -40 }); sndT = 0.06; } } } // (K11-L)
+          else if (e.k === 'hail') { if (nearYou(e.x, e.y) && !low()) puff(e.x, e.y, 3, ['#ffe03a', '#ffffff'], 60, 0.2); }
           else if (e.k === 'moonGone') { if (nearYou(e.x, e.y)) puff(e.x, e.y, 14, ['#c8cce0', '#8a8fa8', '#ffffff'], 60, 0.5); }
           else if (e.k === 'fakeGone') { if (nearYou(e.x, e.y)) puff(e.x, e.y, 14, ['#8a7ad0', '#c8b8ff', '#ffffff'], 60, 0.5); }
           else if (e.k === 'hid') { if (e.id === Y.id) { pops.push({ x: Y.x, y: Y.y - 14, s: 'HIDDEN', t: 0, col: '#c8b8ff' }); tone(520, 0.12, 'sine', 0.025, { slide: -160 }); } }
@@ -1204,11 +1223,13 @@
         for (const s of R.ships) {
           // (K11-A) a decoy looks just like its ship; a hidden Night Ray is not there (a shimmer when you are very close; your own is see-through)
           if (s.fake && !s.dead && see(s.fake.x, s.fake.y, 40)) { const F = s.fake; A.ship(b, F.x - ox, F.y - oy, F.a, s.cls, teamOf(s.id, s.team), !low()); if (s !== R.you && HO.hNames) A.text(b, s.name.toUpperCase(), F.x - ox, F.y - oy - GS.CLS[s.cls].r - 12, nameCol(s), { a: 'c' }); if (s === R.you) A.text(b, 'DECOY', F.x - ox, F.y - oy - GS.CLS[s.cls].r - 12, '#c8b8ff', { a: 'c' }); }
-          if (s !== R.you && s.hid >= 1 && !s.dead) { if (hyp(s.x - R.you.x, s.y - R.you.y) < GS.CLS.nightRay.cloak.near && see(s.x, s.y, 40)) { b.globalAlpha = 0.3; A.ship(b, s.x - ox, s.y - oy, s.a, s.cls, teamOf(s.id, s.team), false); b.globalAlpha = 1; } continue; }
+          if (s !== R.you && s.hid >= 1 && !s.dead) { if (hyp(s.x - R.you.x, s.y - R.you.y) < (GS.CLS[s.cls].cloak || GS.CLS.nightRay.cloak).near && see(s.x, s.y, 40)) { b.globalAlpha = 0.3; A.ship(b, s.x - ox, s.y - oy, s.a, s.cls, teamOf(s.id, s.team), false); b.globalAlpha = 1; } continue; }
           if (s.dead || !see(s.x, s.y, 40)) continue;
           if (s.hid > 0) b.globalAlpha = s === R.you ? 1 - 0.6 * s.hid : 1 - s.hid;
           if (s.shield > 0 && s.shield < 2 && Math.floor(t * 12) % 2) b.globalAlpha = 0.45; // (K10-P) it blinks only when the shield is nearly gone
-          A.ship(b, s.x - ox, s.y - oy, s.a, s.cls, teamOf(s.id, s.team), (hyp(s.vx, s.vy) > 25 && !low()) || s.boosting);
+          if (GS.CLS[s.cls].alt === 'ghosts' && s.abOn > 0) { const gap = GS.ALT.ghosts.gap; b.globalAlpha = 0.35 * b.globalAlpha; for (const d of [-1, 1]) A.ship(b, s.x - ox - Math.sin(s.a) * gap * d, s.y - oy + Math.cos(s.a) * gap * d, s.a, s.cls, teamOf(s.id, s.team), false); b.globalAlpha = s.hid > 0 ? (s === R.you ? 1 - 0.6 * s.hid : 1 - s.hid) : 1; } // (K11-L) Ghost Fleet
+          const hop = s.up ? Math.sin((1 - s.up.t / s.up.T) * PI) * 22 : 0; if (hop) { b.globalAlpha = 0.45; A.disc(b, Math.round(s.x - ox), Math.round(s.y - oy) + 2, GS.CLS[s.cls].r - 1, '#05060f'); b.globalAlpha = 1; } // (K11-L) in the air: its shadow on the ground
+          A.ship(b, s.x - ox, s.y - oy - hop, s.a, s.cls, teamOf(s.id, s.team), (hyp(s.vx, s.vy) > 25 && !low()) || s.boosting);
           if (s === R.you && wear.hat) A.hat(b, s.x - ox, s.y - oy, GS.CLS[s.cls].r, wear.hat); // (K10-S)
           if (s.cop) { const lx = Math.round(s.x - ox), ly = Math.round(s.y - oy); A.R(b, lx - 4, ly - 1, 3, 3, copCol(s.id)); A.R(b, lx + 2, ly - 1, 3, 3, copCol(s.id + 1)); } // police lights
           b.globalAlpha = 1; drawAlt(s, Math.round(s.x - ox), Math.round(s.y - oy)); // (K10-T)
@@ -1600,7 +1621,7 @@
         const bx = bar.x * Z, by = bar.y * Z;
         if (m.x >= bx && m.x <= bx + EW * Z && m.y >= by && m.y <= by + (EH + 11) * Z) { ed.drag = { bar: true, ox: m.x - bx, oy: m.y - by }; return; }
         const id = edAt(); if (!id) return;
-        edPick(id); const q = pk[id]; ed.drag = { x: m.x, y: m.y, ox: m.x - q.x, oy: m.y - q.y, go: false };
+        edPick(id); const q = pk[id]; ed.drag = { x: m.x, y: m.y, ox: m.x - q.x, oy: m.y - q.y, go: false, before: HO.el };
       }
       // the piece under the mouse (the one you are on first, then the smallest)
       function edAt() { const m = inp.mouse, hit = EL.filter((id) => { const p = pk[id]; return p && p.on && m.x >= p.x - 4 && m.x <= p.x + p.w + 4 && m.y >= p.y - 4 && m.y <= p.y + p.h + 4; }); return hit.includes(ed.sel) ? ed.sel : hit.sort((a, b2) => pk[a].w * pk[a].h - pk[b2].w * pk[b2].h)[0] || null; }
@@ -1736,6 +1757,7 @@
             { label: 'Jump to level 40', keep: true, info: 'In a round.', fn: () => (live() ? (xp(Math.max(0, GS.xpFor(40) - R.you.xp)), 'Level ' + R.you.lvl) : 'Start a round first.') },
             { label: 'Jump to level 50', keep: true, info: 'In a round. Opens the border.', fn: () => (live() ? (xp(Math.max(0, GS.xpFor(GS.OUT.lvl) - R.you.xp)), 'Level ' + R.you.lvl) : 'Start a round first.') },
             { label: 'Jump to level 100', keep: true, info: 'In a round. Opens the deep belt.', fn: () => (live() ? (xp(Math.max(0, GS.xpFor(GS.DEEP.lvl) - R.you.xp)), 'Level ' + R.you.lvl) : 'Start a round first.') },
+            { label: 'Jump to level 150', keep: true, info: 'In a round. The last ships.', fn: () => (live() ? (xp(Math.max(0, GS.xpFor(150) - R.you.xp)), 'Level ' + R.you.lvl) : 'Start a round first.') }, // (K11-L)
             { label: 'Jump to level 75', keep: true, info: 'In a round.', fn: () => (live() ? (xp(Math.max(0, GS.xpFor(75) - R.you.xp)), 'Level ' + R.you.lvl) : 'Start a round first.') },
             { label: 'Police: one star more', keep: true, info: 'In a round, with POLICE on.', fn: () => (live() && !C && R.police ? (GS.addStar(R, R.you) ? GS.stars(R.you) + ' of 5 stars' : '5 stars already') : 'Start a round first (POLICE: ON).') },
             { label: '+500 Galaxy Chips', keep: true, info: 'For COSMETICS.', fn: () => P.chips(500) + ' chips' },
@@ -1746,10 +1768,25 @@
           ];
         },
         debug: () => ({ ed, pk, banner, mode, R, btns, ended, over, HO, HZ, HW, HH, bz, PR, C, cv, itab, ik, iid, tab, cam, vw, vh }),
+        touchCancel(code) {
+          // Charge and Nova fire on releasing Special. Sunburst also fires if its beam stops.
+          const y = R && R.you;
+          if (y && (!code || code === '@front' || (code === '@fire' && !auto && GS.altOf(y.cls) === GS.ALT.sunburst))) y.ch = 0;
+          if (!ed || !ed.drag || (code && code !== '@fire')) return;
+          if (ed.drag.before) { HO.el = ed.drag.before; ed.dirty = false; }
+          ed.drag = null; layout();
+        },
+        touchNames: () => {
+          if (!R || !R.you) return null;
+          const stat = GS.secretOf(R.you);
+          return { auto: auto ? 'Auto on' : 'Auto off', st8: stat == null ? 'Secret' : GS.STATS[stat].name, secret2: 'Mastery' };
+        },
         touchIdle: () => { // (K11-K: upright phone buttons that do nothing now fade out)
           if (mode !== 'play' || !R || !R.you) return [];
-          const out = [], ch = GS.options(R.you), can = GS.canSpend(R.you);
-          if (!can) out.push('st1', 'st2', 'st3', 'st4', 'st5', 'st6', 'st7', 'st8', 'smart');
+          const out = [], ch = GS.options(R.you), can = GS.canSpend(R.you), secrets = GS.secretsOf(R.you);
+          if (!can) out.push('st1', 'st2', 'st3', 'st4', 'st5', 'st6', 'st7', 'smart');
+          if (!can || !secrets.length) out.push('st8');
+          if (!can || secrets.length < 2) out.push('secret2');
           ['br1', 'br2', 'br3', 'br4'].forEach((k, i) => { if (!ch[i] || isStay(ch[i])) out.push(k); }); if (!GS.stayAs(R.you)) out.push('stay');
           if (!C || !C.dockable) out.push('dock'); if (!C) out.push('map');
           return out;

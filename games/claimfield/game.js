@@ -3081,9 +3081,14 @@
       // (K6-D) the menus' buttons, for the d-pad and the stick (not while you walk round your home base)
       const padSpots = () => ((baseMode ? !basePanel : !menu) ? null : mHits.filter((h) => (h.fn || h.title != null) && !h.off && (!guide || h.guide)).map((h) => ({ x: h.x, y: h.y, w: h.w, h: h.h })));
       // (K11-J) phone buttons: what does nothing now fades, and E is Use at home, Defend in battle
-      const touchIdle = () => (menu ? [] : baseMode ? ['selectAll', 'direct', 'build1', 'build2', 'build3', 'build4', 'buildHouse', 'buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'buy6', 'buyBuilder', 'stance', 'clearAll', ...(baseNear && !basePanel ? [] : ['defendArea'])] : ['k:Backspace']);
+      const touchIdle = () => (menu ? [] : baseMode ? ['selectAll', 'direct', 'build1', 'build2', 'build3', 'build4', 'buildHouse', 'wallSize', 'multi', 'buy1', 'buy2', 'buy3', 'buy4', 'buy5', 'buy6', 'buyBuilder', 'stance', 'clearAll', ...(baseNear && !basePanel ? [] : ['defendArea'])] : ['k:Backspace']);
       const touchNames = () => ({ defendArea: baseMode ? 'Use' : 'Defend' });
-      return { dev: devTools, update, render, inMatch, back, padSpots, padAim, touchIdle, touchNames, onPause() {}, destroy() { ctx.audio.music.stop(); setCursor(''); } };
+      function touchCancel(code) {
+        if (code && code !== '@place') return;
+        drag = null;
+        if (grab) { box[grab.id] = grab.s0; grab = null; edgeClick = -9; } // don't save an interrupted HUD resize
+      }
+      return { dev: devTools, update, render, inMatch, back, padSpots, padAim, touchIdle, touchNames, touchCancel, onPause() {}, destroy() { ctx.audio.music.stop(); setCursor(''); } };
     },
   });
 })();

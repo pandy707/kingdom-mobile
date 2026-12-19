@@ -3,15 +3,18 @@
    the page and its files always match. A new version (a new sw.js) fills a new store in the background and is used the
    next time the app is opened.
    VERSION must match KP.VERSION's stage (tools/k11e-test.mjs checks it): a new one throws the old store away. */
-const VERSION = 'K11-K';
-const STORE = 'kp-' + VERSION;
+const VERSION = 'K11-L';
+// Refresh the cached input and game scripts together, even on the same release stage.
+const STORE = 'kp-' + VERSION + '-touch1';
 const EXTRA = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/three.min.js', 'vendor/cannon.min.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(STORE);
     const page = await (await fetch('index.html', { cache: 'no-store' })).text();
-    const files = [...page.matchAll(/(?:src|href)="([^"#?:]+\.(?:js|css|png|webmanifest))"/g)].map((m) => m[1]);
+    // Ignore the example game script in the registration comment. One missing file rejects addAll.
+    const markup = page.replace(/<!--[\s\S]*?-->/g, '');
+    const files = [...markup.matchAll(/(?:src|href)="([^"#?:]+\.(?:js|css|png|webmanifest))"/g)].map((m) => m[1]);
     const all = [...new Set(EXTRA.concat(files))];
     // every file or none: a half-kept copy must never replace a whole one (the install is tried again next time)
     await c.addAll(all.map((f) => new Request(f, { cache: 'reload' })));

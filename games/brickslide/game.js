@@ -233,7 +233,7 @@
             if (q && !q.stone) {
               sel = q;
               if (q.ice > 0) { pop.push({ s: 'Frozen! It melts after ' + q.ice + ' more brick' + (q.ice === 1 ? '' : 's') + ' leave', t: 0 }); tone(150, 0.07, 'square', 0.05); }
-              else { BS.grab(g); drag = { id: q.id, ox: fx - q.x, oy: fy - q.y, moved: 0, bump: 0 }; }
+              else { BS.grab(g); drag = { id: q.id, ox: fx - q.x, oy: fy - q.y, moved: 0, bump: 0, before: g.history[g.history.length - 1] }; }
             }
           }
         }
@@ -475,7 +475,18 @@
       const padSpots = () => (screen === 'map' || result ? hits : KP.PAD.styleOf('brickslide') === 'normal' || !g ? null : g.bricks.filter((b) => !b.gone && !b.stone).map((b) => ({ x: layout.ox + b.x * layout.S, y: layout.oy + b.y * layout.S, w: b.w * layout.S, h: b.h * layout.S })).concat(hits));
       // (K5-Q) the cursor goes along with the brick the stick moved
       const padFollow = () => { const b = g && sel && t < follow && screen !== 'map' && !result ? g.bricks.find((k) => k.id === sel.id && !k.gone) : null; return b ? { x: layout.ox + (b.x + b.w / 2) * layout.S, y: layout.oy + (b.y + b.h / 2) * layout.S } : null; };
-      return { dev: devTools, update, render, inMatch, back, padSpots, padFollow, destroy() {} };
+      function touchCancel(code) {
+        if (code && code !== '@grab') return;
+        // Return an unfinished slide to its grab point without using the one undo.
+        // A completed exit or a later push owns its own history and stays put.
+        if (drag && !g.over && drag.before && drag.before === g.history[g.history.length - 1]) {
+          const start = drag.before.bricks.find((b) => b.id === drag.id), brick = g.bricks.find((b) => b.id === drag.id);
+          brick.x = start.x; brick.y = start.y;
+          BS.release(g, false);
+        }
+        drag = null;
+      }
+      return { dev: devTools, update, render, inMatch, back, padSpots, padFollow, touchCancel, destroy() {} };
     },
   });
 })();

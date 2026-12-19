@@ -103,12 +103,12 @@
     // (K10-P) the secret stat of ships that stayed the same (it goes at the end, so saved points keep their places)
     { id: 'mastery', name: 'Mastery', about: 'You know this ship inside out: more damage, more health and faster healing, all at once. Only ships that stayed the same can use it.', col: '#ffe14a', only: true, of: 'Stay', per: 0.025 },
     // (K10-U) the Sun Lens and the Tow Hook (at the end too)
-    { id: 'focus', name: 'Focus', about: 'Your beam heats up faster, so it burns at full heat sooner. Only the Sun Lens can use it.', col: '#ffb04a', only: true, of: 'Lens', per: 0.08 },
+    { id: 'focus', name: 'Focus', about: 'Your beam heats up faster, so it burns at full heat sooner. Only the Sun Lens and the Solar Crown can use it.', col: '#ffb04a', only: true, of: 'Lens', per: 0.08 },
     { id: 'grip', name: 'Grip', about: 'What you hook stays in your claw for longer, and your hook is ready again sooner. Only the Tow Hook can use it.', col: '#ffc88a', only: true, of: 'Hook', per: 0.08 },
     // (K11-A) three of the level 40 ships
-    { id: 'magnet', name: 'Magnet', about: 'Your mines creep toward ships that come close, faster and from further away. Only the Mine Moth can use it.', col: '#ff9a4a', only: true, of: 'Mines', per: 0.07 },
-    { id: 'ambush', name: 'Ambush', about: 'Your first shot out of hiding hits harder. Only the Night Ray can use it.', col: '#a88aff', only: true, of: 'Ray', per: 0.07 },
-    { id: 'chain', name: 'Chain', about: 'A longer chain, so your moon swings wider and faster. Only the Moon Jockey can use it.', col: '#c8cce0', only: true, of: 'Moon', per: 0.07 },
+    { id: 'magnet', name: 'Magnet', about: 'Your mines creep toward ships that come close, faster and from further away. Only the Mine Moth and the Web Weaver can use it.', col: '#ff9a4a', only: true, of: 'Mines', per: 0.07 },
+    { id: 'ambush', name: 'Ambush', about: 'Your first shot out of hiding hits harder. Only the Night Ray and the Void Wraith can use it.', col: '#a88aff', only: true, of: 'Ray', per: 0.07 },
+    { id: 'chain', name: 'Chain', about: 'A longer chain, so your moon swings wider and faster. Only the Moon Jockey and Twin Moons can use it.', col: '#c8cce0', only: true, of: 'Moon', per: 0.07 },
   ];
   // (K8-G) a stat's place in a ship's st list, by id (the Boost stat is gone, so Capacity moved from 9th to 8th)
   GS.SI = {}; GS.STATS.forEach((S, i) => { GS.SI[S.id] = i; });
@@ -256,10 +256,55 @@
     bang: { name: 'Big Bang', how: 'click', cd: 6, r: 1.25, dmg: 1.2, up: { r: 1.35, dmg: 1.5 }, upT: 'bigger, harder blasts', about: 'Click: all your mines go off at once.' },
     decoy: { name: 'Decoy', how: 'click', cd: 12, time: 3.5, n: 4, up: { time: 1.8, cd: 0.75 }, upT: 'the fake lasts longer', about: 'Click: hide at once. A fake ship flies on for {time} s.' },
     moon: { name: 'Let Go', how: 'click', cd: 5, v: 330, time: 0.8, dmg: 1.5, up: { dmg: 1.5, time: 1.4 }, upT: 'flies further, hits harder', about: 'Click: the moon flies off and hits all in its way.' },
+    // (K11-L) the right clicks of the level 150 ships. flakwall: `n4` shells fly out round you (v px/s for reach px) and burst like a Flak Shell (the same
+    // r, dmg, push, n, bit, bitT). ghosts: two ghost ships `gap` px to your sides copy every shot you fire for `time` s, at dmg x its damage. sunburst: hold
+    // to gather the beam for `time` s, let go: everything in a w px wide line down the beam takes dmg x its burn a second (x its heat, see heat). shadow: jump
+    // to your aim (no further than reach) and stay hidden for `time` s. lance: every drone lines up and flies at your aim at v px/s for `time` s,
+    // hitting x hit. snap: every mine flies at the nearest ship within reach of it at v px/s and goes off there (x r, x dmg). meteor: leap at your
+    // aim (reach px) for `time` s, nothing can touch you; land: all within r take dmg x your crash damage. saw: both moons spin by themselves at
+    // x spin a full swing for `time` s. All numbers PROVISIONAL.
+    flakwall: { name: 'Flak Wall', how: 'click', cd: 9, n4: 4, v: 190, reach: 55, r: 28, dmg: 1.7, push: 170, n: 10, bit: 0.5, bitT: 0.3, up: { r: 1.35, n: 1.5, dmg: 1.4 }, upT: 'bigger bursts, more shrapnel', about: 'Click: four shells burst in a ring round you.' },
+    ghosts: { name: 'Ghost Fleet', how: 'click', cd: 14, time: 4, gap: 26, dmg: 0.5, up: { time: 1.6, dmg: 1.5 }, upT: 'longer, and the ghosts hit harder', about: 'Click: two ghosts copy your shots for {time} s.' },
+    sunburst: { name: 'Sunburst', how: 'hold', time: 1.1, min: 0.35, w: 9, dmg: 2.4, heat: 0.5, up: { dmg: 1.5, heat: 1.6 }, upT: 'a harder blast that keeps more heat', about: 'Hold: gather the beam. Let go: one huge blast.' },
+    shadow: { name: 'Shadow Step', how: 'click', cd: 9, reach: 160, time: 1.2, up: { time: 1.8, cd: 0.75 }, upT: 'you stay hidden longer', about: 'Click: jump to your aim and stay hidden.' },
+    lance: { name: 'Drone Lance', how: 'click', cd: 8, v: 330, time: 0.9, form: 0.25, hit: 1.6, up: { hit: 1.5, time: 1.4 }, upT: 'a longer, harder lance', about: 'Click: every drone flies at your aim in a line.' },
+    snap: { name: 'Snap', how: 'click', cd: 7, v: 300, reach: 150, r: 1.2, dmg: 1.3, wait: 1.2, up: { r: 1.3, dmg: 1.5 }, upT: 'bigger, harder blasts', about: 'Click: every mine flies to the closest ship and blows.' },
+    meteor: { name: 'Meteor Drop', how: 'click', cd: 9, reach: 190, time: 0.8, r: 62, dmg: 2.4, push: 280, up: { r: 1.4, dmg: 1.4 }, upT: 'a bigger, harder crater', about: 'Click: leap at the aim, safe, then slam.' },
+    saw: { name: 'Buzzsaw', how: 'click', cd: 10, time: 3, spin: 1.5, up: { time: 1.6 }, upT: 'spins for longer', about: 'Click: both moons spin by themselves for {time} s.' },
   };
   for (const k of Object.keys(GS.ALT)) { const K = GS.ALT[k]; K.tpl = K.about; K.about = K.tpl.replace(/\{(\w+)\}/g, (_, n) => '' + K[n]); }
   for (const [k, a] of [['spark', 'dash'], ['twin', 'over'], ['rail', 'charge'], ['hive', 'mirror'], ['ram', 'charge2'], ['quad', 'fwd'], ['flak', 'blast'], ['sniper', 'scope'], ['swarm', 'split'] /* (K11-A: its old one again; Defend went to the Swarm Queen) */, ['queen', 'defend'], ['mineMoth', 'bang'], ['nightRay', 'decoy'], ['moonJockey', 'moon'], ['nova', 'nova'], ['sunlens', 'prism'], ['towhook', 'reel'], ['rCorsair', 'side'], ['rProspector', 'quake'], ['rLancer', 'frost'], ['rWarden', 'split'], ['rHauler', 'shell']]) GS.CLS[k].alt = a; // (a ship that stayed keeps its move)
   GS.CLS.quad.fwd = GS.CLS.quad.guns.map((g, i) => (i < 2 ? g : G(0, i === 2 ? -5.6 : 5.6, 13, 1.3, { dmg: g.dmg, off: g.off }))); // its guns while it holds All Forward
+  // (K11-L) the third stage, at level 150: one ship for each level 40 ship (from: that one). It is that ship made better, with one new trick and a right
+  // click of its own, and it keeps that ship's secret stat (which helps the new trick too). t3: a level 150 ship (a gold rim). The ships that stayed
+  // at 40 have none of their own. All numbers PROVISIONAL.
+  //   hail: its shots burst into shrapnel after `at` s: n bits (+ nPer x Barrage) at bit x the shot, spread a radians, flying for life s.
+  //   broad: two side cannons that fire by themselves every `every` s (x its reload) at a ship beside it (arc radians off its side, reach px)
+  //   that it is fighting: one it hit, one that hit it, or one with a bounty. dmg: x a shot. (Barrage counts for them too.)
+  //   beam.thru: the beam goes through this many ships and rocks (x thruX for each one behind); keep: the heat stays when it moves to a new one.
+  //   cloak.hit: a hit does not show you. bomb: a popped drone blows up: r px, x dmg its hit. web: mines closer than len px (+ lenPer x Magnet)
+  //   are joined by a string that burns ships for dps x its blast a second and slows them. trail: boosting leaves fire (dps x its crash a
+  //   second, life s, a spot every gap s). moon.n: how many moons.
+  const top3 = (id, from, o) => { const F = GS.CLS[from]; GS.CLS[id] = Object.assign({}, F, { from, at: 150, old: undefined, fam: undefined, t3: true }, o, { more: Object.assign({}, F.more, o.more) }); };
+  top3('hailstorm', 'flak', { name: 'Hailstorm', r: 8, alt: 'flakwall', guns: [G(-0.6, 0, 12, 1.5, { dmg: 0.62 }), G(-0.3, 0, 13, 1.5, { dmg: 0.68, off: 0.5 }), G(0, 0, 16, 2.2, { dmg: 0.95, r: 3 }), G(0.3, 0, 13, 1.5, { dmg: 0.68, off: 0.5 }), G(0.6, 0, 12, 1.5, { dmg: 0.62 })],
+    hail: { at: 0.3, n: 4, nPer: 6, bit: 0.42, a: 0.55, life: 0.28 }, hull: 1.4, move: 1.04, more: { reload: 4, power: 2, barrage: 20 },
+    about: 'Five guns. Every shot bursts into shrapnel.', desc: 'Five guns in a wide fan, and every shot bursts into shrapnel after a moment. Its right click throws four shells round you. Secret stat: Barrage (more shrapnel too).' });
+  top3('dread', 'rCorsair', { name: 'Dread Corsair', r: 8, alt: 'ghosts', guns: GS.CLS.rCorsair.guns.map((g) => Object.assign({}, g, { dmg: Math.round(g.dmg * 125) / 100 })),
+    broad: { every: 0.8, dmg: 1.1, reach: 125, arc: 0.8 }, hull: 1.45, move: 1.17, more: { reload: 3, thrust: 3, barrage: 16 },
+    about: 'Three guns, and side cannons that shoot by themselves.', desc: 'Three guns in front and two side cannons that fire by themselves at a ship beside you that you are fighting. Its right click brings two ghost ships. Secret stat: Barrage.' });
+  top3('crown', 'sunlens', { name: 'Solar Crown', r: 8, alt: 'sunburst', beam: Object.assign({}, GS.CLS.sunlens.beam, { len: 165, dmg: 1.15, thru: 2, thruX: 0.7, keep: true }), hull: 1.45, move: 1.04, more: { power: 4, speed: 3, reload: 2, focus: 20 },
+    about: 'A beam that burns through ships and keeps its heat.', desc: 'Its beam burns right through a ship into the ones behind, and the heat stays when you move to another. Hold right click for a Sunburst. Secret stat: Focus.' });
+  top3('wraith', 'nightRay', { name: 'Void Wraith', r: 8, alt: 'shadow', cloak: Object.assign({}, GS.CLS.nightRay.cloak, { after: 0.7, near: 24, hit: true, first: 1.7 }), guns: [G(0, 0, 19, 1.6, { dmg: 3.3, rate: 1.5, spd: 1.65, spread: 0.012, recoil: 2 })], hull: 1.25, move: 1.16, more: { power: 4, speed: 2, thrust: 3, ambush: 20 },
+    about: 'Hides sooner, and a hit does not show it.', desc: 'It hides after a short moment, getting hit does not show you, and only ships right beside you can see you. Its right click jumps you to your aim. Secret stat: Ambush.' });
+  top3('empress', 'queen', { name: 'Hive Empress', r: 9, alt: 'lance', drones: 16, droneT: 0.7, bomb: { r: 20, dmg: 1.5 }, hatches: [[0, 14], [1.57, 13], [-1.57, 13], [Math.PI, 13], [0.78, 13], [-0.78, 13]], hull: 1.55, move: 0.98, more: { cap: 24, power: 4, hull: 2 },
+    about: '16 drones. A popped drone blows up.', desc: 'Sixteen drones, and each one that gets popped blows up and hurts what is near. Her right click throws every drone at your aim in one line. Secret stat: Capacity.' });
+  top3('weaver', 'mineMoth', { name: 'Web Weaver', r: 8, alt: 'snap', mines: Object.assign({}, GS.CLS.mineMoth.mines, { n: 14 }), web: { len: 60, lenPer: 40, dps: 0.7, slow: 0.4 }, guns: [G(0, 0, 11, 2.4, { dmg: 2.7, rate: 1.3, spd: 1.5, spread: 0.1, r: 3 })], hull: 1.35, move: 1.1, more: { power: 4, reload: 3, magnet: 20 },
+    about: 'Its mines are joined by laser strings.', desc: 'Mines close together are joined by a laser string that burns and slows ships that fly through. Its right click pulls every mine to the closest ship. Secret stat: Magnet (longer strings too).' });
+  top3('breaker', 'nova', { name: 'Star Breaker', r: 9, alt: 'meteor', spikes: { n: 14, arc: Math.PI * 2 }, trail: { dps: 0.5, life: 1.6, gap: 0.05, r: 7 }, body: 4.4, hull: 2.1, move: 1.26, more: { ram: 5, hull: 4, thrust: 3, plating: 20 },
+    about: 'Spikes all round, and a fire trail when you boost.', desc: 'Spikes all the way round, and boosting leaves a trail of fire behind you. Its right click leaps you at your aim: nothing can hit you until you slam down. Secret stat: Resistance.' });
+  top3('twinmoons', 'moonJockey', { name: 'Twin Moons', r: 8, alt: 'saw', moon: Object.assign({}, GS.CLS.moonJockey.moon, { n: 2, dmg: 2.3 }), body: 2.1, hull: 2.2, move: 1.1, more: { ram: 5, hull: 4, chain: 20 },
+    about: 'Two moons on two chains.', desc: 'Two moons, one on each side, so there is no safe side. Its right click spins both by themselves. Secret stat: Chain.' });
+  GS.T3_IDS = ['hailstorm', 'dread', 'crown', 'wraith', 'empress', 'weaver', 'breaker', 'twinmoons'];
   GS.altOf = (cls) => GS.ALT[(GS.CLS[cls] || {}).alt] || null;
   GS.CLS_IDS = Object.keys(GS.CLS);
   // (K10-P) STAY: at level 20 and 30 you can keep the ship you have instead of picking a new one. It gets better at what it does, looks

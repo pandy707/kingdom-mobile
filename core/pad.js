@@ -509,6 +509,7 @@
     window.addEventListener('gamepadconnected', (e) => { KP.ui.toast('🎮 Controller connected' + (e.gamepad.mapping === 'standard' ? '' : ' (an unusual one: its buttons may be mixed up)'), 'ok', 4000); });
     window.addEventListener('gamepaddisconnected', (e) => { if (e.gamepad.index !== index) return; index = -1; letGo(); if (used && playing()) KP.host.pause(); otherDevice(); KP.ui.toast('🎮 Controller disconnected', 'warn', 4000); });
     window.addEventListener('mousemove', (e) => { if (e.isTrusted && (e.movementX || e.movementY)) otherDevice(); }, { passive: true });
+    window.addEventListener('pointerdown', (e) => { if (used && e.isTrusted && e.pointerType === 'touch') otherDevice(); }, true);
     window.addEventListener('keydown', (e) => { if (e.isTrusted) otherDevice(); }, true);
     // (K5-P) read just before the game's updates, every screen frame, whatever the FPS limit: it used to be read after them, a frame late
     if (KP.loop && KP.loop.early) KP.loop.early(frame); else { const loop = (n) => { requestAnimationFrame(loop); frame(n); }; requestAnimationFrame(loop); }

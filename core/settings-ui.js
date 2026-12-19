@@ -166,6 +166,24 @@
     ];
   }
 
+  function touchControls(scope) {
+    const T = KP.touch, style = T && T.styles[scope], s = KP.settings.data().touch;
+    if (!T) return [];
+    const pick = (field, labels, on) => h('div', { class: 'seg', role: 'radiogroup', 'data-touch': field },
+      labels.map((label, i) => h('button', { class: 'seg-btn', role: 'radio', 'aria-checked': String(!!i === on),
+        onclick: () => { T.setFlag(scope, field, !!i); rerender(); } }, label)));
+    return [
+      row('Touch controls', 'Auto shows controls on a touchscreen. Pick a game above to change its layout.',
+        segmented('touch.mode', [{ value: 'auto', label: 'Auto' }, { value: 'on', label: 'Always' }, { value: 'off', label: 'Off' }])),
+      ...(style ? [
+        row('Touch layout', style.help, pick('alternate', style.labels, !!s.alternate[scope])),
+        row('Button slides', 'Keep holding the first button or switch actions as your thumb slides. Applies to on-screen buttons in this game.',
+          pick('slide', ['Hold first', 'Switch'], T.canSlide(scope))),
+      ] : []),
+      row('Left-handed touch', 'Mirror the stick and action buttons in all games.', toggle('touch.leftHanded')),
+    ];
+  }
+
   function controls(st) {
     const scope = st.scope && (st.scope === 'global' || KP.games.byId[st.scope]) ? st.scope : 'global';
     const sel = h('select', { class: 'select', 'aria-label': 'Controls for' },
@@ -213,6 +231,7 @@
     return [
       h('h3', {}, 'Controls'),
       row('Controls for', scope === 'global' ? 'These are used by every game unless a game has its own.' : 'Changes here only affect this game.', sel),
+      ...touchControls(scope),
       h('div', { class: 'bind-table' },
         h('div', { class: 'bind-row head' }, h('span', {}, 'Action'), h('span', {}, 'Key 1'), h('span', {}, 'Key 2')),
         rows),

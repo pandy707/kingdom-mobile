@@ -732,7 +732,7 @@ html.touched .style-cards { grid-template-columns: repeat(auto-fill, minmax(min(
 
 /* ---------- K11-I: phone feel ---------- */
 /* a button takes a touch a little outside its ring, so a thumb doesn't have to be exact */
-#touch-layer .t-btn::before, #touch-layer .t-small::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
+#touch-layer .t-btn::before, #touch-layer .t-small::before { content: ''; position: absolute; inset: -4px; border-radius: inherit; }
 #touch-layer .t-btn, #touch-layer .t-small { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 /* a button that can't do anything right now fades away instead of taking room in your head */
 #touch-layer .t-el.t-idle { opacity: 0 !important; pointer-events: none; transition: opacity .2s; }
@@ -776,4 +776,23 @@ body.t-tall #game-screen { background: #0d0a07; }
 #touch-layer .t-pad span { margin-top: .5rem; color: rgba(255,243,207,.35); font: 700 13px/1 system-ui, sans-serif; letter-spacing: .05em; }
 #touch-layer.t-menu .t-pad { display: none; }
 #touch-layer .t-el.t-pill { border-radius: 14px; }
-#touch-layer .t-el.t-pill .t-lab { word-break: normal; overflow-wrap: normal; white-space: normal; max-width: 100%; line-height: 1.1; }
+#touch-layer .t-el.t-pill .t-lab { word-break: normal; overflow-wrap: anywhere; white-space: normal; max-width: 100%; line-height: 1.1; }
+#touch-layer .t-lab { max-height: 100%; text-wrap: balance; }
+#touch-layer .t-btn .t-lab { font-family: "Segoe UI", system-ui, sans-serif; letter-spacing: -.02em; }
+.t-panel .t-row, .t-drawer .t-row { flex-wrap: wrap; }
+.t-panel .btn, .t-drawer .btn, html.touched .set-control .seg-btn { min-height: 40px; }
+.t-panel .t-slider { flex-wrap: wrap; }
+.t-panel, .t-drawer { max-width: calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right) - 1rem); }
+
+/* Keep temporary messages clear of the player's thumbs, including the portrait card rows. */
+body.touch-on #toasts {
+  bottom: auto; right: auto; top: max(4px, env(safe-area-inset-top)); left: 50%;
+  transform: translateX(-50%); width: min(62vw, 400px); align-items: center; gap: 3px;
+}
+body.touch-on .toast { font-size: max(12px, .8rem); padding: .2em .5em; max-width: 100%; }
+body.touch-on.t-tall #toasts { width: 96vw; }
+body.touch-on #subtitles { width: min(54vw, 740px); }
+body.touch-on.t-tall #subtitles { width: 96vw; bottom: calc(100% - var(--t-picture) + 8px) !important; }
+body.touch-on .sub-line { font-size: max(13px, .9rem); line-height: 1.18; padding: .18em .4em; }
+[data-sub-size="small"] body.touch-on .sub-line { font-size: max(11px, .75rem); }
+[data-sub-size="large"] body.touch-on .sub-line { font-size: max(16px, 1.15rem); }

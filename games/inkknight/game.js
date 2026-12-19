@@ -572,6 +572,8 @@
           ];
         },
         debug: () => ({ mode, over, W, RES, UI, cam, pen, t, FX }),
+        // Keep the ink already drawn. Discard any pending straight line and start the next stroke afresh.
+        touchCancel(code) { if (!code || code === '@draw') { pen.anchor = null; if (W) W.pen = null; } },
         onPause() { keepRun(); },
         onResume() { noDraw = true; },
         onResize() {},

@@ -176,6 +176,18 @@
         if (!PS.canUse(g, kind)) { tone(160, 0.08, 'square'); return; }
         armed = armed === kind ? null : kind; tone(armed ? 620 : 300);
       }
+      // The turned pitch can make a disc less than 10 CSS pixels wide. Use the
+      // nearest disc within a thumb target, keeping the mouse's original hit test.
+      function discAt(wm, finger) {
+        if (!finger) return g.discs.find((k) => Math.hypot(k.x - wm.x, k.y - wm.y) < k.r + 6);
+        const scale = ctx.canvas.getBoundingClientRect().width / W * (vert() ? VK : 1);
+        let best = null, dist = Infinity;
+        for (const d of g.discs) {
+          const r = Math.hypot(d.x - wm.x, d.y - wm.y);
+          if (r < dist && r < Math.max(d.r + 6, 18 / scale)) { best = d; dist = r; }
+        }
+        return best;
+      }
       function update(dt) {
         t += dt;
         for (let i = fx.length - 1; i >= 0; i--) { const p = fx[i]; p.life -= dt; if (p.life <= 0) fx.splice(i, 1); else { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.95; p.vy *= 0.95; } }
@@ -202,21 +214,32 @@
         if (inp.wasPressed('clearAims')) { clearPlan(); tone(240); }
         // mouse: with an ability ready, click the disc to use it on; otherwise press on your disc, pull back, let go
         if (inp.wasPressed('grab') && mo.inside && !grab) {
-          const d = g.discs.find((k) => Math.hypot(k.x - wm.x, k.y - wm.y) < k.r + 6);
+          const finger = KP.touch && KP.touch.pointing(), d = discAt(wm, finger);
           if (armed) {
             if (d && PS.canTarget(g, armed, d)) {
               abil = { kind: armed, id: d.id }; armed = null; tone(760);
               if (abil.kind === 'anchor') plans.delete(d.id);
             } else tone(160, 0.08, 'square');
-          } else if (d && PS.canFlick(g, d)) { grab = { id: d.id }; sel = d.id; }
+          } else if (d && PS.canFlick(g, d)) {
+            // Pull from the first touch, so a tap near a disc doesn't set an aim.
+            grab = { id: d.id, x: finger ? wm.x : d.x, y: finger ? wm.y : d.y }; sel = d.id;
+          }
         }
         if (grab && inp.wasPressed('cancel')) { grab = null; tone(200, 0.06); }
         else if (!grab && inp.wasPressed('cancel')) {
           if (armed) armed = null;
-          else { const d = g.discs.find((k) => Math.hypot(k.x - wm.x, k.y - wm.y) < k.r + 6); if (d && plans.delete(d.id)) tone(240); else if (d && abil && abil.id === d.id) { abil = null; tone(240); } }
+          else {
+            // The phone's Un-aim shortcut has no pointer of its own. Use the
+            // selected disc; a right tap or mouse click still names a position.
+            const finger = KP.touch && KP.touch.pointing();
+            const shortcut = !finger && KP.touch && KP.touch.active() && inp.keyDown('@cancel');
+            const d = shortcut ? g.discs.find((k) => k.id === sel) : discAt(wm, finger);
+            if (d && plans.delete(d.id)) tone(240);
+            else if (d && abil && abil.id === d.id) { abil = null; tone(240); }
+          }
         }
         if (grab && !inp.isDown('grab')) {
-          const d = g.discs.find((k) => k.id === grab.id), dx = d.x - wm.x, dy = d.y - wm.y, L = Math.hypot(dx, dy);
+          const d = grab, dx = d.x - wm.x, dy = d.y - wm.y, L = Math.hypot(dx, dy);
           if (L > 10) { plans.set(d.id, { angle: Math.atan2(dy, dx), power: Math.min(1, L / PULL) }); tone(330 + Math.min(1, L / PULL) * 300, 0.05); if (abil && abil.kind === 'anchor' && abil.id === d.id) abil = null; }
           grab = null;
         }
@@ -390,7 +413,7 @@
         const find = (id) => g.discs.find((k) => k.id === id);
         if (aimingHuman) {
           for (const [id, p] of plans) if (!grab || grab.id !== id) aimLine(gx, find(id), p.angle, p.power);
-          if (grab) { const d = find(grab.id), wm = toWorld(mo.x, mo.y), dx = d.x - wm.x, dy = d.y - wm.y, L = Math.hypot(dx, dy); if (L > 10) aimLine(gx, d, Math.atan2(dy, dx), Math.min(1, L / PULL)); }
+          if (grab) { const d = find(grab.id), wm = toWorld(mo.x, mo.y), dx = grab.x - wm.x, dy = grab.y - wm.y, L = Math.hypot(dx, dy); if (L > 10) aimLine(gx, d, Math.atan2(dy, dx), Math.min(1, L / PULL)); }
           if (abil) abilityTag(gx, find(abil.id), abil.kind);
           if (armed) for (const d of g.discs) if (PS.canTarget(g, armed, d)) { gx.save(); gx.strokeStyle = '#ffb02e'; gx.lineWidth = 3; gx.globalAlpha = 0.6 + Math.sin(t * 8) * 0.3; gx.beginPath(); gx.arc(d.x, d.y, d.r + 10, 0, 6.283); gx.stroke(); gx.restore(); }
         } else if (g.state === 'aim' && !human(g.turn) && botPlan) {
@@ -482,7 +505,7 @@
       }
       const padSpots = () => (screen === 'card' ? hits : null); // (K5-L: in a match the d-pad aims)
       const touchIdle = () => (screen === 'play' && g && !g.over && g.state === 'aim' ? [] : ['cancel']); // (K11-I: phone buttons that can't do anything now fade out)
-      return { dev: devTools, update, render, inMatch, back, padSpots, touchIdle, destroy() {} };
+      return { dev: devTools, update, render, inMatch, back, padSpots, touchIdle, touchCancel(code) { if (!code || code === '@grab') grab = null; }, destroy() {} };
     },
   });
 })();

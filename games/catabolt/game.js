@@ -1220,7 +1220,10 @@
       // (K5-M) the d-pad jumps in the menus and the ball shop; the wheel lists the balls on the bar (or, in the shop, for sale)
       const padSpots = () => (state === 'loading' ? null : state !== 'play' ? hits : shopOpen ? hits.filter((h) => /^(sb_|shopClose)/.test(h.id)) : null);
       const padItems = (b) => ((b === 4 || b === 8) && m ? { title: shopOpen ? 'Buy' : 'Ball', items: (shopOpen ? shopList() : barList()).slice(0, 6).map((k, i) => ['ammo' + (i + 1), CB.AMMO[k].name]) } : null);
-      return { dev: devTools, update, render, onResize, inMatch, back, padSpots, padItems, destroy, onPause() { pull = null; charge = null; } };
+      // An interrupted pull or charge must not fire on the next update.
+      function cancelShot() { pull = null; charge = null; }
+      return { dev: devTools, update, render, onResize, inMatch, back, padSpots, padItems, destroy,
+        touchCancel(code) { if (!code || code === '@pull') cancelShot(); }, onPause: cancelShot };
     },
   });
 })();

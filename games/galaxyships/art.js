@@ -98,6 +98,20 @@
       if (C.ray) { for (const s of [-1, 1]) { at([[10, s * 1.5], [3, s * 9], [-4, s * 18], [-6, s * 10], [-9, s * 4]], '#4a3a86'); at([[4, s * 8], [-3, s * 16], [-3, s * 12]], '#8a7ad0', true); } at([[-7, -1.8], [-20, 0], [-7, 1.8]], '#6a5ab0'); }
       if (C.moon) for (let i = 0; i < 4; i++) parts.push([lp(x, y, a + i * PI / 2 + PI / 4, [[6 * k, -3 * k], [12 * k, -1.8 * k], [12 * k, 1.8 * k], [6 * k, 3 * k]]), i % 2 ? MET[1] : MET[0]]);
       if (C.queen) for (let i = 0; i < 8; i++) parts.push([lp(x, y, a + i * PI / 4 + PI / 8, [[r - 1, -2.4 * k], [r + 4.5 * k, 0], [r - 1, 2.4 * k]]), '#ffd23a']); }
+    // (K11-L) the level 150 ships: their own parts (and a gold rim, below)
+    if (C.t3) { const at = (pts, col, inner) => parts.push([lp(x, y, a, pts.map(([u, v]) => [u * k, v * k])), col, inner]), G3 = '#ffd23a';
+      for (const s of [-1, 1]) {
+        if (C.hail) at([[-r + 1, s * 4], [-r - 5, s * 9], [-r - 6, s * 4]], '#c8601a');
+        if (C.broad) { at([[-5, s * (r - 1)], [3, s * (r - 1)], [3, s * (r + 4)], [-5, s * (r + 4)]], MET[0]); at([[-3, s * (r + 4)], [1, s * (r + 4)], [1, s * (r + 6.5)], [-3, s * (r + 6.5)]], G3); }
+        if (C.beam && C.beam.thru) for (const w of [1.6, 2.4]) parts.push([lp(x, y, a + s * w, [[r - 1, -2 * k], [r + 5 * k, 0], [r - 1, 2 * k]]), G3]);
+        if (C.cloak && C.cloak.hit) at([[-5, s * 15], [-12, s * 21], [-10, s * 13]], '#2a1a5a');
+        if (C.web) { at([[1, s * 7], [2.4, s * 7], [1.4, s * 16], [0, s * 16]], '#ff4a6a', true); at([[-4, s * 8], [-3, s * 8], [-6, s * 13], [-7, s * 13]], '#ff4a6a', true); }
+        if (C.moon && C.moon.n > 1) at([[-2.5, s * (r - 1)], [2.5, s * (r - 1)], [2.5, s * (r + 3)], [-2.5, s * (r + 3)]], G3);
+      }
+      if (C.beam && C.beam.thru) parts.push([lp(x, y, a + PI, [[r - 1, -2 * k], [r + 5 * k, 0], [r - 1, 2 * k]]), G3]);
+      if (C.bomb) at([[r + 1, -2.5], [r + 7, 0], [r + 1, 2.5]], G3);
+      if (C.trail) at([[-r - 1, -3], [-r - 7, 0], [-r - 1, 3]], '#ff8a2a');
+    }
     for (const gn of C.guns) {
       const side = gn.side * k, hw = gn.hw * k, len = gn.len * k;
       rect(gn.a, side, 0, len, hw, MET[1]);
@@ -121,7 +135,8 @@
     disc(g, xr - Math.round(r / 2.6), yr - Math.round(r / 2.6), Math.max(1, Math.round(r / 4.5)), T[2]);
     if (C.crown) for (const d of [-1, 0, 1]) { const cx = xr + d * 4, top = yr - rr - (d ? 5 : 7); poly(g, [[cx - 3, yr - rr], [cx, top - 1], [cx + 3, yr - rr]], OL); poly(g, [[cx - 2, yr - rr], [cx, top], [cx + 2, yr - rr]], '#ffd23a'); } // (K8-E) a boss
     if (C.mk) for (let i = 0; i < C.mk * 2; i++) { const w = a + PI / 2 + (i + (C.mk > 1 ? 0.5 : 0)) * PI / C.mk; for (const d of [-0.25, 0, 0.25]) P(g, xr + Math.cos(w + d) * (r - 1), yr + Math.sin(w + d) * (r - 1), '#ffd23a'); } // (K10-P) a ship that stayed: gold marks on its hull (two, then four)
-    if (r >= 7 && !C.mk) for (let i = 0; i < 6; i++) { const q = a + i * PI / 3 + PI / 6; P(g, xr + Math.cos(q) * (r - 2), yr + Math.sin(q) * (r - 2), T[0]); }
+    if (C.t3) for (let i = 0; i < 16; i++) { const q = a + i * PI / 8; P(g, xr + Math.cos(q) * rr, yr + Math.sin(q) * rr, i % 2 ? '#a8641a' : '#ffd23a'); } // (K11-L) a level 150 ship: a gold rim
+    if (r >= 7 && !C.mk && !C.t3) for (let i = 0; i < 6; i++) { const q = a + i * PI / 3 + PI / 6; P(g, xr + Math.cos(q) * (r - 2), yr + Math.sin(q) * (r - 2), T[0]); }
     disc(g, xr, yr, Math.max(1, Math.round(r / 2.8)), T[0]); disc(g, xr, yr, Math.max(0, Math.round(r / 5)), '#ffffff');
   }
   // (K10-S) a paint's pattern on the hull; it turns with the ship (u: forward, v: to its side; both -1..1)

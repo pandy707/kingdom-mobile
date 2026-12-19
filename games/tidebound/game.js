@@ -964,11 +964,22 @@
       const touchIdle = () => { // (K11-I: phone buttons that can't do anything now fade out)
         const bat = screen === 'battle' && battle && !boarding && !battle.over, sea = screen === 'io' && io && !io.over, out = [];
         if (!bat && !sea) out.push('fireL', 'fireR'); if (!sea) out.push('dash'); if (!(bat && TB.canBoard(battle))) out.push('board');
+        if (bat || (boarding && boarding.over) || (screen === 'chart' && !hits.some(h => h.primary && !h.off))) out.push('next');
+        if (!bat && !sea && !boarding) out.push('left', 'right', 'up', 'down');
         const offer = offerNow(); ['pick1', 'pick2', 'pick3'].forEach((k, i) => { if (!offer || !offer.items[i]) out.push(k); });
         return out;
       };
       const offerNow = () => { try { return screen === 'io' && io && io.padItems ? io.padItems(8) : null; } catch (e) { return null; } };
-      const touchNames = () => { const o = offerNow(), r = {}; if (o) o.items.forEach((it, i) => { r['pick' + (i + 1)] = it[1]; }); return r; }; // (the upgrade cards' own names)
+      const touchNames = () => {
+        const o = offerNow(), r = { next: boarding ? 'Swing' : screen === 'io' ? (io.over ? 'Sail again' : 'Fire both') : 'Continue' };
+        // On the chart Next takes the first offer, which can sell cargo or start a fight.
+        if (screen === 'chart' && card && card.buttons.length) {
+          const action = card.buttons[0][0];
+          r.next = action.length <= 13 ? action : card.buttons.length > 1 ? 'Choice 1' : 'Continue';
+        }
+        if (o) o.items.forEach((it, i) => { r['pick' + (i + 1)] = it[1]; });
+        return r;
+      };
       return { dev: devTools, update, render, inMatch, back, padSpots, padItems, touchIdle, touchNames, onPause() {}, destroy() { if (io && !io.over) io.finish(); save(); ctx.audio.music.stop(); } };
     },
   });

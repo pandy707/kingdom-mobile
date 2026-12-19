@@ -4,6 +4,17 @@
 (function (KP) {
   'use strict';
   KP.UPDATES = [
+    { id: 'K11-L', date: '2026-12-15', title: 'Galaxy Ships: eight level 150 ships', items: [
+      ['galaxyships', 'At level 150 every level 40 ship can upgrade one last time: Hailstorm, Dread Corsair, Solar Crown, Void Wraith, Hive Empress, Web Weaver, Star Breaker and Twin Moons.'],
+      ['galaxyships', 'Hailstorm: five guns, every shot bursts into shrapnel. Right click: Flak Wall, four shells burst in a ring round you.'],
+      ['galaxyships', 'Dread Corsair: side cannons fire by themselves at ships you are fighting. Right click: Ghost Fleet, two ghosts copy your shots.'],
+      ['galaxyships', 'Solar Crown: the beam burns through ships and keeps its heat. Right click: hold for a Sunburst blast.'],
+      ['galaxyships', 'Void Wraith: hides sooner, and a hit does not show you. Right click: Shadow Step jumps you behind a ship.'],
+      ['galaxyships', 'Hive Empress: 16 drones that blow up when popped. Right click: Drone Lance throws them all in a line.'],
+      ['galaxyships', 'Web Weaver: laser strings between mines burn and slow ships. Right click: Snap pulls every mine to the closest ship.'],
+      ['galaxyships', 'Star Breaker: boosting leaves fire. Right click: Meteor Drop leaps you, nothing can hit you, then slams.'],
+      ['galaxyships', 'Twin Moons: two moons on two chains. Right click: Buzzsaw spins both by themselves.'],
+    ] },
     { id: 'K11-K', date: '2026-12-15', title: 'Phones: every game plays upright', items: [
       ['hub', 'All 20 games play upright now. The last 8 get big copies of their small on-screen buttons in the space under the game.'],
       ['banner-war', 'Upright on a phone: every order and unit card is a big button with its price; cards you do not have yet stay hidden.'],

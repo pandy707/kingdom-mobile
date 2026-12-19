@@ -370,7 +370,7 @@
       return {
         // (K11-K) upright phone buttons: each card shows its critter and price; cards you don't have fade out
         touchNames: () => { if (!T || !T.cards) return null; const o = {}; T.cards.forEach((cd, i) => { const c = RK.CRIT[cd.id]; if (c && i < 6) o['c' + (i + 1)] = (c.name || cd.id) + ' ' + c.cost; }); return o; },
-        touchIdle: () => { if (!T || !T.cards) return []; const out = []; for (let i = T.cards.length; i < 6; i++) out.push('c' + (i + 1)); if (sel < 0) out.push('cancel'); return out; },
+        touchIdle: () => { if (!T || !T.cards) return []; const out = []; for (let i = T.cards.length; i < 6; i++) out.push('c' + (i + 1)); if (sel < 0 && !netOn) out.push('cancel'); return out; },
         update(dt) {
           t += dt; shake = Math.max(0, shake - dt * 1.5); flashNeed = Math.max(0, flashNeed - dt);
           for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.pow(0.9, dt * 60); p.vy *= Math.pow(0.9, dt * 60); p.life -= dt; if (p.life <= 0) parts.splice(i, 1); }

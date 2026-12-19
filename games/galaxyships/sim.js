@@ -121,7 +121,7 @@
       if (id === 'ram') return Math.round(GS.bodyDmg(x)) + ' A SEC';
       if (C.beam && id === 'speed') return Math.round(GS.beamLen(x)) + ' BEAM LENGTH'; // (K10-U)
       if (C.beam && (id === 'power' || id === 'reload')) return Math.round(GS.beamDps(x)) + ' TO ' + Math.round(GS.beamDps(x) * C.beam.hot) + ' A SEC';
-      if (id === 'focus') return C.beam ? 'HOT IN ' + GS.heatTime(x).toFixed(2) + ' S' : 'SUN LENS ONLY'; if (id === 'grip') return C.claw ? 'HOLD ' + GS.holdTime(x).toFixed(2) + ' REST ' + GS.altRest(x).toFixed(2) : 'TOW HOOK ONLY';
+      if (id === 'focus') return C.beam ? 'HOT IN ' + GS.heatTime(x).toFixed(2) + ' S' : 'LENS SHIPS ONLY'; if (id === 'grip') return C.claw ? 'HOLD ' + GS.holdTime(x).toFixed(2) + ' REST ' + GS.altRest(x).toFixed(2) : 'TOW HOOK ONLY';
       // (K11-B) the Mine Moth tosses mines: what speed, power and reload do for them; the moon and the claw use Ram
       if (C.mines && id === 'speed') return 'TOSS RANGE ' + Math.round(GS.range(x)); if (C.mines && id === 'power') return (GS.shotDmg(x) * C.guns[0].dmg).toFixed(1) + ' A BLAST';
       if (C.mines && id === 'reload') return (1 / (GS.reload(x) * C.guns[0].rate)).toFixed(2) + ' MINES A SEC';
@@ -129,7 +129,7 @@
       if (id === 'power') return hive ? GS.droneDmg(x).toFixed(1) + ' A DRONE HIT' : GS.shotDmg(x).toFixed(1) + ' A HIT';
       if (id === 'reload') return hive ? '1 DRONE / ' + GS.droneTime(x).toFixed(2) + ' S' : (1 / GS.reload(x)).toFixed(1) + ' SHOTS A SEC'; // (K8-M) Hive: faster drones
       if (id === 'thrust') return Math.round(GS.moveSpeed(x)) + ' SPEED, ' + GS.boostMax(x).toFixed(1) + ' S BOOST'; // (K8-G) and boost
-      if (id === 'magnet') return C.mines ? 'PULLS FROM ' + Math.round(creep(x, 0)) + ' PX' : 'MINE MOTH ONLY'; if (id === 'ambush') return C.cloak ? 'FIRST SHOT X' + GS.ambushX(x).toFixed(2) : 'NIGHT RAY ONLY'; if (id === 'chain') return C.moon ? 'CHAIN ' + GS.moonLen(x).toFixed(1) + ', SPIN ' + GS.moonTop(x).toFixed(1) : 'MOON JOCKEY ONLY'; // (K11-A)
+      if (id === 'magnet') return C.mines ? 'PULLS FROM ' + Math.round(creep(x, 0)) + ' PX' : 'MINE SHIPS ONLY'; if (id === 'ambush') return C.cloak ? 'FIRST SHOT X' + GS.ambushX(x).toFixed(2) : 'RAY SHIPS ONLY'; if (id === 'chain') return C.moon ? 'CHAIN ' + GS.moonLen(x).toFixed(1) + ', SPIN ' + GS.moonTop(x).toFixed(1) : 'MOON SHIPS ONLY'; // (K11-A)
       if (id === 'barrage') return Math.round(GS.barrage(x) * 100) + '% DOUBLE SHOTS'; // (K8-I)
       if (id === 'pierce') return Math.round(GS.pierce(x) * 100) + '% GOES ON';
       if (id === 'plating') return Math.round(GS.plating(x) * 100) + '% LESS CRASH DMG';
@@ -364,7 +364,9 @@
   // (K10-U) bm: a Sun Lens's beams; hook: a Tow Hook's hook; freeT: seconds nobody can hook it (it just got out)
   // (K11-A) mn: a Moon Jockey's moon; hid: how hidden a Night Ray is (0 to 1); fake: its decoy
   // (K11-C) fs: a Flak Burst's shell in flight; runT: a Corsair's next shot on a Strafing Run; tw: (on a rock or ship) a Tow Hook threw it
-  function altClear(s) { s.abT = s.abOn = s.dashT = s.ch = s.slowT = s.freeT = s.hid = s.runT = 0; s.alt = false; s.bm = s.hook = s.mn = s.fake = s.fs = null; }
+  // (K11-L) fw: a Hailstorm's Flak Wall shells; sg: a Dread Corsair's side cannons' timers; ln: a Hive Empress's Drone Lance; up: a Star Breaker
+  // in the air (Meteor Drop); tr, trT: its fire trail; web: a Web Weaver's strings this step (for the screen)
+  function altClear(s) { s.abT = s.abOn = s.dashT = s.ch = s.slowT = s.freeT = s.hid = s.runT = s.trT = 0; s.alt = false; s.bm = s.hook = s.mn = s.fake = s.fs = s.fw = s.sg = s.ln = s.up = s.tr = s.web = null; }
   // (K10-F) split: the drones go into two groups. Half (one more, if odd) go where their ship aims. (K10-T) The other half guard it (Void Warden)
   // or go to the other side of it (Hive Pod); a Swarm Mother keeps all of them round itself. True when it did.
   GS.split = function (R, s, on) {
@@ -478,7 +480,7 @@
   }
   // crash: two ships bumped (who flew into whom is sorted out there)
   function hurt(R, t, dmg, by, how, crash) {
-    if (dmg <= 0 || t.dead || t.hp === 0) return;
+    if (dmg <= 0 || t.dead || t.hp === 0 || t.up) return; // (K11-L) up: a Star Breaker in the air
     if (t.tw && t.tw.t > 0 && (crash || how === 'rock' || !by) && R.byId[t.tw.by]) by = t.tw.by; // (K11-C) a thrown thing that breaks on something: the Tow Hook broke it
     else if (crash && by && R.byId[by] && R.byId[by].tw && R.byId[by].tw.by !== t.id && R.byId[R.byId[by].tw.by]) by = R.byId[by].tw.by; // (and a thrown ship that crashes into one: the Tow Hook did that too)
     if (t.hull != null) { // a ship
@@ -628,6 +630,30 @@
   // the ships s may hurt, up to r px from it (edge to edge)
   function foesNear(R, s, r, all) { return R.ships.filter((o) => o !== s && !o.dead && !truce(s, o) && !(R.camp && o.team === s.team) && (all || !shut(R, s, o)) && hyp(o.x - s.x, o.y - s.y) - GS.CLS[o.cls].r < r); }
   const shove = (s, o, v) => { const dx = o.x - s.x, dy = o.y - s.y, d = hyp(dx, dy) || 1; o.vx += dx / d * v; o.vy += dy / d * v; };
+  // (K11-L) where a jump to the aim ends (Shadow Step, Meteor Drop): no further than reach, inside the world it may fly in and in its own area.
+  // behind: a ship right at that spot? Then just behind it, on its far side
+  function landing(R, s, reach, behind) {
+    const C = GS.CLS[s.cls], e = edge(R, s), ax = s.aimX != null ? s.aimX : s.x + Math.cos(s.a) * reach, ay = s.aimY != null ? s.aimY : s.y + Math.sin(s.a) * reach;
+    let dx = ax - s.x, dy = ay - s.y, d = hyp(dx, dy) || 1; if (d > reach) { dx *= reach / d; dy *= reach / d; d = reach; }
+    let x = s.x + dx, y = s.y + dy;
+    if (behind) for (const o of R.ships) if (o !== s && !o.dead && !truce(s, o) && hyp(o.x - x, o.y - y) < GS.CLS[o.cls].r + 14) { x = o.x + dx / d * (GS.CLS[o.cls].r + C.r + 8); y = o.y + dy / d * (GS.CLS[o.cls].r + C.r + 8); break; }
+    x = cl(x, C.r - e, R.A.w - C.r + e); y = cl(y, C.r - e, R.A.h - C.r + e);
+    const z = R.out > 0 ? GS.area(R, s) : 0; for (let i = 0; i < 10 && z && GS.area(R, { x, y }) !== z; i++) { x = (x + s.x) / 2; y = (y + s.y) / 2; } // (never into another area)
+    if (z && GS.area(R, { x, y }) !== z) { x = s.x; y = s.y; }
+    return { x, y };
+  }
+  // (K11-L) a ship that jumps away gets out of any claw that holds it
+  function free(R, s) { const H = holder(R, s); if (H) letGo(R, H, false); }
+  // (K11-L) Snap: each of its mines flies at the nearest ship in reach of it. look: only say whether one has a ship in reach
+  function snapAll(R, s, look) {
+    const K = GS.ALT.snap; let any = false;
+    for (const q of R.shots) {
+      if (!q.trap || q.own !== s.id || q.hp <= 0 || q.life <= 0) continue; let o = null, od = K.reach;
+      for (const p of R.ships) { if (p === s || p.dead || p.up || p.shield > 0 || truce(s, p) || (R.camp && p.team === s.team) || (q.o && GS.area(R, p) < q.o) || hides(s, p)) continue; const d = hyp(p.x - q.x, p.y - q.y) - GS.CLS[p.cls].r; if (d < od) { od = d; o = p; } }
+      if (!o) continue; any = true; if (look) return true; q.snap = o.id; q.snapT = K.wait;
+    }
+    return any;
+  }
   // a click: true when something happened. (The held ones work in altStep.)
   GS.useAlt = function (R, s) {
     const C = GS.CLS[s.cls], id = C.alt, K = GS.ALT[id]; if (!K || s.dead || K.how === 'hold') return false;
@@ -641,6 +667,7 @@
     }
     if (id === 'bang' && !R.shots.some((q) => q.trap && q.own === s.id && q.hp > 0)) return false; // (K11-A) no mines out; no moon on the chain
     if (id === 'moon' && !(s.mn && !s.mn.out && s.mn.g >= 1)) return false;
+    if ((id === 'snap' && !snapAll(R, s, true)) || (id === 'lance' && !R.drones.some((d) => d.own === s.id && d.hp > 0)) || (id === 'meteor' && s.up)) return false; // (K11-L) no mine near a ship; no drones; in the air
     s.abT = GS.altRest(s); const g = C.guns[0], say = (o) => R.events.push(Object.assign({ k: 'alt', id: s.id, alt: id, x: s.x, y: s.y, a: s.a }, o));
     const gun = (a, side, o) => { const ca = Math.cos(a), sa = Math.sin(a), n = C.r + 4; bolt(R, s, g, s.x + ca * n - sa * side, s.y + sa * n + ca * side, a, o); s.shotT = R.t; };
     if (id === 'dash') { const still = Math.abs(s.mx) + Math.abs(s.my) < 0.1, a = still ? s.a : Math.atan2(s.my, s.mx); s.dashT = K.time; s.vx = Math.cos(a) * K.v; s.vy = Math.sin(a) * K.v; say({ a }); }
@@ -654,6 +681,13 @@
       s.fs = { x: s.x + ca * (C.r + 3), y: s.y + sa * (C.r + 3), vx: ca * K.v + s.vx * 0.5, vy: sa * K.v + s.vy * 0.5, t: d / K.v, a: s.a }; s.vx -= ca * 40; s.vy -= sa * 40; say();
     } else if (id === 'side') { s.abOn = s.dashT = altN(s, 'time'); s.runT = 0; s.vx = Math.cos(s.a) * K.v; s.vy = Math.sin(s.a) * K.v; say(); } // (K11-C) Strafing Run (altStep fires)
     else if (id === 'frost') { gun(s.a, 0, { dmg: K.dmg, r: 3, slow: altN(s, 'slow') }); say(); }
+    // (K11-L) the level 150 ships
+    else if (id === 'flakwall') { s.fw = []; for (let i = 0; i < K.n4; i++) { const a = s.a + PI / 4 + i * PI / 2, ca = Math.cos(a), sa = Math.sin(a); s.fw.push({ x: s.x + ca * (C.r + 3), y: s.y + sa * (C.r + 3), vx: ca * K.v + s.vx, vy: sa * K.v + s.vy, t: K.reach / K.v, a }); } say(); }
+    else if (id === 'ghosts' || id === 'saw') { s.abOn = altN(s, 'time'); say(); }
+    else if (id === 'shadow') { const p = landing(R, s, K.reach, true), x0 = s.x, y0 = s.y; free(R, s); s.x = p.x; s.y = p.y; s.vx *= 0.3; s.vy *= 0.3; s.hist = []; s.abOn = altN(s, 'time'); s.hid = 1; s.fake = null; say({ x0, y0, x: s.x, y: s.y }); }
+    else if (id === 'lance') { const a = s.aimX != null && hyp(s.aimX - s.x, s.aimY - s.y) > 8 ? Math.atan2(s.aimY - s.y, s.aimX - s.x) : s.a; s.ln = { t: K.form + altN(s, 'time'), a, go: 0, f: K.form }; say({ a }); }
+    else if (id === 'snap') { snapAll(R, s, false); say(); }
+    else if (id === 'meteor') { const p = landing(R, s, K.reach, false); free(R, s); s.up = { t: K.time, T: K.time, x0: s.x, y0: s.y, x1: p.x, y1: p.y }; s.dashT = K.time; s.vx = (p.x - s.x) / K.time; s.vy = (p.y - s.y) / K.time; say({ x1: p.x, y1: p.y }); }
     else if (id === 'quake') { const dm = GS.shotDmg(s) * altN(s, 'dmg') * (C.mine || 1), kr = altN(s, 'r'); for (const r of R.rocks) if (r.hp > 0 && !shut(R, s, r) && hyp(r.x - s.x, r.y - s.y) - r.r < kr) { shove(s, r, 40); hurt(R, r, dm, s.id, 'shot'); } say({ r: kr }); }
     return true;
   };
@@ -666,6 +700,11 @@
       const v = Math.max(K.v, GS.moveSpeed(s)); s.dashT = Math.max(s.dashT, 0.02); s.vx = Math.cos(s.a) * v; s.vy = Math.sin(s.a) * v;
       if ((s.runT -= dt) <= 0) { s.runT += K.every; const g = C.guns[0], n = C.r + 2; for (const d of [-1, 1]) { const a = s.a + d * PI / 2, j = (R.rnd() - 0.5) * 8; bolt(R, s, g, s.x + Math.cos(a) * n - Math.sin(a) * j, s.y + Math.sin(a) * n + Math.cos(a) * j, a + (R.rnd() - 0.5) * 0.12, { dmg: altN(s, 'dmg') }); } s.shotT = R.t; R.events.push({ k: 'shot', id: s.id, x: s.x, y: s.y, a: s.a, big: false }); }
     }
+    if (id === 'sunburst') { // (K11-L) hold to gather the beam, let go: one blast down it
+      if (s.alt && s.fire) { const was = s.ch; s.ch = Math.min(1, s.ch + dt / K.time); if (s.ch >= 1 && was < 1) R.events.push({ k: 'altFull', id: s.id }); }
+      else if (s.ch > 0) { if (s.ch >= K.min) sunburst(R, s); s.ch = 0; }
+    } else if (id === 'lance' && s.ln) { const L = s.ln; L.t -= dt; if ((L.f -= dt) <= 0) L.go += K.v * dt; if (L.t <= 0) s.ln = null; }
+    else if (id === 'meteor' && s.up) { const U = s.up; U.t -= dt; s.dashT = Math.max(s.dashT, 0.02); s.vx = (U.x1 - U.x0) / U.T; s.vy = (U.y1 - U.y0) / U.T; if (U.t <= 0) land(R, s); }
     if (id === 'charge') {
       const g = C.guns[0], rel = GS.reload(s) * g.rate;
       if (s.alt && (s.ch > 0 || s.gt[0] <= 0)) { const was = s.ch; s.ch = Math.min(1, s.ch + dt / (rel * altN(s, 'time'))); if (s.ch >= 1 && was < 1) R.events.push({ k: 'altFull', id: s.id }); }
@@ -684,6 +723,55 @@
         }
         s.ch = 0;
       }
+    }
+  }
+  // (K11-L) Sunburst: everything in a line down the beam takes its burn for a moment, more the hotter it was (then it is cold)
+  function sunburst(R, s) {
+    const C = GS.CLS[s.cls], K = GS.ALT.sunburst, L = C.r + GS.beamLen(s), w = K.w, ca = Math.cos(s.a), sa = Math.sin(s.a), h = s.bm ? Math.max(...s.bm.map((b) => b.h)) : 0;
+    const dm = GS.beamDps(s) * altN(s, 'dmg') * s.ch * (1 + (C.beam.hot - 1) * h * Math.min(1, altN(s, 'heat'))), on = (o, r) => { const x = o.x - s.x, y = o.y - s.y, p = x * ca + y * sa; return p > 0 && p < L + r && Math.abs(x * sa - y * ca) < w + r; };
+    for (const o of R.ships) { if (o === s || o.dead || truce(s, o) || (R.camp && o.team === s.team) || shut(R, s, o) || !on(o, GS.CLS[o.cls].r)) continue; bare(R, s.id); if (o.shield > 0) continue; hurt(R, o, dm, s.id, 'shot'); }
+    for (const o of R.rocks) if (o.hp > 0 && !shut(R, s, o) && on(o, o.r)) hurt(R, o, dm * (C.mine || 1), s.id, 'shot');
+    for (const d of R.drones) if (d.hp > 0 && d.own !== s.id && !(R.camp && d.team === s.team) && on(d, GS.DRONE.r)) d.hp -= dm;
+    if (s.bm) for (const b of s.bm) b.h = 0; s.shotT = R.t;
+    R.events.push({ k: 'alt', id: s.id, alt: 'sunburst', x: s.x, y: s.y, a: s.a, len: L, w, f: s.ch });
+  }
+  // (K11-L) Meteor Drop: it comes down, and all near it are hurt and shoved
+  function land(R, s) {
+    const K = GS.ALT.meteor, kr = altN(s, 'r'), dm = GS.bodyDmg(s) * altN(s, 'dmg'); s.up = null; s.dashT = 0; s.vx *= 0.2; s.vy *= 0.2;
+    for (const o of foesNear(R, s, kr)) { bare(R, s.id); if (o.shield > 0) continue; shove(s, o, K.push); hurt(R, o, dm, s.id, 'ram'); }
+    for (const r of R.rocks) if (r.hp > 0 && !shut(R, s, r) && hyp(r.x - s.x, r.y - s.y) - r.r < kr) { shove(s, r, 80); hurt(R, r, dm, s.id, 'ram'); }
+    for (const d of R.drones) if (d.own !== s.id && d.hp > 0 && !(R.camp && d.team === s.team) && hyp(d.x - s.x, d.y - s.y) < kr) d.hp -= dm;
+    R.events.push({ k: 'alt', id: s.id, alt: 'meteor', land: true, x: s.x, y: s.y, r: kr });
+  }
+  // (K11-L) once a step: a level 150 ship's own trick that is not its right click (side cannons, fire trail, laser strings)
+  function t3Step(R, s, dt) {
+    const C = GS.CLS[s.cls]; if (!C.t3) return;
+    const foe = (o) => o !== s && !o.dead && !o.up && !truce(s, o) && !(R.camp && o.team === s.team) && !shut(R, s, o);
+    if (C.broad) { // side cannons: only at a ship you are fighting (you hit it, it hit you, it has a bounty), so they never make you a criminal
+      const K = C.broad, g = C.guns[0]; s.sg = s.sg || [0, 0];
+      [-1, 1].forEach((d, i) => {
+        if ((s.sg[i] -= dt) > 0) return; s.sg[i] = 0.1; const side = s.a + d * PI / 2; let best = null, bd = K.reach;
+        for (const o of R.ships) {
+          if (!foe(o) || hides(s, o) || o.shield > 0) continue; const x = o.x - s.x, y = o.y - s.y, l = hyp(x, y) - GS.CLS[o.cls].r; if (l > bd || Math.abs(wrap(Math.atan2(y, x) - side)) > K.arc) continue;
+          if (R.police && !R.camp && !(o.last === s.id && R.t - o.lastT < 8) && !mayPop(R, s, o) && !(s.last === o.id && R.t - s.lastT < 10) && !GS.hasBounty(o) && !(s.cop && s.cop === o.id)) continue;
+          bd = l; best = o;
+        }
+        if (!best) return; s.sg[i] = K.every * GS.reload(s); const a = Math.atan2(best.y - s.y, best.x - s.x), n = C.r + 2, x = s.x + Math.cos(side) * n, y = s.y + Math.sin(side) * n;
+        bolt(R, s, g, x, y, a, { dmg: K.dmg / g.dmg }); if (R.rnd() < GS.barrage(s)) bolt(R, s, g, x, y, a + GS.BASE.barrageA, { dmg: K.dmg / g.dmg });
+        s.shotT = R.t; R.events.push({ k: 'shot', id: s.id, x, y, a, big: false, side: true });
+      });
+    }
+    if (C.trail) { // a fire trail while it boosts
+      const K = C.trail, T = s.tr || (s.tr = []); while (T.length && R.t - T[0].t > K.life) T.shift();
+      if (s.boosting && !s.up && (s.trT -= dt) <= 0) { s.trT = K.gap; T.push({ x: s.x - Math.cos(s.a) * C.r, y: s.y - Math.sin(s.a) * C.r, t: R.t }); if (T.length > 60) T.shift(); }
+      if (T.length) { const dm = GS.bodyDmg(s) * K.dps * dt; for (const o of R.ships) { if (!foe(o)) continue; const rr = GS.CLS[o.cls].r + K.r; if (T.some((p) => Math.abs(p.x - o.x) < rr && Math.abs(p.y - o.y) < rr && hyp(p.x - o.x, p.y - o.y) < rr)) { bare(R, s.id); if (!(o.shield > 0)) hurt(R, o, dm, s.id, 'ram'); } } }
+    }
+    if (C.web) { // laser strings between its mines
+      const K = C.web, len = K.len + K.lenPer * GS.magnet(s), M = R.shots.filter((q) => q.trap && q.own === s.id && q.hp > 0 && q.life > 0 && R.t - q.t0 > C.mines.arm), W = []; s.web = W;
+      for (let i = 0; i < M.length; i++) for (let j = i + 1; j < M.length; j++) if (hyp(M[i].x - M[j].x, M[i].y - M[j].y) < len) W.push([M[i].x, M[i].y, M[j].x, M[j].y]);
+      if (W.length) { const dm = GS.shotDmg(s) * C.guns[0].dmg * K.dps * dt;
+        for (const o of R.ships) { if (!foe(o) || o.shield > 0) continue; const rr = GS.CLS[o.cls].r + 1;
+          if (W.some(([x1, y1, x2, y2]) => { const vx = x2 - x1, vy = y2 - y1, u = cl(((o.x - x1) * vx + (o.y - y1) * vy) / (vx * vx + vy * vy || 1), 0, 1); return hyp(x1 + vx * u - o.x, y1 + vy * u - o.y) < rr; })) { bare(R, s.id); hurt(R, o, dm, s.id, 'shot'); o.slowT = Math.max(o.slowT || 0, K.slow); } } }
     }
   }
   // how fast it flies because of a right click (its own, or a Frost Shot it got)
@@ -705,6 +793,7 @@
       else if (id === 'prism') { // (K10-U) when there is another ship beside the one it burns
         s.alt = hot && (s.alt || can) && R.ships.some((q) => { if (q === s || q === o || q.dead || truce(s, q) || (R.camp && q.team === s.team)) return false; const w = Math.abs(wrap(Math.atan2(q.y - s.y, q.x - s.x) - s.a)); return w > 0.2 && w < K.spread + 0.2 && hyp(q.x - s.x, q.y - s.y) < GS.range(s); });
       } else if (id === 'fwd') s.alt = hot && d < 160 && (s.alt || can);
+      else if (id === 'sunburst') s.alt = s.ch > 0 ? hot && s.ch < 1 : can && hot && d < GS.beamLen(s); // (K11-L) gather, then let go
       else if (id === 'nova') s.alt = s.ch > 0 ? ai.mode === 'fight' && !(s.ch >= 1 && d < altN(s, 'r') * 0.8) : can && ai.mode === 'fight' && s.abT <= 0 && d < 170;
       return;
     }
@@ -712,21 +801,22 @@
     if (id === 'reel') { if (s.hook) { if (s.hook.in && s.hook.on.hull == null && keen) GS.useAlt(R, s); } else if (can && o && ai.mode === 'fight' && s.abT <= 0 && d > 34 && d < altN(s, 'reach') * 0.9 && !(o.freeT > 0 || o.shield > 0) && Math.abs(wrap(Math.atan2(s.aimY - s.y, s.aimX - s.x) - s.a)) < 0.12) GS.useAlt(R, s); return; }
     if (s.abT > 0 || !keen) return;
     // (K11-A) the mines go off when one of them is close enough to a ship; the moon flies at a ship past the end of the chain
-    if (id === 'bang') { const kr = GS.CLS.mineMoth.mines.r * altN(s, 'r') * 0.8; if (R.shots.some((q) => q.trap && q.own === s.id && q.hp > 0 && R.ships.some((p) => p !== s && !p.dead && !(p.shield > 0) && !truce(s, p) && !hides(s, p) && !(R.camp && p.team === s.team) && hyp(p.x - q.x, p.y - q.y) - GS.CLS[p.cls].r < kr))) GS.useAlt(R, s); return; }
+    if (id === 'bang') { const kr = (C.mines || GS.CLS.mineMoth.mines).r * altN(s, 'r') * 0.8; if (R.shots.some((q) => q.trap && q.own === s.id && q.hp > 0 && R.ships.some((p) => p !== s && !p.dead && !(p.shield > 0) && !truce(s, p) && !hides(s, p) && !(R.camp && p.team === s.team) && hyp(p.x - q.x, p.y - q.y) - GS.CLS[p.cls].r < kr))) GS.useAlt(R, s); return; }
     if (id === 'moon') { if (can && o && ai.mode === 'fight' && d > GS.moonLen(s) + 10 && d < 190) GS.useAlt(R, s); return; }
+    if (id === 'snap') { if (snapAll(R, s, true)) GS.useAlt(R, s); return; } // (K11-L)
     // (K10-X) in a round they look around them for a rock close enough for Rock Quake (K11-C: Broadside is a Strafing Run now: see below)
     if (GS.CLS[s.cls].round && id === 'quake') { if (ai.mode === 'farm' && R.rocks.some((r) => r.hp > 0 && !shut(R, s, r) && hyp(r.x - s.x, r.y - s.y) - r.r < altN(s, 'r') - 6)) GS.useAlt(R, s); return; }
     const hurtNow = s.calm < 0.6 && s.last != null, off = Math.abs(Math.sin((o ? Math.atan2(o.y - s.y, o.x - s.x) : 0) - s.a));
     if (id === 'decoy' ? hurtNow && s.hull < GS.maxHull(s) * 0.7 : id === 'dash' ? hurtNow && (ai.mode === 'flee' || ai.mode === 'fight') : id === 'shell' ? hurtNow && s.hull < GS.maxHull(s) * 0.6 : id === 'quake' ? ai.mode === 'farm' && ai.rock && ai.rock.hp > 0 && hyp(ai.rock.x - s.x, ai.rock.y - s.y) < 50
-      : can && hot && (id === 'over' ? d < GS.range(s) * 0.8 : id === 'blast' ? d > 30 && d < 160 : id === 'side' ? d < 150 : id === 'frost' && d < GS.range(s) * 0.8)) GS.useAlt(R, s);
+      : can && hot && (id === 'over' ? d < GS.range(s) * 0.8 : id === 'blast' ? d > 30 && d < 160 : id === 'side' ? d < 150 : id === 'flakwall' ? d < 90 : id === 'ghosts' ? d < GS.range(s) * 0.8 : id === 'shadow' ? d > 70 && d < GS.ALT.shadow.reach : id === 'lance' ? d < 190 : id === 'meteor' ? d > 50 && d < GS.ALT.meteor.reach : id === 'saw' ? d < GS.moonLen(s) + 30 : id === 'frost' && d < GS.range(s) * 0.8)) GS.useAlt(R, s);
   }
   /* ---------- (K10-U) the Sun Lens's beam ---------- */
   // what a beam from s at angle a meets first: { t: what (or null), d: how far it goes }. It goes past ships a shot goes past.
-  function ray(R, s, a, len, w) {
+  function ray(R, s, a, len, w, skip) {
     const ca = Math.cos(a), sa = Math.sin(a), out = R.out > 0 ? GS.area(R, s) : 0; let t = null, d = len;
     if (out) for (let k = 0; k <= len; k += 4) if (GS.area(R, { x: s.x + ca * k, y: s.y + sa * k }) < out) { d = k; break; } // (like a shot, it ends at the border)
-    const look = (o, r) => { const x = o.x - s.x, y = o.y - s.y, p = x * ca + y * sa, q = x * sa - y * ca, rr = r + w; if (p <= 0 || p - rr > d || q >= rr || q <= -rr) return; const at = Math.max(0, p - Math.sqrt(rr * rr - q * q)); if (at < d && !(out && GS.area(R, o) < out)) { d = at; t = o; } };
-    for (const o of R.ships) if (o !== s && !o.dead && !truce(s, o) && !(R.camp && o.team === s.team)) look(o, GS.CLS[o.cls].r);
+    const look = (o, r) => { const x = o.x - s.x, y = o.y - s.y, p = x * ca + y * sa, q = x * sa - y * ca, rr = r + w; if (p <= 0 || p - rr > d || q >= rr || q <= -rr) return; const at = Math.max(0, p - Math.sqrt(rr * rr - q * q)); if (at < d && !(out && GS.area(R, o) < out) && !(skip && skip.includes(o))) { d = at; t = o; } };
+    for (const o of R.ships) if (o !== s && !o.dead && !o.up && !truce(s, o) && !(R.camp && o.team === s.team)) look(o, GS.CLS[o.cls].r);
     for (const r of R.rocks) if (r.hp > 0) look(r, r.r);
     for (const q of R.drones) if (q.hp > 0 && q.own !== s.id && !(R.camp && q.team === s.team)) look(q, GS.DRONE.r);
     return { t, d };
@@ -735,7 +825,7 @@
   function beams(R, dt) {
     for (const s of R.ships) {
       const K = GS.CLS[s.cls].beam; if (!K || s.dead) continue;
-      const P = GS.ALT.prism, n = !s.fire ? 0 : s.alt ? P.n : 1, w = GS.CLS[s.cls].r, up = dt / GS.heatTime(s), down = dt / K.cool, got = [];
+      const P = GS.ALT.prism, n = !s.fire ? 0 : s.alt && GS.CLS[s.cls].alt === 'prism' ? P.n : 1, w = GS.CLS[s.cls].r, up = dt / GS.heatTime(s), down = dt / K.cool, got = [];
       if (!s.bm) s.bm = [0, -1, 1].map((i) => ({ i, lit: false, a: s.a, d: 0, on: 0, h: 0, hit: false }));
       if (n) s.shotT = R.t; // (it gives you away, like a shot)
       s.bm.forEach((b, i) => {
@@ -743,9 +833,11 @@
         const q = ray(R, s, b.a, w + GS.beamLen(s), K.r), o = q.t; b.d = q.d; if (!o) return; b.hit = true;
         if (got.includes(o)) return; got.push(o); // (two beams on one thing burn like one)
         if (o.hull != null) { bare(R, s.id); if (o.shield > 0) return; }
-        if (b.on === o.id) b.h = Math.min(1, was + up); else if (b.h <= 0) b.on = o.id;
-        const ship = o.hull != null, drone = !ship && o.own != null, dm = GS.beamDps(s) * (n > 1 ? altN(s, 'dmg') : 1) * (b.on === o.id ? 1 + (K.hot - 1) * b.h : 1) * dt;
-        if (drone) { const m = R.byId[o.own]; o.hp -= dm * (o.g && m && GS.CLS[m.cls].alt === 'defend' ? altN(m, 'x') : 1); } else hurt(R, o, dm * (ship ? 1 : GS.CLS[s.cls].mine || 1), s.id, 'shot');
+        if (b.on === o.id) b.h = Math.min(1, was + up); else if (b.h <= 0 || K.keep) b.on = o.id; // (K11-L) keep: the heat goes with it to the next one
+        const burn = (o, f) => { const ship = o.hull != null, drone = !ship && o.own != null, dm = GS.beamDps(s) * (n > 1 ? altN(s, 'dmg') : 1) * (b.on === o.id || K.keep ? 1 + (K.hot - 1) * b.h : 1) * f * dt;
+          if (drone) { const m = R.byId[o.own]; o.hp -= dm * (o.g && m && GS.CLS[m.cls].alt === 'defend' ? altN(m, 'x') : 1); } else hurt(R, o, dm * (ship ? 1 : GS.CLS[s.cls].mine || 1), s.id, 'shot'); };
+        burn(o, 1);
+        if (K.thru) { const seen = [o]; for (let k = 1; k <= K.thru; k++) { const q2 = ray(R, s, b.a, w + GS.beamLen(s), K.r, seen), o2 = q2.t; b.d = q2.d; if (!o2) { b.d = w + GS.beamLen(s); break; } seen.push(o2); if (o2.hull != null) { bare(R, s.id); if (o2.shield > 0) break; } if (!got.includes(o2)) { got.push(o2); burn(o2, Math.pow(K.thruX, k)); } } } // (K11-L) on through, into the ones behind
       });
     }
   }
@@ -767,7 +859,7 @@
         const n = Math.ceil(hyp(H.vx, H.vy) * dt / 4); let o = null;
         for (let i = 0; i < n && !o; i++) {
           H.x += H.vx * dt / n; H.y += H.vy * dt / n;
-          o = R.ships.find((q) => q !== s && !q.dead && !truce(s, q) && !(R.camp && q.team === s.team) && !shut(R, s, q) && hyp(q.x - H.x, q.y - H.y) < GS.CLS[q.cls].r + K.r) || R.rocks.find((r) => r.hp > 0 && Math.abs(r.x - H.x) < 40 && !shut(R, s, r) && hyp(r.x - H.x, r.y - H.y) < r.r + K.r);
+          o = R.ships.find((q) => q !== s && !q.dead && !q.up && !truce(s, q) && !(R.camp && q.team === s.team) && !shut(R, s, q) && hyp(q.x - H.x, q.y - H.y) < GS.CLS[q.cls].r + K.r) || R.rocks.find((r) => r.hp > 0 && Math.abs(r.x - H.x) < 40 && !shut(R, s, r) && hyp(r.x - H.x, r.y - H.y) < r.r + K.r);
         }
         H.left -= dt;
         if (o) { // too big (a base or a boss), shielded, a comet, just got out, or someone has it: it slips off
@@ -801,16 +893,21 @@
   }
   // a mine's step: it slows down, waits, and (Magnet) creeps to the nearest ship. A lying one does not mind rocks; one just tossed goes off on them
   function trap(R, q, dt) {
-    const K = GS.CLS.mineMoth.mines, me = R.byId[q.own]; if (q.hp <= 0) return; if (!me || me.dead) { q.life = 0; return; }
+    const me = R.byId[q.own]; if (q.hp <= 0) return; if (!me || me.dead) { q.life = 0; return; } const K = GS.CLS[me.cls].mines || GS.CLS.mineMoth.mines;
+    if (q.snap) { // (K11-L) Snap: it flies at its ship and goes off there (or where it is, when time is up)
+      const o = R.byId[q.snap], S = GS.ALT.snap, big = () => boom(R, q, GS.CLS[me.cls].alt === 'snap' ? altN(me, 'r') : 1, GS.CLS[me.cls].alt === 'snap' ? altN(me, 'dmg') : 1);
+      if ((q.snapT -= dt) <= 0 || !o || o.dead || o.up) { big(); return; } const d = hyp(o.x - q.x, o.y - q.y) || 1; if (d < GS.CLS[o.cls].r + q.r + 3) { big(); return; }
+      q.vx = (o.x - q.x) / d * S.v; q.vy = (o.y - q.y) / d * S.v; return;
+    }
     const k = Math.exp(-K.drag * dt); q.vx *= k; q.vy *= k; if (R.t - q.t0 < K.arm) return;
-    const pull = me.cls === 'mineMoth' ? creep(me, 0) : 0; let o = null, od = pull;
-    for (const p of R.ships) { if (p.dead || p === me || p.shield > 0 || truce(me, p) || (R.camp && p.team === q.team) || (q.o && GS.area(R, p) < q.o)) continue; const d = hyp(p.x - q.x, p.y - q.y) - GS.CLS[p.cls].r; if (d < q.r + 5) { boom(R, q, 1, 1); return; } if (d < od) { od = d; o = p; } }
+    const pull = GS.CLS[me.cls].mines ? creep(me, 0) : 0; let o = null, od = pull;
+    for (const p of R.ships) { if (p.dead || p.up || p === me || p.shield > 0 || truce(me, p) || (R.camp && p.team === q.team) || (q.o && GS.area(R, p) < q.o)) continue; const d = hyp(p.x - q.x, p.y - q.y) - GS.CLS[p.cls].r; if (d < q.r + 5) { boom(R, q, 1, 1); return; } if (d < od) { od = d; o = p; } }
     if (o) { const v = creep(me, 1), d = hyp(o.x - q.x, o.y - q.y) || 1, u = Math.min(1, 6 * dt); q.vx += ((o.x - q.x) / d * v - q.vx) * u; q.vy += ((o.y - q.y) / d * v - q.vy) * u; }
     if (R.t - q.t0 < 1.5) for (const r of R.rocks) if (r.hp > 0 && !(q.o && GS.area(R, r) < q.o) && hyp(r.x - q.x, r.y - q.y) < r.r + q.r) { boom(R, q, 1, 1); return; }
     for (const d of R.drones) if (d.own !== q.own && d.hp > 0 && !(R.camp && d.team === q.team) && hyp(d.x - q.x, d.y - q.y) < q.r + GS.DRONE.r + 2) { boom(R, q, 1, 1); return; }
   }
   // the moon of a Moon Jockey: th: where on its chain, w: how fast it goes round, g: how grown it is (0 to 1), out: it was let go, hit: when it last hit what
-  const moonAt = GS.moonAt = (s) => { const M = s.mn, l = GS.moonLen(s); return M.out ? M.out : { x: s.x + Math.cos(M.th) * l, y: s.y + Math.sin(M.th) * l }; };
+  const moonAt = GS.moonAt = (s, j) => { const M = s.mn, l = GS.moonLen(s), th = M.th + (j ? PI : 0); return M.out && !j ? M.out : { x: s.x + Math.cos(th) * l, y: s.y + Math.sin(th) * l }; }; // (K11-L) j: Twin Moons' second moon
   function moon(R, s, dt) {
     const K = GS.CLS[s.cls].moon; if (!K) return; const M = s.mn || (s.mn = { th: wrap(s.a + PI), w: 0, g: 1, dir: 1, out: null, hit: {} }), top = GS.moonTop(s); let f;
     if (M.out) {
@@ -818,18 +915,21 @@
       if (O.t <= 0) { R.events.push({ k: 'moonGone', id: s.id, x: O.x, y: O.y }); M.out = null; M.g = 0; M.w = 0; M.th = wrap(s.a + PI); return; }
     } else {
       M.g = Math.min(1, M.g + dt / K.grow);
-      if (s.fire) { if (Math.abs(M.w) > 0.5) M.dir = M.w < 0 ? -1 : 1; M.w += (top * M.dir - M.w) * Math.min(1, K.up * dt); } // (round and round, the way it was going)
+      const saw = GS.CLS[s.cls].alt === 'saw' && s.abOn > 0; // (K11-L) Buzzsaw: they spin by themselves, faster
+      if (s.fire || saw) { if (Math.abs(M.w) > 0.5) M.dir = M.w < 0 ? -1 : 1; M.w += (top * (saw ? GS.ALT.saw.spin : 1) * M.dir - M.w) * Math.min(1, K.up * (saw ? 3 : 1) * dt); } // (round and round, the way it was going)
       else { const a = s.aimX != null && hyp(s.aimX - s.x, s.aimY - s.y) > 4 ? Math.atan2(s.aimY - s.y, s.aimX - s.x) : s.a; M.w += (cl(wrap(a - M.th) * 4, -top, top) - M.w) * Math.min(1, 3 * dt); } // (K11-C) it points where you aim (it trailed behind); never faster than a full swing
-      M.th = wrap(M.th + M.w * dt); f = Math.abs(M.w) / K.w; if (M.g < 1 || f < 0.15) return;
+      M.th = wrap(M.th + M.w * dt); f = Math.min(2, Math.abs(M.w) / K.w); if (M.g < 1 || f < 0.15) return;
     }
-    const p = moonAt(s), dm = moonHit(s) * f, r = K.r, fresh = (o) => !(R.t - M.hit[o.id] < (M.out ? 9 : K.rest)), kv = M.out ? 120 : 90;
+    for (let j = 0; j < (M.out ? 1 : K.n || 1); j++) {
+    const p = moonAt(s, j), dm = moonHit(s) * f, r = K.r, fresh = (o) => !(R.t - M.hit[o.id] < (M.out ? 9 : K.rest)), kv = M.out ? 120 : 90;
     for (const o of R.ships) { if (o === s || o.dead || truce(s, o) || (R.camp && o.team === s.team) || shut(R, s, o) || !fresh(o) || hyp(o.x - p.x, o.y - p.y) >= r + GS.CLS[o.cls].r) continue; M.hit[o.id] = R.t; bare(R, s.id); R.events.push({ k: 'moonHit', id: s.id, x: o.x, y: o.y, f }); if (o.shield > 0) continue; shove(p, o, kv); hurt(R, o, dm, s.id, 'ram'); }
     for (const o of nearRocks(p.x, p.y)) if (o.hp > 0 && fresh(o) && !shut(R, s, o) && hyp(o.x - p.x, o.y - p.y) < r + o.r) { M.hit[o.id] = R.t; shove(p, o, 50); R.events.push({ k: 'moonHit', id: s.id, x: o.x, y: o.y, f }); hurt(R, o, dm, s.id, 'ram'); }
     for (const d of R.drones) if (d.hp > 0 && d.own !== s.id && !(R.camp && d.team === s.team) && hyp(d.x - p.x, d.y - p.y) < r + GS.DRONE.r) d.hp -= dm;
+    }
   }
   // a Night Ray hides when it has not shot and was not hurt for a moment; its decoy flies on
   function cloak(R, s, dt) {
-    const K = GS.CLS[s.cls].cloak; if (!K) return; const quiet = Math.min(s.shotT != null ? R.t - s.shotT : 99, s.calm), was = s.hid, e = edge(R, s) - 8;
+    const K = GS.CLS[s.cls].cloak; if (!K) return; const quiet = Math.min(s.shotT != null ? R.t - s.shotT : 99, K.hit ? 99 : s.calm), /* (K11-L) hit: a hit does not show it */ was = s.hid, e = edge(R, s) - 8;
     if (s.fake) { const F = s.fake; F.x = cl(F.x + F.vx * dt, -e, R.A.w + e); F.y = cl(F.y + F.vy * dt, -e, R.A.h + e); F.t -= dt; if (F.t <= 0 || F.n <= 0) { R.events.push({ k: 'fakeGone', id: s.id, x: F.x, y: F.y }); s.fake = null; } }
     s.hid = s.abOn > 0 ? 1 : cl((quiet - K.after / 2) / (K.after / 2), 0, 1); if (s.hid >= 1 && was < 1) R.events.push({ k: 'hid', id: s.id });
   }
@@ -838,8 +938,8 @@
 
   /* ---------- (K11-C) things that fly and smash: a Flak Burst's shell, and what a Tow Hook threw ---------- */
   // the shell bursts: all near it are hurt and shoved, and shrapnel flies out all round
-  function flakPop(R, s) {
-    const F = s.fs, K = GS.ALT.blast, C = GS.CLS[s.cls], g = C.guns[0]; s.fs = null; if (!F) return;
+  function flakPop(R, s, F0) {
+    const F = F0 || s.fs, K = GS.altOf(s.cls) || GS.ALT.blast, C = GS.CLS[s.cls], g = C.guns[0]; if (!F0) s.fs = null; if (!F) return; // (K11-L) F0: one of a Flak Wall's shells
     const r = altN(s, 'r'), dx = altN(s, 'dmg'), dm = GS.shotDmg(s) * dx, n = Math.round(altN(s, 'n')), w = R.rnd() * TAU, foe = (o) => o === s || truce(s, o) || (R.camp && o.team === s.team) || shut(R, s, o);
     for (const o of R.ships) { if (o.dead || foe(o) || hyp(o.x - F.x, o.y - F.y) - GS.CLS[o.cls].r >= r) continue; bare(R, s.id); if (o.shield > 0) continue; shove(F, o, K.push); hurt(R, o, dm, s.id, 'shot'); }
     for (const o of R.rocks) if (o.hp > 0 && !shut(R, s, o) && hyp(o.x - F.x, o.y - F.y) - o.r < r) { shove(F, o, K.push * 0.3); hurt(R, o, dm * (C.mine || 1), s.id, 'shot'); }
@@ -861,6 +961,7 @@
     const K = GS.ALT.blast;
     for (const s of R.ships) {
       if (s.tw) fling(R, s, dt);
+      if (s.fw) { if (s.dead) s.fw = null; else { for (const W of s.fw) { W.x += W.vx * dt; W.y += W.vy * dt; W.t -= dt; if (W.t <= 0 || R.ships.some((o) => o !== s && !o.dead && !o.up && !truce(s, o) && !(R.camp && o.team === s.team) && !shut(R, s, o) && hyp(o.x - W.x, o.y - W.y) < GS.CLS[o.cls].r + 3)) { W.t = 0; flakPop(R, s, W); } } s.fw = s.fw.filter((W) => W.t > 0); if (!s.fw.length) s.fw = null; } } // (K11-L) Flak Wall
       const F = s.fs; if (!F) continue; if (s.dead) { s.fs = null; continue; }
       F.x += F.vx * dt; F.y += F.vy * dt; F.t -= dt; let pop = F.t <= 0 || (R.out > 0 && GS.area(R, F) < GS.area(R, s));
       if (!pop) pop = R.ships.some((o) => o !== s && !o.dead && !truce(s, o) && !(R.camp && o.team === s.team) && !shut(R, s, o) && hyp(o.x - F.x, o.y - F.y) < GS.CLS[o.cls].r + 3) || nearRocks(F.x, F.y).some((o) => o.hp > 0 && !shut(R, s, o) && hyp(o.x - F.x, o.y - F.y) < o.r + 3);
@@ -894,7 +995,7 @@
     if (!R.holes.length) return;
     for (const P of R.holes) {
       P.t += dt; if (P.t >= P.life) { R.events.push({ k: 'holeShut', ends: P.ends }); continue; } if (!holeOpen(P)) continue;
-      for (const s of R.ships) { if (s.dead || R.t < (s.holeT || 0)) continue; const i = P.ends.findIndex((e) => hyp(e.x - s.x, e.y - s.y) < K.r); if (i >= 0) through(R, s, P.ends[i], P.ends[1 - i]); }
+      for (const s of R.ships) { if (s.dead || s.up || R.t < (s.holeT || 0)) continue; const i = P.ends.findIndex((e) => hyp(e.x - s.x, e.y - s.y) < K.r); if (i >= 0) through(R, s, P.ends[i], P.ends[1 - i]); }
     }
     R.holes = R.holes.filter((P) => P.t < P.life);
   }
@@ -937,7 +1038,8 @@
       const x = s.x + ca * g.len - sa * g.side, y = s.y + sa * g.len + ca * g.side, o = sc ? Object.assign({}, sc) : C.mines || C.cloak ? {} : null;
       if (C.cloak && s.hid >= 1) { o.dmg = GS.ambushX(s); o.r = 3; s.hid = 0; s.fake = null; s.abOn = 0; R.events.push({ k: 'ambush', id: s.id, x, y }); } // (K11-A) out of hiding
       if (C.mines) { const K = C.mines, v = GS.shotSpeed(s) * g.spd, d = s.aimX != null ? hyp(s.aimX - x, s.aimY - y) : 1e9; o.life = K.life; o.spd = cl(d * K.drag / v, 0.1, 1); let n = 0, old = null; for (const q of R.shots) if (q.trap && q.own === s.id && q.hp > 0 && q.life > 0) { n++; if (!old) old = q; } if (n >= K.n) old.life = 0; } // it stops where you aim (or as far as it gets); the oldest makes room
-      const shot = (a) => { const q = bolt(R, s, g, x, y, a, o); if (C.mines) q.trap = true; };
+      const gh = al === 'ghosts' && s.abOn > 0 ? GS.ALT.ghosts.gap : 0, gd = gh ? altN(s, 'dmg') : 0; // (K11-L) Ghost Fleet: two ghosts copy the shot; Hailstorm: it bursts later
+      const shot = (a) => { const q = bolt(R, s, g, x, y, a, o); if (C.mines) q.trap = true; if (C.hail) q.burst = R.t + C.hail.at; for (const d of gh ? [-1, 1] : []) { const p = bolt(R, s, g, x - Math.sin(s.a) * gh * d, y + Math.cos(s.a) * gh * d, a, Object.assign({}, o, { dmg: (o && o.dmg || 1) * gd })); p.ghost = 1; if (C.hail) p.burst = q.burst; } };
       shot(a);
       const bar = GS.barrage(s); if (bar > 0 && R.rnd() < bar) { shot(a + (R.rnd() < 0.5 ? -1 : 1) * GS.BASE.barrageA); R.events.push({ k: 'barrage', id: s.id }); } // (K8-I) Barrage: a second shot beside it
       s.vx -= Math.cos(a) * B.recoil * g.recoil; s.vy -= Math.sin(a) * B.recoil * g.recoil;
@@ -977,18 +1079,19 @@
     return [x, y];
   }
   function moveDrones(R, dt) {
-    const foe = {}, wall = {}, m = R.far || 0; // (K10-S) they fly out past a border, whatever the level of their ship, and (K10-V) in past it too: only the end of the world stops them
+    const foe = {}, wall = {}, lix = {}, m = R.far || 0; // (K10-S) they fly out past a border, whatever the level of their ship, and (K10-V) in past it too: only the end of the world stops them
     for (const d of R.drones) {
       const s = R.byId[d.own]; if (!s || s.dead) { d.hp = 0; continue; }
       let tx, ty;
       const g = s.split && d.g, al = GS.CLS[s.cls].alt, def = g && al === 'defend' ? (wall[s.id] || (wall[s.id] = guards(R, s))) : null, T = g && !def && al !== 'mirror' ? (s.id in foe ? foe[s.id] : (foe[s.id] = threat(R, s))) : null;
-      if (def) { [tx, ty] = post(R, s, d, def); } else if (T) { tx = T.x; ty = T.y; } else if (g && al === 'mirror' && s.fire && s.aimX != null) { tx = 2 * s.x - s.aimX; ty = 2 * s.y - s.aimY; } // (K10-T) Mirror: the same spot on the other side of its ship
+      const ln = s.ln; if (ln) { const k = lix[s.id] = (lix[s.id] || 0) + 1, dd = GS.CLS[s.cls].r + 4 + k * GS.DRONE.gap + ln.go; tx = s.x + Math.cos(ln.a) * dd; ty = s.y + Math.sin(ln.a) * dd; } // (K11-L) Drone Lance: one long line
+      else if (def) { [tx, ty] = post(R, s, d, def); } else if (T) { tx = T.x; ty = T.y; } else if (g && al === 'mirror' && s.fire && s.aimX != null) { tx = 2 * s.x - s.aimX; ty = 2 * s.y - s.aimY; } // (K10-T) Mirror: the same spot on the other side of its ship
       else if (!g && s.fire && s.aimX != null) { tx = s.aimX; ty = s.aimY; }
       else { const q = R.t * 1.6 + d.n * 1.3; tx = s.x + Math.cos(q) * GS.DRONE.orbit * 1.4; ty = s.y + Math.sin(q) * GS.DRONE.orbit; }
-      { const ox = tx - s.x, oy = ty - s.y, o = hyp(ox, oy), lm = GS.droneReach(s); if (o > lm) { tx = s.x + ox / o * lm; ty = s.y + oy / o * lm; } } // (K8-G) the leash
+      { const ox = tx - s.x, oy = ty - s.y, o = hyp(ox, oy), lm = ln ? 1e9 : GS.droneReach(s); if (o > lm) { tx = s.x + ox / o * lm; ty = s.y + oy / o * lm; } } // (K8-G) the leash
       // (K11-C) a drone whose spot goes with its ship (its ring, round it, or your aim) flies with the ship's own speed added, so a fast ship never
       // leaves it behind. In the ring and round the ship it also eases in to its spot (no overshoot, no shaking). One that goes after a foe flies as before.
-      const dx = tx - d.x, dy = ty - d.y, L = hyp(dx, dy) || 1, top = GS.droneSpeed(s) * (def ? GS.ALT.defend.fast : 1), rel = !T, calm = def || (rel && !(s.fire && s.aimX != null));
+      const dx = tx - d.x, dy = ty - d.y, L = hyp(dx, dy) || 1, top = ln ? Math.max(GS.droneSpeed(s), GS.ALT.lance.v * 1.6) : GS.droneSpeed(s) * (def ? GS.ALT.defend.fast : 1), rel = !T, calm = def || ln || (rel && !(s.fire && s.aimX != null));
       const sp = calm ? Math.min(top + Math.max(0, L - 40) * 2, L * (def ? 10 : 6)) : top, /* (one left far behind hurries back) */ wx = (rel ? s.vx : 0) + dx / L * sp, wy = (rel ? s.vy : 0) + dy / L * sp;
       const k = Math.min(1, (def ? 14 : calm ? 8 : 5) * dt); d.vx += (wx - d.vx) * k; d.vy += (wy - d.vy) * k;
       d.x += d.vx * dt; d.y += d.vy * dt; if (hyp(d.vx, d.vy) > 6) d.a = Math.atan2(d.vy, d.vx); // (K11-C: one that hardly moves keeps its way, no flicker)
@@ -1179,7 +1282,7 @@
   }
   // how strong a ship looks: its level, its kind and its health bar (all on your screen too)
   const share = (o) => (o.hk != null ? o.hk : o.hull / GS.maxHull(o));
-  const might = (o) => { const C = GS.CLS[o.cls], L = o.lvl || 1; return (60 + 9 * L) * (C.hull || 1) * (0.12 + 0.88 * share(o)) * (1 + 0.07 * L) * (C.fam || (C.stay && C.at >= 40) ? 1.7 : C.from ? (GS.CLS[C.from].from ? 1.5 : 1.25) : 1); };
+  const might = (o) => { const C = GS.CLS[o.cls], L = o.lvl || 1; return (60 + 9 * L) * (C.hull || 1) * (0.12 + 0.88 * share(o)) * (1 + 0.07 * L) * (C.t3 ? 2 : C.fam || (C.stay && C.at >= 40) ? 1.7 : C.from ? (GS.CLS[C.from].from ? 1.5 : 1.25) : 1); };
   // how much damage a second its own ship does
   function punch(s) {
     const C = GS.CLS[s.cls]; let n = 0;
@@ -1450,7 +1553,7 @@
       // (K7-W) mending starts / the hull is whole again, so the screen can show it
       if (s.mending && !was) R.events.push({ k: 'mend', id: s.id });
       else if (was && s.hull >= mh) { s.mending = false; R.events.push({ k: 'mended', id: s.id }); }
-      cloak(R, s, dt); fireGuns(R, s, dt); hatchDrones(R, s, dt); // (K11-A: cloak)
+      cloak(R, s, dt); fireGuns(R, s, dt); hatchDrones(R, s, dt); t3Step(R, s, dt); // (K11-A: cloak) (K11-L: t3Step)
     }
     wormholes(R, dt); moveDrones(R, dt);
     // rocks drift and spin; comets streak and fade
@@ -1467,11 +1570,12 @@
       if (r.y < r.r) { r.y = r.r; r.vy = Math.abs(r.vy); } if (r.y > R.A.h - r.r) { r.y = R.A.h - r.r; r.vy = -Math.abs(r.vy); }
     }
     // shots fly
-    const far = 10 + (R.far || 0); for (const q of R.shots) { if (q.trap) trap(R, q, dt); q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; if (q.x < -far || q.y < -far || q.x > R.A.w + far || q.y > R.A.h + far) q.life = 0; else if (q.o && GS.area(R, q) < q.o) stopShot(R, q, dt); }
+    const far = 10 + (R.far || 0); for (const q of R.shots) { if (q.trap) trap(R, q, dt); if (q.burst && R.t >= q.burst) burst(R, q); q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt; if (q.x < -far || q.y < -far || q.x > R.A.w + far || q.y > R.A.h + far) q.life = 0; else if (q.o && GS.area(R, q) < q.o) stopShot(R, q, dt); }
     hooks(R, dt); beams(R, dt); // (K10-U)
     hits(R, dt);
     // clear the popped and spent
     R.shots = R.shots.filter((q) => q.life > 0 && q.hp > 0);
+    for (const d of R.drones) if (d.hp <= 0 && !d.bm) { d.bm = 1; const o = R.byId[d.own], K = o && !o.dead && GS.CLS[o.cls].bomb; if (K) droneBomb(R, o, d, K); } // (K11-L) a Hive Empress's popped drone blows up
     R.drones = R.drones.filter((d) => d.hp > 0);
     const before = R.rocks.length; R.rocks = R.rocks.filter((r) => r.hp > 0);
     let have = 0, outN = 0, deepN = 0; for (const r of R.rocks) if (r.o === 2) deepN++; else if (r.o) outN++; else if (r.k !== 'comet') have++; // (K10-L) the outer belt is counted by itself
@@ -1487,6 +1591,21 @@
     if (R.t >= R.len) { R.over = 'end'; R.events.push({ k: 'end' }); }
   };
 
+  // (K11-L) a Hive Empress's drone blows up: all near it are hurt (not her own drones)
+  function droneBomb(R, s, d, K) {
+    const dm = GS.droneDmg(s) * K.dmg;
+    for (const o of R.ships) { if (o === s || o.dead || o.up || truce(s, o) || (R.camp && o.team === s.team) || shut(R, s, o) || hyp(o.x - d.x, o.y - d.y) - GS.CLS[o.cls].r >= K.r) continue; bare(R, s.id); if (o.shield > 0) continue; hurt(R, o, dm, s.id, 'drone'); }
+    for (const o of R.rocks) if (o.hp > 0 && !shut(R, s, o) && hyp(o.x - d.x, o.y - d.y) - o.r < K.r) hurt(R, o, dm, s.id, 'drone');
+    for (const e of R.drones) if (e.own !== s.id && e.hp > 0 && !(R.camp && e.team === s.team) && hyp(e.x - d.x, e.y - d.y) < K.r) e.hp -= dm;
+    R.events.push({ k: 'droneBomb', id: s.id, x: d.x, y: d.y, r: K.r });
+  }
+  // (K11-L) a Hailstorm's shot bursts into shrapnel (Barrage: more bits)
+  function burst(R, q) {
+    q.burst = 0; const s = R.byId[q.own], K = s && GS.CLS[s.cls].hail; if (!K || q.hp <= 0 || q.life <= 0) return;
+    const n = K.n + Math.round(GS.barrage(s) * K.nPer), a0 = Math.atan2(q.vy, q.vx), v = hyp(q.vx, q.vy) * 1.1;
+    for (let i = 0; i < n; i++) { const a = a0 + (n > 1 ? (i / (n - 1) - 0.5) * 2 * K.a : 0); R.shots.push(Object.assign({}, q, { n: R.nextShot = (R.nextShot | 0) + 1, vx: Math.cos(a) * v, vy: Math.sin(a) * v, dmg: q.dmg * K.bit, hp: q.hp * K.bit, max: q.max * K.bit, life: K.life, r: 2, burst: 0, bit: 1 })); }
+    q.life = 0; R.events.push({ k: 'hail', id: s.id, x: q.x, y: q.y });
+  }
   // (K10-S) a shot from the outer belt ends at the border: put back to where it crossed (it still hits what is out there on the way)
   function stopShot(R, q, dt) {
     const g = q.o === 2 ? R.out : 0, dx = q.vx * dt, dy = q.vy * dt, x = q.x - dx, y = q.y - dy, w = R.A.w + g, h = R.A.h + g; q.life = 0; // (K10-V) g: which border
@@ -1596,7 +1715,7 @@
     for (const d of R.drones) { if (d.own === q.own || d.hp <= 0) continue; const rr = GS.DRONE.r + q.r, dx = d.x - q.x, dy = d.y - q.y; if (dx > rr || dx < -rr || dy > rr || dy < -rr) continue; if (hyp(dx, dy) < rr) { const o = R.byId[d.own], k = d.g && o && GS.CLS[o.cls].alt === 'defend' ? altN(o, 'x') : 1, m = Math.min(q.hp, d.hp / k); d.hp -= q.dmg * k; q.hp -= m; break; } /* (K10-T) k: a drone that defends is tougher against shots */ }
   }
   function hits(R, dt) {
-    const S = R.ships.filter((s) => !s.dead), BK = GS.BUMP[R.bump] && GS.BUMP[R.bump].name ? GS.BUMP[R.bump] : GS.BUMP[GS.BUMP.def];
+    const S = R.ships.filter((s) => !s.dead && !s.up), BK = GS.BUMP[R.bump] && GS.BUMP[R.bump].name ? GS.BUMP[R.bump] : GS.BUMP[GS.BUMP.def];
     for (const s of S) pace(s, dt);
     gridRocks(R);
     // shot against shot (different owners): both wear down
@@ -1618,7 +1737,7 @@
     // drones crash into rocks, ships and other drones
     for (const d of R.drones) {
       if (d.hp <= 0) continue;
-      const o = R.byId[d.own], dm = o ? GS.droneDmg(o) * (d.g && o.split && altN(o, 'hit') || 1) : GS.DRONE.dmg; // (K10-V) it hits what it meets in any area
+      const o = R.byId[d.own], dm = o ? GS.droneDmg(o) * (d.g && o.split && altN(o, 'hit') || 1) * (o.ln ? altN(o, 'hit') : 1) : GS.DRONE.dmg; // (K11-L) the lance hits harder // (K10-V) it hits what it meets in any area
       for (const r of nearRocks(d.x, d.y)) { if (r.hp <= 0) continue; if (hyp(r.x - d.x, r.y - d.y) < r.r + GS.DRONE.r) { hurt(R, r, dm, d.own, 'drone'); d.hp -= GS.ROCKS[r.k].body * 1.5; d.vx *= -0.5; d.vy *= -0.5; break; } }
       if (d.hp <= 0) continue;
       for (const s of S) { if (s.id === d.own || s.dead || (R.camp && d.team === s.team) || (s.cop && s.cop !== d.own)) continue; if (hyp(s.x - d.x, s.y - d.y) < GS.CLS[s.cls].r + GS.DRONE.r) { bare(R, d.own); hurt(R, s, dm, d.own, 'drone'); d.hp -= GS.bodyDmg(s) * 1.5; d.vx *= -0.5; d.vy *= -0.5; break; } }
