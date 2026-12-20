@@ -319,6 +319,7 @@
 
   KP.input = {
     init, attach, detach, setActive, endTick, reset,
+    size(w, h) { if (w > 0 && h > 0) { logicalW = w; logicalH = h; } }, // (K11-M: the picture changed shape)
     isDown, wasPressed, wasReleased, axis, keyDown, mouse,
     keysFor, actionsFor, setBinding, resetBindings, conflicts,
     captureNext, cancelCapture, capturing, codeName, label, fill,

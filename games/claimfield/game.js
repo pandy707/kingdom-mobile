@@ -1735,7 +1735,7 @@
       const dockW = () => 10 + 5 * (48 + 4) + 14 + (CF.UNIT_LIST.length + 1) * (48 + 4) + 14 + 124 + 6;
       // at big sizes the bar and the minimap no longer fit side by side: the minimap (or the "Map" pill, w wide) goes above the bar
       const miniLift = (vW, w) => (UIDARK && 8 + dockW() * box.dock.w + 12 + (w || 128) + 8 > vW ? DOCK_H * box.dock.h + 12 : 0); // (K6-V: as stretched)
-      function hudK() { const k = (Number(gp().cfHudScale) || 100) / 100 * (KP.touch && KP.touch.isTall && KP.touch.isTall() ? 1.5 : 1); return gp().claimfieldHud === 'classic' ? Math.min(1, k) : k; } // (K11-K: half again bigger upright on a phone) // (the Classic bar is built for the full width)
+      function hudK() { const k = (Number(gp().cfHudScale) || 100) / 100 * (typeof KP !== 'undefined' && KP.touch && KP.touch.isTall && KP.touch.isTall() ? 1.5 : 1); return gp().claimfieldHud === 'classic' ? Math.min(1, k) : k; } // (K11-K: half again bigger upright on a phone) // (the Classic bar is built for the full width)
       // (K5-C) the tutorial: a goal box under your card; a new step is said out loud and flashes
       function tutTick() {
         if (!tut || m.over) return;

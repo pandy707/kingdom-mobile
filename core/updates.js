@@ -4,6 +4,13 @@
 (function (KP) {
   'use strict';
   KP.UPDATES = [
+    { id: 'K11-M', date: '2026-12-19', title: 'Phones: controls clear of the game, Galaxy Ships fills the screen', items: [
+      ['hub', 'Sideways on a phone, the game leaves a column each side for the controls, past the notch: no button sits on the game any more.'],
+      ['hub', 'The sticks stay one size: they no longer grow when you touch them.'],
+      ['hub', 'On a phone, most games have a second touch layout to pick in ••• or the settings, like arrows instead of a stick or a Fire button. Sliding a thumb across buttons presses the next one.'],
+      ['galaxyships', 'On a phone: an aim stick at the bottom right. Push it a way to aim and shoot that way; let go to stop.'],
+      ['galaxyships', 'Upright on a phone, a round fills the screen: the game is drawn tall and closer, with both sticks under it. Menus keep their shape.'],
+      ['galaxyships', 'Upright, the stat buttons only show the stats your ship can take.'] ] },
     { id: 'K11-L', date: '2026-12-15', title: 'Galaxy Ships: eight level 150 ships', items: [
       ['galaxyships', 'At level 150 every level 40 ship can upgrade one last time: Hailstorm, Dread Corsair, Solar Crown, Void Wraith, Hive Empress, Web Weaver, Star Breaker and Twin Moons.'],
       ['galaxyships', 'Hailstorm: five guns, every shot bursts into shrapnel. Right click: Flak Wall, four shells burst in a ring round you.'],

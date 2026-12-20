@@ -101,11 +101,15 @@
   function fit() {
     KP.input.forget();
     if (!S.def) return;
-    const W = S.def.width, H = S.def.height;
-    const [left, right] = KP.touch ? KP.touch.margins() : [0, 0];
-    stage.style.paddingLeft = left + 'px';
-    stage.style.paddingRight = right + 'px';
-    const s = Math.min((window.innerWidth - left - right) / W, (window.innerHeight - (KP.padHints ? KP.padHints.height : 0)) / H); // (K6-G: the controller hints have a place of their own)
+    let W = S.def.width, H = S.def.height, aw = window.innerWidth, ah = window.innerHeight - (KP.padHints ? KP.padHints.height : 0); // (K6-G: the controller hints have a place of their own)
+    // (K11-M) on a phone the touch controls keep room of their own: sideways a column each side (rv.l / rv.r px, past the notch),
+    // and a game that draws tall (inst.tallNow) gets a picture rv.tallW wide and as tall as fits, while it plays upright
+    const rv = KP.touch && KP.touch.reserve ? KP.touch.reserve(S.def, tallWanted()) : null;
+    if (rv) { aw = Math.max(80, aw - (rv.x || 0)); ah = Math.max(80, ah - (rv.y || 0)); if (rv.tallW) { W = rv.tallW; H = Math.max(6, Math.round((rv.tallW * ah) / aw / 6) * 6); } }
+    stage.style.paddingLeft = (rv && rv.l || 0) + 'px'; stage.style.paddingRight = (rv && rv.r || 0) + 'px'; // (K11-L: the picture sits between the columns)
+    S.tallOn = !!(rv && rv.tallW); S.view = { w: W, h: H };
+    if (KP.input.size) KP.input.size(W, H);
+    const s = Math.min(aw / W, ah / H);
     const cw = Math.max(1, Math.floor(W * s)), ch = Math.max(1, Math.floor(H * s));
     const q = KP.settings.data().video.quality;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -121,7 +125,11 @@
       S.layer3d.width = Math.max(1, Math.round(cw * res)); S.layer3d.height = Math.max(1, Math.round(ch * res));
     }
     if (S.inst && S.inst.onResize) safe('onResize');
+    { const sub = document.getElementById('subtitles'); // (K11-M: upright on a phone the captions sit on the picture, not on the controls under it)
+      if (sub) { if (KP.touch && KP.touch.isTall && KP.touch.isTall()) { const r = S.canvas.getBoundingClientRect(); sub.style.bottom = Math.max(0, Math.round(window.innerHeight - r.bottom + 8)) + 'px'; } else sub.style.bottom = typeof S.def.subtitleBottom === 'string' ? S.def.subtitleBottom : ''; } }
+    KP.emit('game:fit', S.view);
   }
+  function tallWanted() { try { return !!(S.inst && typeof S.inst.tallNow === 'function' && S.inst.tallNow()); } catch (e) { return false; } }
 
   function safe(fn, a, b) {
     if (!S.inst || typeof S.inst[fn] !== 'function') return;
@@ -134,8 +142,8 @@
       def,
       canvas: S.canvas,
       get g() { return S.g; },
-      width: def.width,
-      height: def.height,
+      get width() { return S.view ? S.view.w : def.width; }, // (K11-M: can change while a game draws tall)
+      get height() { return S.view ? S.view.h : def.height; },
       get quality() { return KP.settings.data().video.quality; },
       get reduceMotion() { return KP.settings.data().video.reduceMotion; },
       palette: () => KP.palette(),
@@ -195,9 +203,11 @@
     endBox.hidden = true; showBtn.hidden = true;
     document.getElementById('app').hidden = true;
     screen.hidden = false;
+    S.view = null; S.wantTall = false; S.tallOn = false;
     KP.emit('game:start', def);
     fit();
     KP.input.attach(S.canvas, def.width, def.height, def.id, def.actions);
+    if (S.view) KP.input.size(S.view.w, S.view.h);
     S.ctx = makeCtx(def);
 
     const st = KP.store.gameStats(def.id);
@@ -219,6 +229,7 @@
       },
       render(alpha, dt) {
         if (!S.inst || !S.inst.render) return;
+        if (KP.touch && KP.touch.reserve && tallWanted() !== !!S.wantTall) { S.wantTall = !S.wantTall; fit(); } // (K11-M: a game drawing tall only while it plays)
         S.g.setTransform(S.scale, 0, 0, S.scale, 0, 0);
         S.g.imageSmoothingEnabled = !S.def.pixelated;
         S.inst.render(alpha, dt);
@@ -491,6 +502,11 @@
   KP.host = {
     init, start, pause, resume, quit, restart, help, fit,
     get current() { return S.def; },
+    get view() { return S.def ? S.view || { w: S.def.width, h: S.def.height } : null; }, // (K11-M) the picture's size now, in game units
+    get tallOn() { return !!S.tallOn; },
+    fit() { if (S.def) fit(); },
+    touchAim(x, y, on) { try { if (S.inst && typeof S.inst.touchAim === 'function') { S.inst.touchAim(x, y, on); return true; } } catch (e) { /* */ } return false; },
+    get canTouchAim() { return !!(S.inst && typeof S.inst.touchAim === 'function'); },
     get paused() { return S.paused; },
     get ended() { return S.ended; },
     get padSpots() { try { const a = S.inst && S.inst.padSpots ? S.inst.padSpots() : null; return Array.isArray(a) && a.length ? a : null; } catch (e) { return null; } }, // (K5-L)

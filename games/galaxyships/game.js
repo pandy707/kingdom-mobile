@@ -2,7 +2,8 @@
    drawing in art.js. Everything is drawn into a 320 x 180 picture (world and HUD, with a pixel font) and scaled up 3x. */
 (function () {
   'use strict';
-  const GS = globalThis.GS, A = GS.art, ID = 'galaxyships', W = 960, H = 540, VW = GS.W, VH = GS.H, Z = W / VW, PI = Math.PI;
+  const GS = globalThis.GS, A = GS.art, ID = 'galaxyships', Z = 960 / GS.W, PI = Math.PI;
+  let W = 960, H = 540, VW = GS.W, VH = GS.H; // (K11-M: upright on a phone a round is drawn tall: W x H then follow the picture; menus always use 960 x 540)
   const hyp = Math.hypot, cl = (v, a, b) => (v < a ? a : v > b ? b : v);
   const fmt = (s) => { s = Math.max(0, Math.ceil(s)); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r; };
   const big = (n) => (n >= 10000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + 'K' : '' + Math.round(n));
@@ -131,18 +132,20 @@
       function fitView(z) { const w = 2 * Math.round(VW / z / 2), h = 2 * Math.round(VH / z / 2); if (w !== vw || h !== vh) { vw = w; vh = h; buf.width = vw; buf.height = vh; b.imageSmoothingEnabled = false; } }
       const zoomed = () => fitView(GS.ZOOM.steps[zStep()]);
       // the HUD has its own picture, so it can be drawn bigger or smaller and see-through (K7-V). HZ = screen pixels a HUD pixel.
+      let tallDraw = false, tAim = null; // (K11-M) tallDraw: this round is drawn tall; tAim: the touch aim stick's way {x, y}, while pushed
       let HO = P.hud(), HZ = 0, HW = VW, HH = VH, hcan = null, hb = null, bz = Z, PR = null, pcam = { x: 0, y: 0 };
       const top = document.createElement('canvas'); top.width = VW; top.height = VH; const tb = top.getContext('2d'); tb.imageSmoothingEnabled = false;
       function hudFresh() {
         HO = P.hud(); A.setSmall(menuSmall()); // (K8-P) TEXT SIZE (K11-B: it can be small on the HUD only, or on menus only)
-        if (HO.z !== HZ) { HZ = HO.z; HW = W / HZ; HH = H / HZ; hcan = document.createElement('canvas'); hcan.width = HW; hcan.height = HH; hb = hcan.getContext('2d'); hb.imageSmoothingEnabled = false; }
+        const hz = tallDraw ? Math.min(HO.z, 2) : HO.z; // (drawn tall the HUD is a size smaller, so it fits across)
+        if (hz !== HZ || !hcan || hcan.width !== Math.round(W / hz) || hcan.height !== Math.round(H / hz)) { HZ = hz; HW = W / HZ; HH = H / HZ; hcan = document.createElement('canvas'); hcan.width = HW; hcan.height = HH; hb = hcan.getContext('2d'); hb.imageSmoothingEnabled = false; }
       }
       const hudSmall = () => HO.hText === 'small' || HO.hText === 'hud', menuSmall = () => HO.hText === 'small' || HO.hText === 'menus';
       hudFresh();
       /* ---------- (K9-L) HUD pieces: each can be moved, sized, made see-through and given its own box ---------- */
       // A piece you changed is drawn in its own picture (pk.can) and laid on the screen where you put it; the rest are drawn as always.
       const EL = GS.HUD.els.map((e) => e[0]), pk = {}; // pk[id] = { x, y, w, h: on the screen (px), k, b: its normal box (HUD px), on: drawn this frame, can }
-      const eo = (id) => (HO.el[id] && Object.keys(HO.el[id]).length ? HO.el[id] : null), // (K11-B) {} is a plain piece
+      const eo = (id) => (!tallDraw && HO.el[id] && Object.keys(HO.el[id]).length ? HO.el[id] : null), // (K11-M: drawn tall, the pieces sit where they always do) // (K11-B) {} is a plain piece
          moved = (id) => !!(eo(id) && eo(id).x != null);
       let ed = null; // the CUSTOMIZE screen: { sel, bar: {x, y}, drag, dirty, back }
       const shown = (id, on) => on || !!(ed && ed.sel === id); // (a piece that is OFF still shows while you work on it)
@@ -469,7 +472,7 @@
         return x > m && y > m && x < window.innerWidth - m && y < window.innerHeight - m ? curCss : null;
       }
       // (K10-D) your ship points at the mouse as it is now, not as it was at the last step
-      function liveAim() { const m = { x: cl(inp.mouse.x, 0, W), y: cl(inp.mouse.y, 0, H), inside: inp.mouse.inside }, Y = R && R.you; if (mode !== 'play' || over || cv || ended || !Y || Y.dead || Y.ai || !m.inside) return; Y.a = Math.atan2(cam.y + m.y * vh / H - Y.y, cam.x + m.x * vw / W - Y.x); }
+      function liveAim() { const m = { x: cl(inp.mouse.x, 0, W), y: cl(inp.mouse.y, 0, H), inside: inp.mouse.inside }, Y = R && R.you; if (tAim && Y && !Y.dead && !Y.ai && mode === 'play') { Y.a = Math.atan2(tAim.y, tAim.x); return; } /* (K11-M: the aim stick) */ if (mode !== 'play' || over || cv || ended || !Y || Y.dead || Y.ai || !m.inside) return; Y.a = Math.atan2(cam.y + m.y * vh / H - Y.y, cam.x + m.x * vw / W - Y.x); }
       function begin() {
         seed++; const d = P.data(); P.set('match', null);
         R = GS.makeRound({ seed, diff: d.diff, len: GS.ROUND.lens[d.len] || GS.ROUND.lens[GS.ROUND.def], inf: inf(), outer: true, /* (K10-L) */ deep: true, /* (K10-V) */ race: true, /* (K10-Z) */ holes: true, /* (K11-A) */ merge: GS.MERGE.mins[mergeIx()], keep: keepNow(), map: GS.MAPS[d.map] ? d.map : GS.MAP_DEF, bots: GS.lobby(GS.MAPS[d.map] ? d.map : GS.MAP_DEF, shipPick()) - 1, rocks: rockPick() });
@@ -1132,6 +1135,7 @@
         const m = { x: cl(inp.mouse.x, 0, W), y: cl(inp.mouse.y, 0, H) } /* (K11-C) a mouse off the game (on another screen) aims no further than its edge */, ml = (inp.isDown('right') ? 1 : 0) - (inp.isDown('left') ? 1 : 0), mu = (inp.isDown('down') ? 1 : 0) - (inp.isDown('up') ? 1 : 0);
         const overHud = at() >= 0, ram = !!GS.CLS[R.you.cls].spikes && inp.isDown('front'); // (K10-L) a Ram ship keeps flying at the mouse, also over the HUD
         Object.assign(R.ctl, { mx: ml, my: mu, ax: cam.x + m.x * vw / W, ay: cam.y + m.y * vh / H, fire: auto && !GS.CLS[R.you.cls].cloak /* (K11-A) a Night Ray hides by not shooting */ || (inp.isDown('fire') && !noFire && !overHud), hold: inp.isDown('fire') && !noFire && !overHud, /* (K10-Z) the button itself: auto-fire does not crush */ front: inp.isDown('front') && !overHud || ram, split: inp.wasPressed('front') && !overHud, boost: inp.isDown('boost') });
+        if (tAim && !R.you.dead) { const d = 400; Object.assign(R.ctl, { ax: R.you.x + tAim.x * d, ay: R.you.y + tAim.y * d, fire: true, hold: true }); } // (K11-M: the aim stick aims and shoots)
         if (inp.wasPressed('info')) { openCv('info'); return; } // (K8-J)
         if (C && inp.wasPressed('map')) { openCv('map'); return; }
         if (C && C.dockable && inp.wasPressed('dock')) { openCv('dock'); return; }
@@ -1785,13 +1789,21 @@
           if (mode !== 'play' || !R || !R.you) return [];
           const out = [], ch = GS.options(R.you), can = GS.canSpend(R.you), secrets = GS.secretsOf(R.you);
           if (!can) out.push('st1', 'st2', 'st3', 'st4', 'st5', 'st6', 'st7', 'smart');
+          else { const sh = GS.shownStats(R.you); for (let i = 0; i < 7; i++) if (!sh.includes(i)) out.push('st' + (i + 1)); } // (K11-M: only the stats this ship can take)
           if (!can || !secrets.length) out.push('st8');
           if (!can || secrets.length < 2) out.push('secret2');
           ['br1', 'br2', 'br3', 'br4'].forEach((k, i) => { if (!ch[i] || isStay(ch[i])) out.push(k); }); if (!GS.stayAs(R.you)) out.push('stay');
           if (!C || !C.dockable) out.push('dock'); if (!C) out.push('map');
           return out;
         },
-        onPause() { saveCamp(); saveMatch(); pointer(''); }, onResume() {}, onResize() {}, // (K9-Y: the mouse pointer is back over the pause menu)
+        onPause() { saveCamp(); saveMatch(); pointer(''); tAim = null; }, onResume() {},
+        onResize() { // (K11-M) the host changed the picture's shape: a phone held upright draws the round tall
+          const w = ctx.width, h = ctx.height, tall = h > w; if (w === W && h === H && tall === tallDraw) return;
+          tallDraw = tall; W = w; H = h; VW = Math.round(W / Z); VH = Math.round(H / Z);
+          top.width = VW; top.height = VH; tb.imageSmoothingEnabled = false; vw = 0; zoomed(); hudFresh(); layout();
+        },
+        tallNow: () => mode === 'play' && !over && !cv && !ed && !ended && !hudPeek && !!R, // (draw tall only in a round, never in a menu)
+        touchAim(x, y, on) { tAim = on && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null; }, // (K9-Y: the mouse pointer is back over the pause menu)
         destroy() { saveCamp(); saveMatch(); ctx.audio.music.stop(); pointer(''); },
       };
     },

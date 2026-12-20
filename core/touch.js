@@ -44,7 +44,7 @@
     sandjar: { stick: false, buttons: [], rclick: false, names: { choose: 'Pour / pick', drop: 'Put down' } }, // (every boost is on screen)
     boltbrigade: { stick: false, buttons: ['a:again'], rclick: false, names: { again: 'Restart' } },
     bilgeblade: { tap: 'aim', buttons: ['a:heavy', 'a:stab', 'a:roll', 'a:fire', 'a:pick', 'a:slow'], rclick: false, names: { swing: 'Slash', slow: 'Slow', fire: 'Fire' } }, // (a tap slashes)
-    galaxyships: { buttons: ['a:boost', 'a:front', 'a:auto', 'a:smart'], rclick: false, tallButtons: ['a:boost', 'a:front', 'a:auto', 'a:smart', 'a:st1', 'a:st2', 'a:st3', 'a:st4', 'a:st5', 'a:st6', 'a:st7', 'a:st8', 'a:secret2', 'a:br1', 'a:br2', 'a:br3', 'a:br4', 'a:stay', 'a:dock', 'a:map', 'a:info'],
+    galaxyships: { aimStick: true, drawTall: 540, buttons: ['a:boost', 'a:front', 'a:auto', 'a:smart'], rclick: false, tallButtons: ['a:boost', 'a:front', 'a:auto', 'a:smart', 'a:st1', 'a:st2', 'a:st3', 'a:st4', 'a:st5', 'a:st6', 'a:st7', 'a:st8', 'a:secret2', 'a:br1', 'a:br2', 'a:br3', 'a:br4', 'a:stay', 'a:dock', 'a:map'],
       names: { front: 'Special', secret2: 'Mastery', st1: 'Regen', st2: 'Health', st3: 'Ram', st4: 'Shot speed', st5: 'Power', st6: 'Reload', st7: 'Thrust', st8: 'Capacity', br1: 'Ship 1', br2: 'Ship 2', br3: 'Ship 3', br4: 'Ship 4', stay: 'Keep ship', dock: 'Dock', map: 'Map', info: 'Info' } },
     reefkeepers: { stick: false, buttons: [], rclick: false, tallButtons: ['a:cancel', 'a:net', 'a:speed', 'a:next', 'a:c1', 'a:c2', 'a:c3', 'a:c4', 'a:c5', 'a:c6', 'a:prev'],
       names: { cancel: 'Put down', net: 'Net', speed: '2× speed', next: 'Card ▶', prev: 'Card ◀', c1: 'Card 1', c2: 'Card 2', c3: 'Card 3', c4: 'Card 4', c5: 'Card 5', c6: 'Card 6' } },
@@ -292,27 +292,46 @@
   T.tallOk = (id) => { const t = TUNED[id || gid]; return !(t && t.tall === false); };
   function isTall() { return !!def && T.active() && innerHeight > innerWidth * 1.05 && def.width >= def.height && T.tallOk(); }
   T.isTall = () => isTall(); // (K11-K: a game can ask, to make its own readouts bigger upright)
-  // Leave space beside the picture on short phones. A keypad needs three columns
-  // clear of the game's own Menu and Done targets. The builder needs two.
-  T.margins = () => {
-    if (!T.active() || innerWidth <= innerHeight || innerHeight > 540) return [0, 0];
-    const space = [58, alt() && gid === 'tictactoe' ? 164 : alt() && gid === 'claimfield' ? 120 : 58];
-    return S().leftHanded ? space.reverse() : space;
+  /* (K11-M) the phone's own edges: the notch, the island and the home bar (env(safe-area-inset-*)). T.fakeInsets = {l,r,t,b}
+     stands in for them in a browser that has none, to try a phone's shape. */
+  let probe = null;
+  function insets() {
+    if (T.fakeInsets) return Object.assign({ l: 0, r: 0, t: 0, b: 0 }, T.fakeInsets);
+    if (typeof document === 'undefined' || !document.body) return { l: 0, r: 0, t: 0, b: 0 };
+    if (!probe) { probe = document.createElement('div'); probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)'; document.body.append(probe); }
+    const cs = getComputedStyle(probe);
+    return { l: parseFloat(cs.paddingLeft) || 0, r: parseFloat(cs.paddingRight) || 0, t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 };
+  }
+  T.insets = insets;
+  const phoneWide = () => innerWidth > innerHeight * 1.05 && innerHeight <= 540; // (a phone on its side; a tablet keeps the old way)
+  // a side column's width: wide enough for a button, wider for the keypad and the builder (K11-L)
+  const colW = (right) => { const w = Math.round(KP.clamp(BASE * 1.3 * (S().size / 100), 64, 96)), n = dirs().length;
+    if (right) return alt() && gid === 'tictactoe' ? 164 : alt() && gid === 'claimfield' ? 120 : w;
+    return n ? Math.max(w, Math.round(Math.min(BASE + 7, 50) * (n === 2 ? 2 : 3) + 8)) : w; }; // (arrows: the cross, or two side by side, fit in the left column)
+  const BAND = 300; // (upright, while a game draws tall: the controls' own space under the picture, without the home bar)
+  // How much room the host keeps for the controls when it sizes the picture: sideways a column each side, past the notch.
+  T.reserve = (d, tallW) => {
+    if (!d || d !== def || !T.active() || d.width < d.height) return null;
+    const I = insets();
+    if (phoneWide()) { const a = colW(false), b = colW(true), [l, r] = S().leftHanded ? [b, a] : [a, b]; return { x: I.l + I.r + l + r, y: 0, l: I.l + l, r: I.r + r }; } // (left-handed: the columns swap sides)
+    if (tallW && innerHeight > innerWidth * 1.05 && T.tallOk(d.id) && TUNED[d.id] && TUNED[d.id].drawTall && !alt()) return { x: 0, y: I.t + I.b + BAND, tallW: TUNED[d.id].drawTall };
+    return null;
   };
   function geo() {
     const r = layer.getBoundingClientRect(), cs = getComputedStyle(layer), c = document.getElementById('game-canvas');
-    const pl = parseFloat(cs.paddingLeft) || 0, pr = parseFloat(cs.paddingRight) || 0, pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0;
+    const I0 = insets(), pl = Math.max(I0.l, parseFloat(cs.paddingLeft) || 0), pr = Math.max(I0.r, parseFloat(cs.paddingRight) || 0), pt = Math.max(I0.t, parseFloat(cs.paddingTop) || 0), pb = Math.max(I0.b, parseFloat(cs.paddingBottom) || 0);
     const base = { left: r.left, top: r.top };
     if (isTall() && c) {
       const y = Math.max(pt, c.offsetTop + c.offsetHeight + 6);
       return Object.assign(base, { mode: 'tall', x: pl, y, w: Math.max(1, r.width - pl - pr), h: Math.max(1, r.height - pb - y) });
     }
-    const bar = c ? Math.min(c.offsetLeft, r.width - c.offsetLeft - c.offsetWidth) : 0;
-    return Object.assign(base, { mode: bar >= 56 ? 'bar' : 'wide', x: pl, y: pt,
-      w: Math.max(1, r.width - pl - pr), h: Math.max(1, r.height - pt - pb), bar: bar - Math.max(pl, pr) });
+    const cr = c ? c.getBoundingClientRect() : null, bl = cr ? cr.left - r.left - pl : 0, br = cr ? r.right - pr - cr.right : 0; // (K11-M: the columns' own widths, past the notch)
+    const bar = Math.min(bl, br), [barL, barR] = S().leftHanded ? [br, bl] : [bl, br]; // (barL / barR: the stick's column and the buttons' one, before a left-handed flip)
+    return Object.assign(base, { mode: c && (phoneWide() ? bar >= 44 : bar >= 56) ? 'bar' : 'wide', x: pl, y: pt,
+      w: Math.max(1, r.width - pl - pr), h: Math.max(1, r.height - pt - pb), bar, barL, barR });
   }
   function safe() { return G || (G = geo()); }
-  const pre = () => (alt() ? 'alt:' : '') + (safe().mode === 'wide' ? '' : safe().mode + ':');
+  const pre = () => (alt() ? 'alt:' : '') + (safe().mode === 'wide' ? '' : safe().mode === 'bar' ? 'bar2:' : safe().mode + ':'); // (K11-M: the side columns are new, so spots moved in the old bars start fresh)
   // Work in safe CSS pixels. Store only manual adjustments, in the original 0..1000 units.
   function homesNow(g) {
     const homes = {}, tall = g.mode === 'tall', { w, h } = g;
@@ -320,7 +339,8 @@
       homes[key] = [x * 1000 / w, y * 1000 / h, 100, 0, width, height];
     };
     const unit = Math.round(BASE * S().size / 100);
-    const small = KP.clamp(unit, 36, 44), top = small / 2 + 4, gap = small + 6;
+    const bar = g.mode === 'bar', aim = els.has('aim'), cap = bar ? g.bar - 6 : Infinity; // (K11-M: in a side column, never wider than it)
+    const small = Math.min(cap, KP.clamp(unit, 36, 44)), top = small / 2 + 4, gap = small + 6;
     const edge = tall ? top : KP.clamp(g.bar / 2, top, 64);
     set('pause', w - edge, top, small);
     set('more', w - edge - (tall ? gap : 0), top + (tall ? 0 : gap), small);
@@ -328,15 +348,17 @@
     set('zout', edge + (tall ? gap : 0), top + (tall ? 0 : gap), small);
     const keys = buttons(), ds = dirs(), list = keys.filter((k) => !ds.includes(k)).map((k) => 'b:' + k);
     if (hasRclick()) list.push('rclick');
-    const button = Math.min(tall ? 68 : 58, Math.round(unit * (tall ? 1.2 : 1)));
-    const stick = Math.min(Math.round(button * 2.1), w * .43, h * .4);
-    const rest = tall || S().stick === 'fixed' ? stick : Math.min(stick, Math.max(50, g.bar - 8));
-    const sx = tall ? w * .235 : Math.max(edge, rest / 2 + 4);
-    set('stick', sx, h - (tall ? Math.min(104, h * .23) : rest / 2 + 14), rest);
+    const button = Math.min(cap, tall ? 68 : 58, Math.round(unit * (tall ? 1.2 : 1)));
+    const stick = Math.min(Math.round(button * 2.1), w * (tall && aim ? .31 : .43), h * .4);
+    const rest = tall || S().stick === 'fixed' ? stick : bar ? Math.min(stick, g.bar - 4) : Math.min(stick, Math.max(50, g.bar - 8)); // (one size, touched or not)
+    const sx = tall ? w * (aim ? .2 : .235) : Math.max(edge, rest / 2 + 4), sy = h - (tall ? Math.min(104, h * .23) : rest / 2 + 14);
+    set('stick', sx, sy, rest);
+    if (aim) set('aim', tall ? w * .8 : w - Math.max((g.barR || g.bar) / 2, rest / 2 + 4), sy, rest);
+    if (bar) homes.stick[0] = Math.max((g.barL || g.bar) / 2, rest / 2 + 4) * 1000 / w; // (K11-M: the aim stick, bottom right)
     if (ds.length) {
       const side = ds.length === 2;
-      const step = Math.min(button + 7, (tall ? w / 2 : w * .32) / (side ? 2 : 3), (h - 55) / 3);
-      const x = (side ? 1 : 1.5) * step + (tall ? 1 : 4), y = h - (side ? 1 : 1.5) * step - 8;
+      const step = Math.min(button + 7, (tall ? w / 2 : bar ? g.barL - 6 : w * .32) / (side ? 2 : 3), (h - 55) / 3);
+      const x = bar ? g.barL / 2 : (side ? 1 : 1.5) * step + (tall ? 1 : 4), y = h - (side ? 1 : 1.5) * step - 8; // (K11-M: sideways on a phone, in the middle of the left column)
       const points = side ? [[-.5, 0], [.5, 0]] : [[0, -1], [0, 1], [-1, 0], [1, 0]];
       ds.forEach((key, i) => set('b:' + key, x + step * points[i][0], y + step * points[i][1], step - 5));
     }
@@ -349,9 +371,9 @@
       // A stable thumb cluster below a grid of unit, upgrade or card shortcuts.
       const main = list.length <= 6 ? list.length : 4;
       const rows = Math.ceil(main / 2), dy = Math.min(button + 10, (h - 60) / Math.max(1, rows), h * (rows > 2 ? .17 : .21));
-      const dx = Math.min(w * .23, button + 15), d = Math.min(button, dx - 6, dy - 6);
+      const dx = Math.min(w * (aim ? .15 : .23), button + 15), d = Math.min(button, dx - 6, dy - 6);
       const bottom = h - dy / 2 - 8;
-      list.slice(0, main).forEach((key, i) => set(key, w * .76 + (i % 2 ? -.5 : .5) * dx, bottom - Math.floor(i / 2) * dy, d));
+      list.slice(0, main).forEach((key, i) => set(key, w * (aim ? .5 : .76) + (i % 2 ? -.5 : .5) * dx, bottom - Math.floor(i / 2) * dy, d)); // (two sticks: the buttons sit between them)
       const extras = list.slice(main).filter((key) => editing || !idleNow.has(key.startsWith('b:k:') ? key.slice(2) : key.slice(4)) || els.get(key)?.el.classList.contains('t-down'));
       const cols = Math.min(5, Math.max(3, Math.floor(w / (extras.length > 12 ? 64 : 69))), Math.max(1, extras.length));
       const n = Math.ceil(extras.length / cols);
@@ -376,13 +398,18 @@
           set(key, edge, 2 * gap + (i + .5) * 50, 44);
         }
       }
-      list.forEach((key, i) => set(key, w - Math.max(edge, d / 2 + 4) - Math.floor(i / n) * (d + 7), h - 5 - (i % n + .5) * pitch, d));
+      if (bar && !builder) { // (K11-M) sideways on a phone: the right column, then the left one; never a second column on the picture
+        const ex = w - Math.max((g.barR || g.bar) / 2, d / 2 + 4), lx = Math.max((g.barL || g.bar) / 2, d / 2 + 4), dTop = ds.length ? h - (ds.length === 2 ? 2 : 3) * Math.min(button + 7, (g.barL - 6) / (ds.length === 2 ? 2 : 3)) - 14 : h;
+        const rTop = 2 * gap + 4, rBot = aim ? sy - rest / 2 - 6 : h - 5, lTop = els.has('zin') ? 2 * gap + 4 : 4, lBot = Math.min(dTop, hasStick() ? sy - rest / 2 - 6 : h - 5);
+        const p2 = Math.min(button + 8, Math.max(d + 4, 40)), nR = Math.max(0, Math.floor((rBot - rTop) / p2)), nL = Math.max(0, Math.floor((lBot - lTop) / p2));
+        list.forEach((key, i) => { if (i < nR) set(key, ex, rBot - (i + .5) * p2, Math.min(d, p2 - 5)); else if (i - nR < nL) set(key, lx, lBot - (i - nR + .5) * p2, Math.min(d, p2 - 5)); else set(key, ex, rBot - (i % Math.max(1, nR) + .5) * p2, Math.min(d, p2 - 5)); });
+      } else list.forEach((key, i) => set(key, w - Math.max(edge, d / 2 + 4) - Math.floor(i / n) * (d + 7), h - 5 - (i % n + .5) * pitch, d));
     }
     return homes;
   }
   function place(key) {
     const s = safe(), L = S().layouts[gid] || {};
-    const l = L[pre() + key] || (s.mode === 'bar' && !alt() ? L[key] : null);
+    const l = L[pre() + key];
     if (!s.homes) s.homes = homesNow(s);
     const p = s.homes[key] || [500, 500, 100, 1, BASE, BASE];
     return l ? l.concat(p.slice(4)) : p;
@@ -396,7 +423,7 @@
   const flipX = (x) => (S().leftHanded ? 1000 - x : x);
 
   function position(it) {
-    if (stk && stk.it === it) return;
+    if ((stk && stk.it === it) || (ast && ast.it === it)) return;
     const s = safe(), p = place(it.key), width = Math.round(p[4] * p[2] / 100), ht = Math.round(p[5] * p[2] / 100);
     const pill = width !== ht, spatial = dirs().includes(it.key.slice(2)) || (gid === 'tictactoe' && it.kind === 'btn');
     let u = flipX(p[0]);
@@ -445,7 +472,8 @@
     if (!def || !layer) return;
     cancelAll();
     layer.replaceChildren(); els.clear();
-    if (hasStick()) add('stick', 'stick', 'Move stick', null, { knob: null, rest: true });
+    if (hasStick()) add('stick', 'stick', 'Move stick', null, { knob: null });
+    if (TUNED[gid] && TUNED[gid].aimStick && !alt()) add('aim', 'stick', 'Aim stick', null, { knob: null, aim: true }); // (K11-M: push it a way to aim and shoot that way)
     add('pause', 'small', '❚❚', null, { fn: () => { if (KP.host.paused) KP.host.resume(); else KP.host.pause(); } });
     add('more', 'small', '•••', null, { fn: openDrawer });
     if (hasWheel() && !(TUNED[gid] && TUNED[gid].wheel === false)) { const w = TUNED[gid] && TUNED[gid].wheel; if (w) { add('zin', 'btn', w[0], 'wheel:-1'); add('zout', 'btn', w[1], 'wheel:1'); } else { add('zin', 'small', '＋', 'wheel:-1'); add('zout', 'small', '－', 'wheel:1'); } }
@@ -479,7 +507,7 @@
     if (editing) { editDown(e, it); return; }
     if (KP.host.paused || KP.host.ended || !T.active()) return;
     try { it.el.setPointerCapture(e.pointerId); } catch (err) { /* window listeners still release it */ }
-    if (it.kind === 'stick') { if (!stk) stickDown(e, it); return; }
+    if (it.kind === 'stick') { if (it.aim) aimDown(e, it); else if (!stk) stickDown(e, it); return; }
     if (it.toggle && [...touches.values()].some((p) => p.it === it)) return;
     const p = { it, armed: rArmed };
     touches.set(e.pointerId, p);
@@ -498,6 +526,7 @@
   }
   function hudMove(e) {
     if (stk && stk.id === e.pointerId) { stickMove(e); return true; }
+    if (ast && ast.id === e.pointerId) { aimMove(e); return true; }
     const p = touches.get(e.pointerId);
     if (!p) return false;
     if (!T.canSlide(gid) || !p.it.code || p.it.kind !== 'btn') return true;
@@ -512,6 +541,7 @@
   }
   function hudUp(e, cancel) {
     if (stk && stk.id === e.pointerId) { stickOff(cancel); return true; }
+    if (ast && ast.id === e.pointerId) { aimOff(); return true; }
     const p = touches.get(e.pointerId);
     if (!p) return false;
     touches.delete(e.pointerId);
@@ -526,17 +556,13 @@
   let stk = null; // { id, it, ox, oy, held: Set }
   function stickDown(e, it) {
     const float = S().stick === 'float';
-    if (float) {
-      const sz = Math.max(64, Math.round(BASE * 2.1 * S().size / 100 * place(it.key)[2] / 100));
-      it.el.style.width = it.el.style.height = sz + 'px'; it.r = sz / 2;
-    }
     stk = { id: e.pointerId, it, ox: float ? e.clientX : it.cx + safe().left, oy: float ? e.clientY : it.cy + safe().top, held: new Set(), four: -1 };
     if (float) { const s = safe(); it.el.style.left = (e.clientX - s.left - it.r) + 'px'; it.el.style.top = (e.clientY - s.top - it.r) + 'px'; }
     it.el.classList.add('t-down');
     stickMove(e);
   }
   function stickMove(e) {
-    const it = stk.it, R = it.r * 0.85;
+    const it = stk.it, R = Math.max(it.r * 0.85, 34); // (K11-M: the thumb's travel does not shrink with a small stick)
     let dx = e.clientX - stk.ox, dy = e.clientY - stk.oy;
     const L = Math.hypot(dx, dy);
     if (L > R * 1.6 && S().stick === 'float') { // (K11-I: the floating stick follows a thumb that runs off it, so it never feels stuck)
@@ -551,7 +577,36 @@
     for (const c of stk.held) if (!want.has(c)) { lift(c); stk.held.delete(c); }
     for (const c of want) if (!stk.held.has(c)) { press(c); stk.held.add(c); }
   }
+  /* ---------- (K11-M) the aim stick: a second stick, for its own thumb; the game is told the way (inst.touchAim) ---------- */
+  let ast = null; // { id, it, ox, oy, on }
+  function aimDown(e, it) {
+    if (ast) return;
+    const float = S().stick === 'float';
+    ast = { id: e.pointerId, it, ox: float ? e.clientX : it.cx + safe().left, oy: float ? e.clientY : it.cy + safe().top, on: false };
+    if (float) { const s = safe(); it.el.style.left = (e.clientX - s.left - it.r) + 'px'; it.el.style.top = (e.clientY - s.top - it.r) + 'px'; }
+    it.el.classList.add('t-down');
+    aimMove(e);
+  }
+  function aimMove(e) {
+    const it = ast.it, R = Math.max(it.r * 0.85, 34);
+    let dx = e.clientX - ast.ox, dy = e.clientY - ast.oy; const L = Math.hypot(dx, dy);
+    if (L > R * 1.6 && S().stick === 'float') { const k = (L - R * 1.6) / L; ast.ox += dx * k; ast.oy += dy * k; dx = e.clientX - ast.ox; dy = e.clientY - ast.oy; const s = safe(); it.el.style.left = (ast.ox - s.left - it.r) + 'px'; it.el.style.top = (ast.oy - s.top - it.r) + 'px'; }
+    const l = Math.hypot(dx, dy); if (l > R) { dx *= R / l; dy *= R / l; }
+    it.knob.style.transform = 'translate(calc(-50% + ' + dx + 'px), calc(-50% + ' + dy + 'px))';
+    const on = Math.hypot(dx, dy) > R * 0.3; // (a little push aims and shoots; the middle does nothing)
+    if (on || ast.on) KP.host.touchAim(dx / R, dy / R, on);
+    if (on && !ast.on) buzz(8);
+    ast.on = on;
+  }
+  function aimOff() {
+    if (!ast) return;
+    const it = ast.it; ast = null;
+    KP.host.touchAim(0, 0, false);
+    it.el.classList.remove('t-down'); position(it);
+  }
+  T.aimOff = aimOff;
   function stickOff(cancel = false) {
+    aimOff();
     if (!stk) return;
     for (const c of stk.held) lift(c, cancel);
     const it = stk.it; stk = null;
@@ -566,7 +621,8 @@
   function toGame(cx, cy) {
     const c = document.getElementById('game-canvas'); if (!c || !def) return null;
     const r = c.getBoundingClientRect();
-    return { x: KP.clamp((cx - r.left) / r.width, 0, 1) * def.width, y: KP.clamp((cy - r.top) / r.height, 0, 1) * def.height };
+    const v = (KP.host && KP.host.view) || { w: def.width, h: def.height }; // (K11-M: the picture can change shape)
+    return { x: KP.clamp((cx - r.left) / r.width, 0, 1) * v.w, y: KP.clamp((cy - r.top) / r.height, 0, 1) * v.h };
   }
   function aimAt(cx, cy) { const p = toGame(cx, cy); if (!p) return; const m = KP.input.mouse; KP.input.point(p.x, p.y, p.x - m.x, p.y - m.y); }
   const onGame = (t) => !!t && !!def && (t.id === 'game-canvas' || t.classList.contains('game-stage') || t.classList.contains('game-canvas-3d'));
@@ -581,7 +637,9 @@
         e.preventDefault();
         const g = safe(), padTop = tall && layer.querySelector('.t-pad') && e.clientY >= g.top + g.y + g.padStart && e.clientY < g.top + g.y + g.padEnd;
         if (padTop) { e = padEv(e); pads.add(e.pointerId); } // (upright aim games: the top half of that space is a trackpad for the picture)
-        const st = els.get('stick'), lefty = !padTop && S().leftHanded ? e.clientX > (tall ? innerWidth * 0.45 : r.right) : e.clientX < (tall ? innerWidth * 0.55 : r.left);
+        const ai = els.get('aim'), half = ai ? 0.5 : 0.55, onRight = S().leftHanded ? e.clientX < (tall ? innerWidth * 0.5 : r.left) : e.clientX > (tall ? innerWidth * 0.5 : r.right);
+        if (!padTop && ai && !ast && onRight && S().stick === 'float' && !ai.el.classList.contains('t-hidden') && (!tall || e.clientY > g.top + g.y + g.h * 0.35)) { try { ai.el.setPointerCapture(e.pointerId); } catch (err) { /* */ } aimDown(e, ai); return; } // (K11-M: a thumb on the right is the aim stick)
+        const st = els.get('stick'), lefty = !padTop && S().leftHanded ? e.clientX > (tall ? innerWidth * (1 - half) : r.right) : e.clientX < (tall ? innerWidth * half : r.left);
         if (!padTop && st && !stk && lefty && S().stick === 'float' && !st.el.classList.contains('t-hidden')) { try { st.el.setPointerCapture(e.pointerId); } catch (err) { /* */ } stickDown(e, st); return; } // (a thumb anywhere there is the stick)
         if (!padTop) return;
       }
@@ -993,10 +1051,11 @@
       if (!def || !e || !/^(touch|controls)(\.|$)|^\*$/.test(e.changed)) return;
       const old = e.prev.touch;
       if (!T.wanted()) { cancelAll(); closeDrawer(); show(); return; }
-      if (!old || old.leftHanded !== S().leftHanded || old.alternate[gid] !== S().alternate[gid]) KP.host.fit();
+      if (!old || old.leftHanded !== S().leftHanded || old.size !== S().size || old.alternate[gid] !== S().alternate[gid]) KP.host.fit(); // (K11-M: the side columns follow the size)
       if (!built || !old || old.alternate[gid] !== S().alternate[gid] || e.changed === '*') build();
       else { layoutAll(); show(); }
     });
+    KP.on('game:fit', () => { if (def && built) layoutAll(); }); // (K11-M: the picture changed shape or size)
     KP.on('visible', () => awake());
     document.addEventListener('contextmenu', (e) => { if (document.body.classList.contains('touch-on') && e.target && e.target.closest && e.target.closest('#game-screen')) e.preventDefault(); }, true);
     if (coarse()) document.documentElement.classList.add('touched');
