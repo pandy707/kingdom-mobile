@@ -4,6 +4,10 @@
 (function (KP) {
   'use strict';
   KP.UPDATES = [
+    { id: 'K11-O', date: '2026-12-21', title: 'Phones: Bilge Blade and Ink Knight drawn tall upright', items: [
+      ['bilgeblade', 'Upright on a phone, a level is drawn tall and closer, and the dock board is two columns of levels that fill the screen.'],
+      ['inkknight', 'Upright on a phone, a page and the title are drawn tall and a third bigger. The writing desk and How to play keep their wide shape for now.'],
+      ['hub', 'A game drawn tall fits its picture again when a match starts or ends, so the controls get their full space.'] ] },
     { id: 'K11-N', date: '2026-12-21', title: 'Phones: Galaxy Ships menus fill the screen, bigger sticks', items: [
       ['galaxyships', 'Upright on a phone, the main menu, Settings and the saved-round box are drawn tall: one column of big buttons that fills the screen.'],
       ['hub', 'The move stick is half as big again. Sideways, its column is wider so it fits.'],

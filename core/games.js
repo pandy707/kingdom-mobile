@@ -230,7 +230,7 @@
       },
       render(alpha, dt) {
         if (!S.inst || !S.inst.render) return;
-        if (KP.touch && KP.touch.reserve && tallWanted() !== S.wantTall) { S.wantTall = tallWanted(); fit(); } // (K11-M: a game drawing tall only while it plays)
+        if (KP.touch && KP.touch.reserve && (tallWanted() !== S.wantTall || (S.tallOn && inMatch() !== S.tallMatch))) { S.wantTall = tallWanted(); S.tallMatch = inMatch(); fit(); } // (K11-O: the controls' space is bigger in a match, so a tall picture is fitted again when one starts or ends) // (K11-M: a game drawing tall only while it plays)
         S.g.setTransform(S.scale, 0, 0, S.scale, 0, 0);
         S.g.imageSmoothingEnabled = !S.def.pixelated;
         S.inst.render(alpha, dt);

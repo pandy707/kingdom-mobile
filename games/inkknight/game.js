@@ -5,14 +5,14 @@
   'use strict';
   const IK = globalThis.IK, A = IK.art, S = IK.sim, ID = 'inkknight', Z = 3;
   const { OL, GOLD, mk, R, P, disc, orb, blob, vgrad, anim, bob, build, text, tw, bigText, panel, THEME, tone, makeUI } = IK.kit;
-  const { VW, VH, DT, GAME, INKS, PAGES, INKC, INK_TAG, CAPES, WAX, WASP, BLOT, WORM, INK_ROWS, INK_SH, ITEMS, TUNE } = IK;
+  const { DT, GAME, INKS, PAGES, INKC, INK_TAG, CAPES, WAX, WASP, BLOT, WORM, INK_ROWS, INK_SH, ITEMS, TUNE } = IK;
   const { TAU, clamp, newRun, step, buildMask, mat, pageProgress } = S;
   THEME.edge = IK.PANEL.edge; THEME.fill = IK.PANEL.fill; // deep sepia panels with a parchment edge
 
   KP.registerGame({
     id: ID, name: 'Ink Knight', kind: 'progressive',
     description: 'A little knight runs across the pages of an old book. Draw bridges and ramps with your pen, but every line costs ink, and ink is your life.',
-    width: VW * Z, height: VH * Z, pixelated: true, hideHostTitle: true,
+    width: IK.VW * Z, height: IK.VH * Z, pixelated: true, hideHostTitle: true,
     icon: { rows: ['...GG...', '..GSSS..', '.SSSSSS.', '.SKKKSS.', '.SSSSSSQ', '..SSSSQ.', '.GGGGQ..', '.G..GN..'], palette: { G: '#22a066', S: '#a0a8bc', K: '#06070f', Q: '#efe8d6', N: '#2a2446' } },
     howTo: {
       goal: 'Run across the six pages of an old book to the purple bookmark at the end of each one. The lines you draw are solid, but every line costs ink, and your ink is your life.',
@@ -67,7 +67,13 @@
 
     create(ctx) {
       const low = () => ctx.quality === 'low';
-      const [buf, b] = mk(VW, VH);
+      const [buf, b] = mk(IK.VW, IK.VH);
+      /* (K11-O) upright on a phone the picture is drawn tall (IK.VW x IK.VH change). The title and the end cards are made for
+         320 x 180: they are drawn as they are, in the middle (OX, OY), and their buttons are moved there too. */
+      let OX = 0, OY = 0, RVW = 320, RVH = 180;
+      const tallV = () => IK.VH > IK.VW;
+      function boxNow() { const on = tallV() && (over === 'won' || over === 'dead' || (mode === 'menu' && !over)); OX = on ? Math.round((IK.VW - 320) / 2) : 0; OY = on ? Math.round((IK.VH - 180) / 2) : 0; }
+      function boxed(fn) { const w0 = IK.VW, h0 = IK.VH; RVW = w0; RVH = h0; b.save(); b.translate(OX, OY); IK.VW = 320; IK.VH = 180; try { fn(); } finally { IK.VW = w0; IK.VH = h0; b.restore(); } }
       const rand = Math.random; // looks only. Rules never use it (they use rnd(W))
       IK.out = ctx.audio; // every sound goes through the hub (its volume and mute)
       let sure = 0, mode = 'menu', over = null, t = 0, shake = 0, W = null, RES = null, pageDirty = false, deskMsg = '', deskMsgT = 0, noDraw = false;
@@ -148,7 +154,7 @@
       }
       function word(x, y, s, col) { if (!UI.o.words) return; if (WORDS.some((w) => w.s === s && w.t > 0.7 && Math.abs(w.x - x) < 30)) return; for (const w of WORDS) if (Math.abs(w.x - x) < 40 && Math.abs(w.y - (y - 4)) < 8) w.y -= 8; WORDS.push({ x, y, s, col: col || '#ffffff', t: 1.1 }); }
       function ring(x, y, col, r) { if (fxK()) RINGS.push({ x, y, col, r: r || 2, t: 0.45 }); }
-      const near = (x, y) => x > cam.x - 40 && x < cam.x + VW + 40 && y > cam.y - 40 && y < cam.y + VH + 40;
+      const near = (x, y) => x > cam.x - 40 && x < cam.x + IK.VW + 40 && y > cam.y - 40 && y < cam.y + IK.VH + 40;
       let nomT = 0, burnT = 0;
       function juice(e) {
         const K = W.k, ic = INKC[W.c || 0];
@@ -225,7 +231,7 @@
         }
         // where the pen is: the mouse, or the right stick moving it (the hub hands the game its sticks in a page)
         const s2 = UI.stick2(), m = UI.mouse;
-        if (s2.x || s2.y) { pen.pad = true; pen.sx = clamp(pen.sx + s2.x * UI.o.penSp * dt, 0, VW - 1); pen.sy = clamp(pen.sy + s2.y * UI.o.penSp * dt, 0, VH - 1); }
+        if (s2.x || s2.y) { pen.pad = true; pen.sx = clamp(pen.sx + s2.x * UI.o.penSp * dt, 0, IK.VW - 1); pen.sy = clamp(pen.sy + s2.y * UI.o.penSp * dt, 0, IK.VH - 1); }
         if (m.x !== pen.lastMX || m.y !== pen.lastMY) { pen.lastMX = m.x; pen.lastMY = m.y; if (m.inside) { pen.pad = false; pen.sx = m.x; pen.sy = m.y; } }
         const wx = Math.round(cam.x + pen.sx), wy = Math.round(cam.y + pen.sy);
         if (!UI.down('draw')) noDraw = false; // (a click that pressed a button does not also draw)
@@ -255,9 +261,9 @@
 
       function camTo(snap, dt) {
         const pg = PAGES[W.pg], K = W.k, lead = UI.o.cam === 'lead' ? K.face * 36 : 0;
-        const tx = K.x + 3 - VW / 2 + lead, ty = K.y + 5 - VH / 2 + 12, k = snap ? 1 : Math.min(1, (dt || DT) * 4);
+        const tx = K.x + 3 - IK.VW / 2 + lead, ty = K.y + 5 - IK.VH / 2 + 12, k = snap ? 1 : Math.min(1, (dt || DT) * 4);
         cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
-        cam.x = clamp(cam.x, 0, Math.max(0, pg.w - VW)); cam.y = clamp(cam.y, Math.min(0, pg.h - VH), Math.max(0, pg.h - VH));
+        cam.x = clamp(cam.x, 0, Math.max(0, pg.w - IK.VW)); cam.y = clamp(cam.y, Math.min(0, pg.h - IK.VH), Math.max(0, pg.h - IK.VH));
       }
       function stepFx(dt) {
         FX = FX.filter((p) => {
@@ -267,7 +273,7 @@
         });
         WORDS = WORDS.filter((w) => { w.y -= 14 * dt; return (w.t -= dt) > 0; });
         RINGS = RINGS.filter((r) => { r.r += 40 * dt; return (r.t -= dt) > 0; });
-        if (W && !W.done && fxK() && rand() < 0.15) { const x = cam.x + rand() * VW; if (W.fl < cam.y + VH + 4) FX.push({ x, y: W.fl + 3, vx: 0, vy: -12, t: 0.5, m: 0.5, col: '#6a62a0', gr: 0, sz: 1 }); }
+        if (W && !W.done && fxK() && rand() < 0.15) { const x = cam.x + rand() * IK.VW; if (W.fl < cam.y + IK.VH + 4) FX.push({ x, y: W.fl + 3, vx: 0, vy: -12, t: 0.5, m: 0.5, col: '#6a62a0', gr: 0, sz: 1 }); }
       }
 
 
@@ -289,7 +295,7 @@
         ctx.achieve('nib');
       }
       UI.setLayout(() => {
-        const B = (x, y, w, label, fn, o) => UI.btn(Object.assign({ x, y, w, h: 13, label, fn }, o));
+        boxNow(); const B = (x, y, w, label, fn, o) => UI.btn(Object.assign({ x: x + OX, y: y + OY, w, h: 13, label, fn }, o));
         if (over === 'help') { B(120, 152, 80, 'BACK', () => open(null)); return; }
         if (over === 'won') { if (!RES.last) B(98, 138, 124, 'TO THE DESK', toDesk, { main: true, h: 15 }); else B(98, 138, 124, 'THE END', toDesk, { main: true, h: 15 }); B(98, 156, 60, 'AGAIN', () => startPage(W.pg)); B(162, 156, 60, 'MENU', () => toMenu()); return; }
         if (over === 'dead') { B(98, 112, 124, 'TRY AGAIN', () => startPage(W.pg), { main: true, h: 15 }); B(98, 130, 60, 'DESK', toDesk); B(162, 130, 60, 'MENU', () => toMenu()); return; }
@@ -337,7 +343,7 @@
         const pg = PAGES[W.pg], cx = Math.round(cam.x), cy = Math.round(cam.y);
         const pageC = A.pagePic(W.pg, UI.o.paper, UI.o.ruled, pageDirty); pageDirty = false;
         A.flushInk();
-        if (!behind) { let c; [behind, c] = mk(VW, VH); vgrad(c, 0, 0, VW, VH, ['#1a1016', '#2a1a16']); }
+        if (!behind) { let c; [behind, c] = mk(IK.VW, IK.VH); vgrad(c, 0, 0, IK.VW, IK.VH, ['#1a1016', '#2a1a16']); }
         b.drawImage(behind, 0, 0); // the desk, if any shows past the page
         b.drawImage(pageC, -cx, -cy);
         const ex = pg.exit[0] - cx, ey = pg.exit[1] - cy;
@@ -348,7 +354,7 @@
         for (const L of W.lines) {
           const p = L.p, dying = (L.c === 1 && L.age > INKS[1].life - 1.5) || (L.c === 2 && L.age > INKS[2].life - 2);
           for (let i = 0; i < p.length; i += 2) {
-            const x = p[i] - cx, y = p[i + 1] - cy; if (x < -4 || y < -8 || x > VW + 4 || y > VH + 4) continue; const n = i >> 1;
+            const x = p[i] - cx, y = p[i + 1] - cy; if (x < -4 || y < -8 || x > IK.VW + 4 || y > IK.VH + 4) continue; const n = i >> 1;
             if (L.c === 1 && (n + Math.floor(t * 12)) % 5 === 0) { const h = 1 + ((n * 7 + Math.floor(t * 15)) % 3); R(b, x, y - L.w - h, 1, h, dying ? '#8a8070' : '#ffb03a'); P(b, x, y - L.w - h - 1, dying ? '#5a5048' : '#fff0a0'); }
             if (L.c === 2 && (n * 3 + Math.floor(t * 6)) % 11 === 0) P(b, x + Math.round(Math.sin(t * 3 + n)), y - ((t * 14 + n * 5) % 6), '#ffffff');
             if (L.c === 3 && (n * 5 + Math.floor(t * 4)) % 37 === 0) { P(b, x, y - L.w - 1, '#ffffff'); P(b, x - 1, y - L.w, '#fff2a8'); P(b, x + 1, y - L.w, '#fff2a8'); }
@@ -359,7 +365,7 @@
         for (const p of W.pots) if (!p.got) { const y = p.y - cy + bob(t + p.x, 3, 1); blob(b, p.x - cx, y, 8, 8, 'rgba(176,224,255,0.5)', 0.6); A.potPic(b, p.x - cx, y); }
         for (const s of W.seals) if (s.got !== 1) A.sealPic(b, s.x - cx, s.y - cy + bob(t + s.x, 2.5, 1), s.got === 2);
         for (const e of W.en) {
-          const fl = e.dead > 0, x = e.x - cx, y = e.y - cy; if (x < -20 || x > VW + 20 || y < -20 || y > VH + 20) continue;
+          const fl = e.dead > 0, x = e.x - cx, y = e.y - cy; if (x < -20 || x > IK.VW + 20 || y < -20 || y > IK.VH + 20) continue;
           if (fl && Math.floor(e.dead * 20) % 2) continue;
           if (e.kind === 'blot') A.blot(b, x + e.w / 2, y + e.h, e, fl); else if (e.kind === 'worm') A.worm(b, x + e.w / 2, y + e.h, e, fl); else A.wasp(b, x + e.w / 2, y + e.h / 2 + bob(t + e.ph, 9, 1), e, fl);
         }
@@ -428,7 +434,7 @@
         }
         // page progress: name, a ribbon track to the bookmark, the seals
         if (UI.on('page')) {
-          const pg = PAGES[W.pg], tw0 = Math.round(80 * k), w = tw0 + 10, x = VW - w - 2, y = 2, h = 26;
+          const pg = PAGES[W.pg], tw0 = Math.round(80 * k), w = tw0 + 10, x = IK.VW - w - 2, y = 2, h = 26;
           panel(H, x, y, w, h);
           text(H, 'P' + (W.pg + 1) + ' ' + pg.name, x + 4, y + 3, '#e8dcc0', { sm: true, fit: w - 8 });
           const ty = y + 11, f = pageProgress(W);
@@ -444,7 +450,7 @@
         if (UI.on('flood') && UI.o.rise > 0) {
           const pg = PAGES[W.pg], gap = Math.round(W.fl - (K.y + K.h)), wait = pg.delay - W.t, danger = wait <= 0 && gap < 40;
           const s1 = wait > 0 ? 'THE INK STIRS IN ' + Math.ceil(wait) : danger ? 'INK RISING! ' + Math.max(0, gap) + ' BELOW' : 'INK ' + gap + ' BELOW';
-          const w = tw(s1, 1, sm) + 18, h = th + 6, x = Math.round(VW / 2 - w / 2), y = VH - h - 2;
+          const w = tw(s1, 1, sm) + 18, h = th + 6, x = Math.round(IK.VW / 2 - w / 2), y = IK.VH - h - 2;
           panel(H, x, y, w, h, danger && UI.blink(t));
           for (let i = 0; i < 3; i++) R(H, x + 4 + i, y + 3 + i, 5 - i * 2, 1, danger ? '#ff9a7a' : '#8a7ad8');
           text(H, s1, x + 13, y + 3, danger ? (UI.blink(t) ? '#ff9a7a' : '#ffffff') : '#c8c0e8', { sh: null, sm });
@@ -453,7 +459,7 @@
         // what the line in hand costs
         if (UI.on('cost') && (W.pen || pen.anchor || UI.inSettings)) {
           let c = 0; if (W.pen) c = W.pen.cost; else if (!pen.anchor) c = 0; else if (pen.anchor) { const [ax, ay] = pen.anchor; c = Math.hypot(cam.x + pen.sx - ax, cam.y + pen.sy - ay) * INKS[W.c].cost * (W.prof.fine ? 0.75 : 1) * UI.o.drain; }
-          const s1 = '-' + Math.round(c), w = tw(s1, 1, true) + 6, x = clamp(Math.round(pen.sx + 8), 0, VW - w), y = clamp(Math.round(pen.sy + 6), 0, VH - 9);
+          const s1 = '-' + Math.round(c), w = tw(s1, 1, true) + 6, x = clamp(Math.round(pen.sx + 8), 0, IK.VW - w), y = clamp(Math.round(pen.sy + 6), 0, IK.VH - 9);
           panel(H, x, y, w, 9); text(H, s1, x + 3, y + 2, c > W.ink - 1 ? '#ff9a7a' : INKC[W.c][2], { sh: null, sm: true });
           UI.piece('cost', x, y, w, 9);
         }
@@ -472,13 +478,13 @@
         A.blot(b, 70 + Math.sin(t * 0.5) * 30, 160, { ph: 1 }, false);
         A.wasp(b, 120 + Math.sin(t * 0.8) * 16, 140 + Math.sin(t * 1.7) * 5, { dir: Math.cos(t * 0.8) > 0 ? 1 : -1, mad: 0 }, false);
         for (let i = 0; i < 3; i++) { const fx = 280 - ((t * 9 + i * 40) % 120), fy = 120 - ((t * 7 + i * 50) % 120); P(b, fx, fy, 'rgba(255,220,150,0.6)'); } // dust in the candlelight
-        R(b, 0, 0, VW, 54, 'rgba(10,6,12,0.25)');
-        bigText(b, GAME.title, VW / 2, 12, 3, INK_ROWS, INK_SH);
+        R(b, 0, 0, IK.VW, 54, 'rgba(10,6,12,0.25)');
+        bigText(b, GAME.title, IK.VW / 2, 12, 3, INK_ROWS, INK_SH);
         for (let i = 0; i < 4; i++) { const dx = 82 + i * 51, dl = (Math.floor(t * 1.5 + i * 1.7) % 5); if (dl < 3) R(b, dx, 38 + dl * 2, 1, 2, '#6450b8'); } // the title drips
-        text(b, GAME.tag, VW / 2, 44, '#f0d8a8', { a: 'c', sm: UI.msm() });
+        text(b, GAME.tag, IK.VW / 2, 44, '#f0d8a8', { a: 'c', sm: UI.msm() });
         const d = D(), found = d.found.reduce((s, v) => s + ((v & 1) + ((v >> 1) & 1) + ((v >> 2) & 1)), 0);
-        text(b, 'PAGES DONE ' + d.done + '/' + PAGES.length + '  SEALS ' + d.seals + '  FOUND ' + found + '/18', 96, 171, '#5a4a3a', { a: 'c', sh: null, sm: true });
-        text(b, UI.run ? 'SAVED: PAGE ' + (UI.run.pg + 1) : d.deaths ? 'INK SPILT ' + d.deaths + ' TIMES' : 'A STORY IN INK', 232, 171, UI.run ? '#7a3a6a' : '#5a4a3a', { a: 'c', sh: null, sm: true });
+        text(b, 'PAGES DONE ' + d.done + '/' + PAGES.length + '  SEALS ' + d.seals + '  FOUND ' + found + '/18', OX < 0 ? 160 : 96, 171, '#5a4a3a', { a: 'c', sh: null, sm: true });
+        text(b, UI.run ? 'SAVED: PAGE ' + (UI.run.pg + 1) : d.deaths ? 'INK SPILT ' + d.deaths + ' TIMES' : 'A STORY IN INK', OX < 0 ? 160 : 232, OX < 0 ? 186 : 171, UI.run ? '#7a3a6a' : '#5a4a3a', { a: 'c', sh: null, sm: true });
       }
 
       function deskStatic(c) {
@@ -506,14 +512,14 @@
       let deskC = null, deskKey = '';
       function drawDesk() {
         if (!A.deskBg) A.buildDesk();
-        b.drawImage(A.deskBg, 0, 0); A.candle(30, 88); R(b, 0, 0, VW, VH, 'rgba(10,6,12,0.45)');
-        const key = JSON.stringify(D()); if (key !== deskKey || !deskC) { deskKey = key; let c; [deskC, c] = mk(VW, VH); deskStatic(c); }
+        b.drawImage(A.deskBg, 0, 0); A.candle(30, 88); R(b, 0, 0, IK.VW, IK.VH, 'rgba(10,6,12,0.45)');
+        const key = JSON.stringify(D()); if (key !== deskKey || !deskC) { deskKey = key; let c; [deskC, c] = mk(IK.VW, IK.VH); deskStatic(c); }
         b.drawImage(deskC, 0, 0);
-        text(b, 'THE WRITING DESK', VW / 2, 6, GOLD, { a: 'c' });
+        text(b, 'THE WRITING DESK', IK.VW / 2, 6, GOLD, { a: 'c' });
         A.sealPic(b, 268, 10, false); text(b, 'X ' + D().seals, 276, 7, '#ffffff');
-        if (deskMsgT > 0) text(b, deskMsg, VW / 2, 142 - 0, '#ffffff', { a: 'c', sm: true });
+        if (deskMsgT > 0) text(b, deskMsg, IK.VW / 2, 142 - 0, '#ffffff', { a: 'c', sm: true });
       }
-      function drawOverlay(title, x, y, w, h, col) { R(b, 0, 0, VW, VH, 'rgba(10,6,12,0.6)'); panel(b, x, y, w, h); text(b, title, VW / 2, y + 6, col || GOLD, { a: 'c' }); }
+      function drawOverlay(title, x, y, w, h, col) { R(b, -OX, -OY, Math.max(IK.VW, RVW), Math.max(IK.VH, RVH), 'rgba(10,6,12,0.6)'); panel(b, x, y, w, h); text(b, title, IK.VW / 2, y + 6, col || GOLD, { a: 'c' }); }
       function drawWon() {
         drawOverlay(RES.last ? 'THE BOOK IS WRITTEN!' : 'PAGE ' + (W.pg + 1) + ' DONE!', 70, 22, 180, 152);
         const L = (y, a, v, col) => { text(b, a, 84, y, '#c8c0b0', { sh: null }); text(b, v, 236, y, col || '#ffffff', { a: 'r', sh: null }); };
@@ -524,28 +530,29 @@
         L(76, 'INK LEFT BONUS', RES.first ? '+' + RES.bonus + ' SEALS' : 'FIRST TIME ONLY', RES.first ? GOLD : '#8a8070');
         W.seals.forEach((s, i) => A.sealPic(b, 140 + i * 14, 92, s.got !== 1));
         let y = 106;
-        if (RES.low < 4) { text(b, 'BY ONE DROP OF INK!', VW / 2, y, Math.floor(t * 4) % 2 ? '#ff9a7a' : '#ffffff', { a: 'c' }); y += 10; }
+        if (RES.low < 4) { text(b, 'BY ONE DROP OF INK!', IK.VW / 2, y, Math.floor(t * 4) % 2 ? '#ff9a7a' : '#ffffff', { a: 'c' }); y += 10; }
         if (RES.newInk > 0) { orb(b, 104, y + 3, 3, INKC[RES.newInk]); text(b, 'NEW INK: ' + INKS[RES.newInk].name, 112, y, INKC[RES.newInk][2]); y += 10; }
-        else if (RES.cape > 0 && y < 126) { text(b, 'NEW CAPE: ' + CAPES[RES.cape][0], VW / 2, y, CAPES[RES.cape][1][2], { a: 'c' }); y += 10; }
+        else if (RES.cape > 0 && y < 126) { text(b, 'NEW CAPE: ' + CAPES[RES.cape][0], IK.VW / 2, y, CAPES[RES.cape][1][2], { a: 'c' }); y += 10; }
       }
       function drawDead() {
         drawOverlay(W.why === 'RAN DRY' ? 'YOU RAN DRY' : W.why === 'FELL OFF THE PAGE' ? 'OFF THE PAGE' : 'SWALLOWED BY INK', 76, 40, 168, 108, '#ff9a7a');
         const hint = W.why === 'FELL OFF THE PAGE' ? ['A LINE UNDER YOUR FEET IS CHEAPER', 'THAN A FALL. DRAW THE BRIDGE', 'BEFORE YOU RUN AT THE GAP'] : W.why === 'SWALLOWED BY INK' && W.prof.inks < 3 ? ['THE INK RISES ALL THE TIME.', 'SPEND LESS TIME STILL. RAMPS', 'UP ARE WORTH THEIR INK'] : W.why === 'RAN DRY' ? ['HITS SPILL INK. POTS AND SQUASHED', 'BLOTS GIVE IT BACK. RUB OUT OLD', 'LINES FOR HALF THEIR INK'] : ['THE INK RISES ALL THE TIME.', 'SPEND LESS TIME STILL. A BLUE', 'LINE IS THE FASTEST WAY UP'];
-        hint.forEach((l, i) => text(b, l, VW / 2, 58 + i * 9, '#c8c0b0', { a: 'c', sh: null, sm: true }));
-        text(b, 'PAGE ' + (W.pg + 1) + ': ' + Math.round(pageProgress(W) * 100) + '% OF THE WAY', VW / 2, 92, '#ffffff', { a: 'c', sm: true });
+        hint.forEach((l, i) => text(b, l, IK.VW / 2, 58 + i * 9, '#c8c0b0', { a: 'c', sh: null, sm: true }));
+        text(b, 'PAGE ' + (W.pg + 1) + ': ' + Math.round(pageProgress(W) * 100) + '% OF THE WAY', IK.VW / 2, 92, '#ffffff', { a: 'c', sm: true });
       }
 
 
       function render() {
         A.live(t, W, D().cape, b);
         const k = UI.shakeK() * shake * 4, sx = Math.round((rand() - 0.5) * k), sy = Math.round((rand() - 0.5) * k);
-        if (mode === 'menu') drawTitle();
+        if (mode === 'menu' && OY) { R(b, 0, 0, IK.VW, OY + 1, '#0c0810'); R(b, 0, OY + 179, IK.VW, IK.VH, '#3a2418'); boxed(drawTitle); } // (K11-O: the desk's own colours above and below)
+        else if (mode === 'menu') drawTitle();
         else if (mode === 'desk') drawDesk();
         else { b.save(); b.translate(sx, sy); drawWorld(); b.restore(); UI.hudBegin(); drawHud(); UI.hudEnd(b); }
         if (!UI.inSettings) {
-          if (over === 'won') drawWon();
-          if (over === 'dead') drawDead();
-          if (over === 'help') { drawOverlay('HOW TO PLAY', 26, 14, 268, 160); GAME.help.forEach((l0, i) => { const ks = [['jump'], [], [], [], ['#erase'], ['inkL', 'inkR']][i] || []; let l = l0; for (const a of ks) l = l.replace('#', a[0] === '#' ? k2(a.slice(1)) : UI.keyOf(a)); text(b, l, VW / 2, 30 + i * 14, i % 2 ? '#e8dcc0' : '#ffffff', { a: 'c', sh: null, fit: 258, sm: UI.msm() }); }); }
+          if (over === 'won') boxed(drawWon);
+          if (over === 'dead') boxed(drawDead);
+          if (over === 'help') { drawOverlay('HOW TO PLAY', 26, 14, 268, 160); GAME.help.forEach((l0, i) => { const ks = [['jump'], [], [], [], ['#erase'], ['inkL', 'inkR']][i] || []; let l = l0; for (const a of ks) l = l.replace('#', a[0] === '#' ? k2(a.slice(1)) : UI.keyOf(a)); text(b, l, IK.VW / 2, 30 + i * 14, i % 2 ? '#e8dcc0' : '#ffffff', { a: 'c', sh: null, fit: 258, sm: UI.msm() }); }); }
         }
         UI.draw(b, t);
         const g = ctx.g; g.imageSmoothingEnabled = false; g.fillStyle = '#000'; g.fillRect(0, 0, ctx.width, ctx.height); g.drawImage(buf, 0, 0, ctx.width, ctx.height);
@@ -576,8 +583,13 @@
         touchCancel(code) { if (!code || code === '@draw') { pen.anchor = null; if (W) W.pen = null; } },
         onPause() { keepRun(); },
         onResume() { noDraw = true; },
-        onResize() {},
-        destroy() { keepRun(); if (IK.out === ctx.audio) IK.out = null; },
+        onResize() { // (K11-O) the host changed the picture's shape
+          const w = Math.round(ctx.width / Z), h = Math.round(ctx.height / Z); if (w === IK.VW && h === IK.VH) return;
+          IK.VW = w; IK.VH = h; buf.width = w; buf.height = h; b.imageSmoothingEnabled = false; behind = null; if (W && mode === 'play') camTo(true); UI.relayout();
+        },
+        // (K11-O) upright: a page and the title 240 pixels wide (bigger), but not the desk or How to play (too wide) yet
+        tallNow: () => (mode === 'desk' || over === 'help' ? false : 720),
+        destroy() { keepRun(); if (IK.out === ctx.audio) IK.out = null; IK.VW = 320; IK.VH = 180; },
       };
     },
   });

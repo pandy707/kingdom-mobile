@@ -3,7 +3,7 @@
    the page and its files always match. A new version (a new sw.js) fills a new store in the background and is used the
    next time the app is opened.
    VERSION must match KP.VERSION's stage (tools/k11e-test.mjs checks it): a new one throws the old store away. */
-const VERSION = 'K11-N';
+const VERSION = 'K11-O';
 // Refresh the cached input and game scripts together, even on the same release stage.
 const STORE = 'kp-' + VERSION + '-touch1';
 const EXTRA = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'vendor/three.min.js', 'vendor/cannon.min.js'];

@@ -256,7 +256,7 @@
      cfg: { ctx, key, rows, tabs, pieces, data, keyList: [[name, action]], act: { ok, back, tabL, tabR, click, alt }, onOpt, quiet, tipY, blinkPiece }
      =================================================================================================================== */
   function makeUI(cfg) {
-    const VW = 320, VH = 180, ctx = cfg.ctx, inp = ctx.input, ZK = ctx.width / VW;
+    const ctx = cfg.ctx, inp = ctx.input, ZK = 3; // (K11-O: the picture's size is IK.VW x IK.VH, read live; 3 screen px a pixel)
     const ACTS = Object.assign({ ok: ['ok'], back: ['back'], tabL: ['tabL'], tabR: ['tabR'], click: 'draw', alt: 'erase' }, cfg.act || {});
     const clone = (v) => JSON.parse(JSON.stringify(v));
 
@@ -294,7 +294,7 @@
     function readMouse() {
       const m = inp.mouse, x = m.x / ZK, y = m.y / ZK;
       if (lmx !== null && (x !== lmx || y !== lmy)) mouse.moved = true; // (the hub's controller cursor moves it too: no mousemove event needed)
-      lmx = x; lmy = y; mouse.x = x; mouse.y = y; mouse.inside = !!m.inside && x >= 0 && y >= 0 && x < VW && y < VH;
+      lmx = x; lmy = y; mouse.x = x; mouse.y = y; mouse.inside = !!m.inside && x >= 0 && y >= 0 && x < IK.VW && y < IK.VH;
       const d0 = inp.keyDown('Mouse0'), d2 = inp.keyDown('Mouse2');
       mouse.click = (d0 && !l0) || pressed(ACTS.click); mouse.rclick = (d2 && !l2) || pressed(ACTS.alt);
       mouse.down = d0 || down(ACTS.click); mouse.rdown = d2 || down(ACTS.alt); l0 = d0; l2 = d2; mouse.wheel = m.wheel || 0;
@@ -338,7 +338,7 @@
     }
 
     /* ---------- SETTINGS: a side panel with tabs over the live game ---------- */
-    const PW = 130, RW = PW - 6, px = () => (o.side === 'left' ? 2 : VW - PW - 2);
+    const PW = 130, RW = PW - 6, px = () => (o.side === 'left' ? 2 : IK.VW - PW - 2);
     const cyc = (k, name, vals, names, more) => Object.assign({ k, name, vals, names }, more || {});
     const ONOFF = [[true, false], ['ON', 'OFF']];
     const TABS = () => [
@@ -364,7 +364,7 @@
     function change(k, v) { o[k] = v; store(); syncSound(); if (cfg.onOpt) cfg.onOpt(k, v); relayout(); }
     function seeSet(v) { change('see', Math.max(0, Math.min(SEE_MAX, v))); }
     function setLayout() {
-      if (set.peek) { btn({ x: 0, y: 0, w: VW, h: VH, id: 'peek', label: '', ghost: true, fn: () => { set.peek = false; relayout(); } }); return; }
+      if (set.peek) { btn({ x: 0, y: 0, w: IK.VW, h: IK.VH, id: 'peek', label: '', ghost: true, fn: () => { set.peek = false; relayout(); } }); return; }
       const X = px(), tabs = TABS(), tw0 = Math.floor(RW / tabs.length);
       tabs.forEach((tb, i) => btn({ x: X + 3 + i * tw0, y: 15, w: tw0 - 1, h: 11, id: 'tab' + i, label: tb.name, tab: i === set.tab, isTab: true, fn: () => { set.tab = i; relayout(); } }));
       let n = 0; const Y = () => 29 + n++ * 12, T = tabs[set.tab];
@@ -385,7 +385,7 @@
       }
       // one font size per list: if any row needs the small font to fit, all rows (and all tabs) use it
       for (const grp of [btns.filter((q) => q.isTab), btns.filter((q) => !q.isTab && q.w > 40)]) if (grp.some((q) => tw(q.label, 1) > q.w - 4)) grp.forEach((q) => { q.sm = true; });
-      const by = VH - 15;
+      const by = IK.VH - 15;
       btn({ x: X + 3, y: by, w: 42, h: 11, id: 'reset', label: set.sure > 0 ? 'SURE?' : 'RESET ALL', tip: 'EVERY SETTING BACK TO START (KEYS ARE THE HUB\'S)', fn: () => { if (!(set.sure > 0)) { set.sure = 3; relayout(); return; } set.sure = 0; Object.assign(o, OPT0); store(); syncSound(); if (cfg.onOpt) cfg.onOpt('*'); relayout(); } });
       btn({ x: X + 47, y: by, w: 28, h: 11, id: 'peek', label: 'PEEK', tip: 'HIDE THIS PANEL TO SEE IT ALL', fn: () => { set.peek = true; relayout(); } });
       btn({ x: X + 77, y: by, w: 14, h: 11, id: 'side', label: o.side === 'left' ? '>' : '<', tip: 'MOVE THIS PANEL TO THE OTHER SIDE', fn: () => change('side', o.side === 'left' ? 'right' : 'left') });
@@ -393,8 +393,8 @@
     }
 
     /* ---------- the HUD layer ---------- */
-    const [hudC, H] = mk(VW, VH), pk = {};
-    function hudBegin() { H.clearRect(0, 0, VW, VH); for (const k in pk) delete pk[k]; }
+    const [hudC, H] = mk(360, 560), pk = {}; // (big enough for any shape; only the top left IK.VW x IK.VH is used)
+    function hudBegin() { H.clearRect(0, 0, hudC.width, hudC.height); for (const k in pk) delete pk[k]; }
     const on = (id) => o['hud_' + id] !== false;
     function piece(id, x, y, w, h) { (pk[id] = pk[id] || []).push({ x, y, w, h }); } // call it more than once for a piece in several parts
     function hudEnd(g) { g.globalAlpha = 1 - o.see / 100; g.drawImage(hudC, 0, 0); g.globalAlpha = 1; }
@@ -448,17 +448,17 @@
     }
     function draw(g, t) {
       T = t; const h = hot();
-      if (set && !set.peek) { const X = px(); panel(g, X, 1, PW, VH - 2); text(g, 'SETTINGS', X + 5, 5, GOLD, { sm: msm() }); }
+      if (set && !set.peek) { const X = px(); panel(g, X, 1, PW, IK.VH - 2); text(g, 'SETTINGS', X + 5, 5, GOLD, { sm: msm() }); }
       btns.forEach((q, i) => drawB(g, q, i === h));
-      if (set && set.peek) text(g, 'CLICK ANYWHERE TO GO BACK', VW / 2, VH - 10, GOLD, { a: 'c' });
+      if (set && set.peek) text(g, 'CLICK ANYWHERE TO GO BACK', IK.VW / 2, IK.VH - 10, GOLD, { a: 'c' });
       if (set && !set.peek && h >= 0) {
         const q = btns[h];
         let under = false; const X = px();
         if (q.hl) for (const id in pk) if (q.hl === '*' || q.hl === id) for (const p of pk[id]) { if (q.hl !== '*' && p.x + p.w > X && p.x < X + PW) under = true; else ants(g, p, t); }
         const words = under ? 'IT IS BEHIND THIS PANEL: PRESS ' + (o.side === 'left' ? '>' : '<') + ' OR PEEK' : q.tip;
-        if (words && (o.tips !== 'off' || under)) { const free = o.side === 'left' ? (PW + VW) / 2 : (VW - PW) / 2; tipBox(g, words, free, VH - 30, VW - PW - 30); }
+        if (words && (o.tips !== 'off' || under)) { const free = o.side === 'left' ? (PW + IK.VW) / 2 : (IK.VW - PW) / 2; tipBox(g, words, free, IK.VH - 30, IK.VW - PW - 30); }
       }
-      if (!set && tipNow && !tipHold && !(cfg.quiet && cfg.quiet())) tipBox(g, tipNow.s, VW / 2, tipY, 220); // cfg.quiet(): true on end screens, shops, cut-scenes
+      if (!set && tipNow && !tipHold && !(cfg.quiet && cfg.quiet())) tipBox(g, tipNow.s, IK.VW / 2, tipY, 220); // cfg.quiet(): true on end screens, shops, cut-scenes
     }
 
     return {

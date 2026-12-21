@@ -2,7 +2,8 @@
    the drawing in art.js. The world is drawn into a 320 x 180 picture and scaled up 3x; the words are drawn on top at 960 x 540. */
 (function () {
   'use strict';
-  const BL = globalThis.BL, A = BL.art, ID = 'bilgeblade', W = 960, H = 540, VW = BL.W, VH = BL.H, Z = W / VW;
+  const BL = globalThis.BL, A = BL.art, ID = 'bilgeblade', Z = 3;
+  let W = 960, H = 540, VW = BL.W, VH = BL.H; // (K11-O) the picture can change shape: upright on a phone it is drawn tall
   const UI = 'ui-monospace, "Cascadia Mono", Consolas, monospace';
   const hyp = Math.hypot, cl = (v, a, b) => (v < a ? a : v > b ? b : v);
   const fmt = (s) => { s = Math.max(0, s); const m = Math.floor(s / 60), r = s - m * 60; return m + ':' + (r < 10 ? '0' : '') + r.toFixed(1); };
@@ -70,7 +71,8 @@
       const opts = () => P.data().opts;
       let mode = 'board', over = null, btns = [], t = 0, lvl = P.next(), R = null, res = null, cam = { x: 0, y: 0 }, shake = 0, seed = 1;
       let floor = null, stains = null, parts = [], pops = [], cardT = 0, tideT = 0, said = {};
-      let rackMsg = '';
+      let rackMsg = '', OX = 0, OY = 0; // (K11-O) OX, OY: where a box made for 960 x 540 sits in a tall picture
+      const tall = () => H > W;
       let acc = 0, q = {}, slowNow = 1, trail = [], whoosh = 0; /* (K7-O) the slow-mo clock, presses kept for the next step, the blade's trail */
       const buf = document.createElement('canvas'); buf.width = VW; buf.height = VH; const b = buf.getContext('2d');
       const dark = document.createElement('canvas'); dark.width = VW; dark.height = VH; const dg = dark.getContext('2d');
@@ -83,9 +85,10 @@
 
       /* ---------- buttons ---------- */
       const btn = (o) => btns.push(o);
-      const at = () => { const m = inp.mouse; return m.inside ? btns.findIndex((q) => !q.off && m.x >= q.x && m.x <= q.x + q.w && m.y >= q.y && m.y <= q.y + q.h) : -1; };
+      const at = () => { const m = inp.mouse, x = m.x - OX, y = m.y - OY; return m.inside ? btns.findIndex((q) => !q.off && x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) : -1; };
       function layout() {
         btns = [];
+        { const boxed = tall() && (over === 'set' || over === 'card'); OX = boxed ? Math.round((W - 960) / 2) : 0; OY = boxed ? Math.round((H - 540) / 2) : 0; }
         if (over === 'rack') {
           // (K7-P) the Blade Rack: a row for each blade. Owned: take it. Not owned: buy it, if you have the doubloons.
           BL.BLADE_IDS.forEach((id, i) => btn({ x: 112 + (i >> 2) * 376, y: 116 + (i & 3) * 84, w: 360, h: 78, blade: id, fn: () => { /* (K7-S) two columns of 4 */
@@ -103,6 +106,14 @@
           btn({ x: 380, y: 436, w: 200, h: 48, label: 'Back', fn: () => { over = null; layout(); } });
           return;
         }
+        if (mode === 'board' && tall()) { // (K11-O) upright: two columns of levels, as wide as the screen
+          const T0 = boardTop(), cw = (W - 50) / 2;
+          BL.LEVELS.forEach((L, i) => btn({ x: 20 + (i % 2) * (cw + 10), y: T0 + 140 + Math.floor(i / 2) * 108, w: cw, h: 100, lvl: L.n, off: !P.open(L.n), fn: () => begin(L.n) }));
+          const yb = T0 + 140 + Math.ceil(BL.LEVELS.length / 2) * 108 + 8;
+          btn({ x: 20, y: yb, w: cw, h: 50, label: 'Blade Rack', fn: () => { over = 'rack'; rackMsg = ''; layout(); } });
+          btn({ x: 30 + cw, y: yb, w: cw, h: 50, label: 'Settings', fn: () => { over = 'set'; layout(); } });
+          return;
+        }
         if (mode === 'board') {
           BL.LEVELS.forEach((L, i) => { const x = 50 + (i % 4) * 218, y = 122 + Math.floor(i / 4) * 108; btn({ x, y, w: 205, h: 100, /* (K8-Y) 10 levels: 3 rows of 4 */ lvl: L.n, off: !P.open(L.n), fn: () => begin(L.n) }); });
           btn({ x: 270, y: 466, w: 200, h: 44, label: 'Blade Rack', fn: () => { over = 'rack'; rackMsg = ''; layout(); } });
@@ -116,6 +127,7 @@
           btn({ x: 380, y: 446, w: 200, h: 44, label: 'Dock board', fn: toBoard });
         }
       }
+      const boardTop = () => (tall() ? Math.max(0, Math.round((H - (140 + Math.ceil(BL.LEVELS.length / 2) * 108 + 70)) / 2)) : 0); // (the board, in the middle of a tall picture)
       function press() { const o = at(); if (o >= 0 && inp.wasPressed('swing')) { tone(660, 0.05, 'square', 0.04); btns[o].fn(); return true; } return false; }
 
       function toBoard() { mode = 'board'; over = null; R = null; lvl = P.next(); ctx.audio.music.stop(); layout(); }
@@ -258,7 +270,9 @@
         // (K7-Q) the big hit: ready, or filling back up
         { const k = 1 - Y.heavyWait / BL.HEAVY.wait; g.fillStyle = 'rgba(10,14,24,0.72)'; g.fillRect(356, H - 58, 150, 42); g.fillStyle = '#2a3a4c'; g.fillRect(368, H - 30, 126, 6); g.fillStyle = k >= 1 ? '#ffd36a' : '#7a8aa0'; g.fillRect(368, H - 30, Math.round(126 * k), 6); txt(g, k >= 1 ? 'BIG HIT ready' : 'BIG HIT', 368, H - 44, 12, k >= 1 ? '#ffd36a' : '#9fb6d0', { a: 'left' }); }
         // (K8-X) the Meter Bar for your own slow-mo
+        if (tall()) { g.save(); g.translate(-500, -50); } // (K11-O: upright, it sits above the tides box)
         { const k = R.meter, on = R.mine, ok = on || k >= BL.METER.start; g.fillStyle = 'rgba(10,14,24,0.72)'; g.fillRect(516, H - 58, 170, 42); g.fillStyle = '#2a3a4c'; g.fillRect(528, H - 30, 146, 6); g.fillStyle = on ? '#8fd0ff' : ok ? '#5fb0e8' : '#7a8aa0'; g.fillRect(528, H - 30, Math.round(146 * k), 6); g.fillStyle = '#d8dde4'; g.fillRect(528 + Math.round(146 * BL.METER.start), H - 32, 1, 10); txt(g, on ? 'SLOW-MO on' : KP.input.fill('SLOW-MO {slow}'), 528, H - 44, 12, on ? '#8fd0ff' : ok ? '#9fb6d0' : '#6a7a8a', { a: 'left' }); }
+        if (tall()) g.restore();
         // top right: the level, the pirates left, the time
         g.fillStyle = 'rgba(10,14,24,0.72)'; g.fillRect(W - 300, 14, 286, 56);
         txt(g, R.L.n + '. ' + R.L.name, W - 24, 30, 14, '#f0e2c4', { a: 'right' });
@@ -271,10 +285,12 @@
         g.fillStyle = '#0e1a28'; g.fillRect(0, 0, W, H);
         // a dock at night: planks, the sea, a lantern
         for (let y = 0; y < H; y += 24) { g.fillStyle = y % 48 ? '#2a1d14' : '#24180f'; g.fillRect(0, y, W, 24); }
-        g.fillStyle = 'rgba(14,34,54,0.85)'; g.fillRect(0, 0, W, 110);
+        const T0 = boardTop(); g.save(); g.translate(0, T0);
+        g.fillStyle = 'rgba(14,34,54,0.85)'; g.fillRect(0, -T0, W, 110 + T0);
         for (let i = 0; i < 24; i++) { g.fillStyle = '#3c6684'; g.fillRect((i * 97 + Math.floor(t * 20)) % W, 30 + (i * 37) % 70, 10, 2); }
         txt(g, 'BILGE BLADE', W / 2, 52, 52, '#f0d79a', { st: '#1a0f09', lw: 10 });
         txt(g, 'Doubloons: ' + P.data().coins + '   ·   Levels won: ' + P.cleared() + ' of ' + BL.LEVELS.length, W / 2, 104, 16, '#c8d6e4');
+        g.restore();
         const o = at();
         btns.forEach((q, i) => {
           const hot = i === o;
@@ -313,7 +329,10 @@
         });
         if (rackMsg) txt(g, rackMsg, W / 2, 458, 14, '#ffd0a0');
       }
-      function drawPanel(g, title) { g.fillStyle = 'rgba(6,10,18,0.78)'; g.fillRect(0, 0, W, H); g.fillStyle = '#2a1d14'; g.fillRect(220, 70, 520, 430); g.fillStyle = '#7d5a32'; g.fillRect(220, 70, 520, 6); txt(g, title, W / 2, 110, 30, '#f0d79a', { st: '#1a0f09', lw: 8 }); }
+      // (K11-O) a screen made for 960 x 540, drawn as it is, in the middle of a tall picture
+      let RW = 960, RH = 540; // (the real picture's size, while a boxed screen draws)
+      function boxed(g, fn) { const w0 = W, h0 = H; RW = W; RH = H; g.save(); g.translate(OX, OY); W = 960; H = 540; try { fn(); } finally { W = w0; H = h0; RW = 960; RH = 540; g.restore(); } }
+      function drawPanel(g, title) { g.fillStyle = 'rgba(6,10,18,0.78)'; g.fillRect(-OX, -OY, Math.max(W, RW), Math.max(H, RH)); g.fillStyle = '#2a1d14'; g.fillRect(220, 70, 520, 430); g.fillStyle = '#7d5a32'; g.fillRect(220, 70, 520, 6); txt(g, title, W / 2, 110, 30, '#f0d79a', { st: '#1a0f09', lw: 8 }); }
 
       layout();
       return {
@@ -332,12 +351,12 @@
         },
         render() {
           const g = ctx.g;
-          if (mode === 'board') { drawBoard(g); if (over === 'rack') { drawRack(g); return; } if (over === 'set') { drawPanel(g, 'Settings'); const o = at(); btns.forEach((q, i) => drawBtn(g, q, i === o)); } return; }
+          if (mode === 'board') { drawBoard(g); if (over === 'rack') { drawRack(g); return; } if (over === 'set') boxed(g, () => { drawPanel(g, 'Settings'); const o = at(); btns.forEach((q, i) => drawBtn(g, q, i === o)); }); return; }
           drawWorld();
           const sx = shake > 0 ? Math.round((Math.random() - 0.5) * shake * 8) : 0, sy = shake > 0 ? Math.round((Math.random() - 0.5) * shake * 8) : 0;
           g.imageSmoothingEnabled = false; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.drawImage(buf, sx, sy, W, H);
           drawHud(g);
-          if (over === 'card') {
+          if (over === 'card') boxed(g, () => {
             drawPanel(g, res.won ? 'Level won!' : 'Out of tides');
             const L = R.L;
             txt(g, L.n + '. ' + L.name, W / 2, 160, 18, '#f0e2c4');
@@ -347,10 +366,15 @@
               txt(g, '+' + res.pay + ' doubloons', W / 2, 300, 24, '#ffd36a', { st: '#1a0f09', lw: 6 });
             } else { txt(g, 'Pirates dropped: ' + res.kills + ' of ' + R.foes.length, W / 2, 220, 16, '#c8d6e4'); txt(g, 'The level starts over from the dock.', W / 2, 260, 16, '#9fb6d0'); }
             const o = at(); btns.forEach((q, i) => drawBtn(g, q, i === o));
-          }
+          });
         },
-        padSpots: () => (mode === 'play' && !over ? null : btns.filter((q) => !q.off).map((q) => ({ x: q.x, y: q.y, w: q.w, h: q.h }))),
-        onPause() {}, onResume() {}, onResize() {},
+        padSpots: () => (mode === 'play' && !over ? null : btns.filter((q) => !q.off).map((q) => ({ x: q.x + OX, y: q.y + OY, w: q.w, h: q.h }))),
+        onPause() {}, onResume() {},
+        onResize() { // (K11-O) the host changed the picture's shape: upright on a phone it is drawn tall
+          const w = ctx.width, h = ctx.height; if (w === W && h === H) return;
+          W = w; H = h; VW = Math.round(W / Z); VH = Math.round(H / Z); buf.width = VW; buf.height = VH; dark.width = VW; dark.height = VH; layout();
+        },
+        tallNow: () => (over === 'rack' ? false : mode === 'play' ? 660 : 600), // (a level 220 game pixels wide; the board one column of two; not the Blade Rack yet)
         destroy() { ctx.audio.music.stop(); },
       };
     },

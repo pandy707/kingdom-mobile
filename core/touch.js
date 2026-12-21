@@ -43,13 +43,13 @@
       names: { quick: 'Quick merge', pick: 'Pick up', melt: 'Melt', buy: 'Buy', drop: 'Drop', up1: 'Shelf', up2: 'Grips', up3: 'Barrow', lookUp: 'Look up', lookDown: 'Look down' } },
     sandjar: { stick: false, buttons: [], rclick: false, names: { choose: 'Pour / pick', drop: 'Put down' } }, // (every boost is on screen)
     boltbrigade: { stick: false, buttons: ['a:again'], rclick: false, names: { again: 'Restart' } },
-    bilgeblade: { tap: 'aim', buttons: ['a:heavy', 'a:stab', 'a:roll', 'a:fire', 'a:pick', 'a:slow'], rclick: false, names: { swing: 'Slash', slow: 'Slow', fire: 'Fire' } }, // (a tap slashes)
+    bilgeblade: { drawTall: 660, tap: 'aim', buttons: ['a:heavy', 'a:stab', 'a:roll', 'a:fire', 'a:pick', 'a:slow'], rclick: false, names: { swing: 'Slash', slow: 'Slow', fire: 'Fire' } }, // (a tap slashes)
     galaxyships: { aimStick: true, drawTall: 540, buttons: ['a:boost', 'a:front', 'a:auto', 'a:smart'], rclick: false, tallButtons: ['a:boost', 'a:front', 'a:auto', 'a:smart', 'a:st1', 'a:st2', 'a:st3', 'a:st4', 'a:st5', 'a:st6', 'a:st7', 'a:st8', 'a:secret2', 'a:br1', 'a:br2', 'a:br3', 'a:br4', 'a:stay', 'a:dock', 'a:map'],
       names: { front: 'Special', secret2: 'Mastery', st1: 'Regen', st2: 'Health', st3: 'Ram', st4: 'Shot speed', st5: 'Power', st6: 'Reload', st7: 'Thrust', st8: 'Capacity', br1: 'Ship 1', br2: 'Ship 2', br3: 'Ship 3', br4: 'Ship 4', stay: 'Keep ship', dock: 'Dock', map: 'Map', info: 'Info' } },
     reefkeepers: { stick: false, buttons: [], rclick: false, tallButtons: ['a:cancel', 'a:net', 'a:speed', 'a:next', 'a:c1', 'a:c2', 'a:c3', 'a:c4', 'a:c5', 'a:c6', 'a:prev'],
       names: { cancel: 'Put down', net: 'Net', speed: '2× speed', next: 'Card ▶', prev: 'Card ◀', c1: 'Card 1', c2: 'Card 2', c3: 'Card 3', c4: 'Card 4', c5: 'Card 5', c6: 'Card 6' } },
     moonblade: { buttons: ['a:punch', 'a:kick', 'a:block', 'a:weapon', 'a:throw', 'a:art'], rclick: false, names: { art: 'Shadow Art' } },
-    inkknight: { buttons: ['a:jump'], names: { erase: 'Rub out' } }, // (tap a colour at the top to pick ink; Rub out arms the next touch)
+    inkknight: { drawTall: 720, buttons: ['a:jump'], names: { erase: 'Rub out' } }, // (tap a colour at the top to pick ink; Rub out arms the next touch)
   };
   T.TUNED = TUNED;
   // The original layout and its edits stay available when a player tries the other scheme.
@@ -316,7 +316,7 @@
     const I = insets();
     if (phoneWide()) { const a = colW(false), b = colW(true), [l, r] = S().leftHanded ? [b, a] : [a, b]; return { x: I.l + I.r + l + r, y: 0, l: I.l + l, r: I.r + r }; } // (left-handed: the columns swap sides)
     // (K11-N) in the game's own menus only ❚❚ and ••• show, so the picture takes nearly all the screen
-    if (tallW && innerHeight > innerWidth * 1.05 && T.tallOk(d.id) && TUNED[d.id] && TUNED[d.id].drawTall && !alt()) return { x: 0, y: I.t + I.b + (KP.host.inMatch ? (TUNED[d.id].aimStick ? BAND + 40 : BAND) : 64), tallW: typeof tallW === 'number' ? tallW : TUNED[d.id].drawTall };
+    if (tallW && innerHeight > innerWidth * 1.05 && T.tallOk(d.id) && TUNED[d.id] && TUNED[d.id].drawTall && !(TUNED[d.id].aimStick && alt())) return { x: 0, y: I.t + I.b + (KP.host.inMatch ? (TUNED[d.id].aimStick ? BAND + 40 : BAND) : 64), tallW: typeof tallW === 'number' ? tallW : TUNED[d.id].drawTall };
     return null;
   };
   function geo() {

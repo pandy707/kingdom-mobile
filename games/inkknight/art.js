@@ -5,7 +5,7 @@
   'use strict';
   const IK = globalThis.IK;
   const { OL, GOLD, mk, R, P, ellipse, disc, bay, poly, polyOL, build, orb, blob, vgrad, anim, bob, rng, text } = IK.kit;
-  const { PAGES, INKC, CAPES, STEEL, BLOT, WORM, WASP, WAX, PAPERS, NOTES, VW, VH } = IK;
+  const { PAGES, INKC, CAPES, STEEL, BLOT, WORM, WASP, WAX, PAPERS, NOTES } = IK; // (K11-O: IK.VW / IK.VH are read live: the picture can be drawn tall)
   const S = IK.sim, TAU = S.TAU;
 
   /* ---------- the live things the pictures need: the clock, the run, the cape, the 320 x 180 buffer (set by the game each step) ---------- */
@@ -94,12 +94,12 @@
   }
   let vign = null;
   function vignette() { // dithered candle shadow round the screen edge: depth without blur
-    if (vign) return vign; let c; [vign, c] = mk(VW, VH);
-    for (let y = 0; y < VH; y++) for (let x = 0; x < VW; x++) { const dx = (x - VW / 2) / (VW / 2), dy = (y - VH / 2) / (VH / 2), d = dx * dx * 0.8 + dy * dy * 0.9; if (d > 0.7 && bay(x, y) < (d - 0.7) * 0.6) P(c, x, y, 'rgba(60,30,10,0.22)'); }
+    if (vign && vign.width === IK.VW && vign.height === IK.VH) return vign; let c; [vign, c] = mk(IK.VW, IK.VH);
+    for (let y = 0; y < IK.VH; y++) for (let x = 0; x < IK.VW; x++) { const dx = (x - IK.VW / 2) / (IK.VW / 2), dy = (y - IK.VH / 2) / (IK.VH / 2), d = dx * dx * 0.8 + dy * dy * 0.9; if (d > 0.7 && bay(x, y) < (d - 0.7) * 0.6) P(c, x, y, 'rgba(60,30,10,0.22)'); }
     return vign;
   }
   const MOTES = Array.from({ length: 36 }, (_, i) => ({ x: (i * 97) % 512, y: (i * 61) % 300, s: 0.3 + (i % 5) * 0.15, k: 1.15 + (i % 3) * 0.15 }));
-  function motes(cx, cy) { for (const m of MOTES) { const x = ((m.x + t * 4 * m.s - cx * m.k) % VW + VW) % VW, y = ((m.y + Math.sin(t * m.s + m.x) * 6 - t * 2 * m.s - cy * m.k) % VH + VH) % VH; P(b, x, y, m.s > 0.7 ? '#fffbe8' : 'rgba(255,250,230,0.6)'); } }
+  function motes(cx, cy) { for (const m of MOTES) { const x = ((m.x + t * 4 * m.s - cx * m.k) % IK.VW + IK.VW) % IK.VW, y = ((m.y + Math.sin(t * m.s + m.x) * 6 - t * 2 * m.s - cy * m.k) % IK.VH + IK.VH) % IK.VH; P(b, x, y, m.s > 0.7 ? '#fffbe8' : 'rgba(255,250,230,0.6)'); } }
   function buildInk() { const pg = PAGES[W.pg]; [inkC, inkG] = mk(pg.w, pg.h); inkImg = inkG.createImageData(pg.w, pg.h); inkU = new Uint32Array(inkImg.data.buffer); S.DIRTY.length = 0; paintInk(0, 0, pg.w - 1, pg.h - 1); }
   const INKU = INKC.map((rr) => rr.map((h) => hexU(h))), WATU = [hexU('#1a3a8a'), hexU('#3a7ae0'), hexU('#b0e0ff'), hexU('#5a9af0')], SHU = hexU('#46280e', 90);
   const isInk = (m) => m >= 2 && m <= 4;
@@ -199,19 +199,19 @@
   }
 
   function drawFlood(cx, cy) {
-    const sy = W.fl - cy; if (sy > VH + 4) return;
-    for (let x = 0; x < VW; x++) {
+    const sy = W.fl - cy; if (sy > IK.VH + 4) return;
+    for (let x = 0; x < IK.VW; x++) {
       const wx = x + cx, y = Math.round(sy + Math.sin(wx * 0.09 + t * 2.4) * 1.5 + Math.sin(wx * 0.23 - t * 3.1) * 0.8);
-      if (y < VH) { R(b, x, y, 1, VH - y + 2, '#120e22'); P(b, x, y, (wx * 7 + Math.floor(t * 5)) % 29 === 0 ? '#d8d0ff' : '#5a5490'); P(b, x, y + 1, '#2e2850'); if (bay(wx, y + 2) < 0.5) P(b, x, y + 2, '#2e2850'); if (bay(wx, y + 5) < 0.25) P(b, x, y + 5, '#221c3c'); }
-      if (y - 2 < VH && bay(wx, y - 2) < 0.12) P(b, x, y - 2, 'rgba(18,14,34,0.6)');
+      if (y < IK.VH) { R(b, x, y, 1, IK.VH - y + 2, '#120e22'); P(b, x, y, (wx * 7 + Math.floor(t * 5)) % 29 === 0 ? '#d8d0ff' : '#5a5490'); P(b, x, y + 1, '#2e2850'); if (bay(wx, y + 2) < 0.5) P(b, x, y + 2, '#2e2850'); if (bay(wx, y + 5) < 0.25) P(b, x, y + 5, '#221c3c'); }
+      if (y - 2 < IK.VH && bay(wx, y - 2) < 0.12) P(b, x, y - 2, 'rgba(18,14,34,0.6)');
     }
   }
 
   let deskBg = null;
   function buildDesk() {
-    let c; [deskBg, c] = mk(VW, VH);
-    vgrad(c, 0, 0, VW, VH, ['#0c0810', '#1a1014', '#2a1a16', '#3a2418']);
-    const r = rng(5); for (let i = 0; i < 40; i++) { const y = 100 + r() * 80, x = r() * VW, l = 20 + r() * 80; R(c, x, y, l, 1, r() < 0.5 ? '#4a2e1e' : '#2a1810'); }
+    let c; [deskBg, c] = mk(IK.VW, IK.VH);
+    vgrad(c, 0, 0, IK.VW, IK.VH, ['#0c0810', '#1a1014', '#2a1a16', '#3a2418']);
+    const r = rng(5); for (let i = 0; i < 40; i++) { const y = 100 + r() * 80, x = r() * IK.VW, l = 20 + r() * 80; R(c, x, y, l, 1, r() < 0.5 ? '#4a2e1e' : '#2a1810'); }
     // the open book
     const bk = (x0, x1, flip) => {
       const pts = [], n = 24; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n, u = i / n; pts.push([x, 128 - Math.sin((flip ? 1 - u : u) * Math.PI * 0.5) * 6 + (flip ? u : 1 - u) * 2]); }
