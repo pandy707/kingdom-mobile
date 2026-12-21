@@ -129,7 +129,8 @@
       if (sub) { if (KP.touch && KP.touch.isTall && KP.touch.isTall()) { const r = S.canvas.getBoundingClientRect(); sub.style.bottom = Math.max(0, Math.round(window.innerHeight - r.bottom + 8)) + 'px'; } else sub.style.bottom = typeof S.def.subtitleBottom === 'string' ? S.def.subtitleBottom : ''; } }
     KP.emit('game:fit', S.view);
   }
-  function tallWanted() { try { return !!(S.inst && typeof S.inst.tallNow === 'function' && S.inst.tallNow()); } catch (e) { return false; } }
+  // (K11-N) a game may say how wide to draw tall (a number, its picture's width), or just true for its usual width
+  function tallWanted() { try { const v = S.inst && typeof S.inst.tallNow === 'function' && S.inst.tallNow(); return v ? (typeof v === 'number' ? v : true) : false; } catch (e) { return false; } }
 
   function safe(fn, a, b) {
     if (!S.inst || typeof S.inst[fn] !== 'function') return;
@@ -229,7 +230,7 @@
       },
       render(alpha, dt) {
         if (!S.inst || !S.inst.render) return;
-        if (KP.touch && KP.touch.reserve && tallWanted() !== !!S.wantTall) { S.wantTall = !S.wantTall; fit(); } // (K11-M: a game drawing tall only while it plays)
+        if (KP.touch && KP.touch.reserve && tallWanted() !== S.wantTall) { S.wantTall = tallWanted(); fit(); } // (K11-M: a game drawing tall only while it plays)
         S.g.setTransform(S.scale, 0, 0, S.scale, 0, 0);
         S.g.imageSmoothingEnabled = !S.def.pixelated;
         S.inst.render(alpha, dt);

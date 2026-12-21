@@ -4,6 +4,10 @@
 (function (KP) {
   'use strict';
   KP.UPDATES = [
+    { id: 'K11-N', date: '2026-12-21', title: 'Phones: Galaxy Ships menus fill the screen, bigger sticks', items: [
+      ['galaxyships', 'Upright on a phone, the main menu, Settings and the saved-round box are drawn tall: one column of big buttons that fills the screen.'],
+      ['hub', 'The move stick is half as big again. Sideways, its column is wider so it fits.'],
+      ['galaxyships', 'Upright in a round, the four buttons sit in a row above the two sticks, so both sticks can be bigger.'] ] },
     { id: 'K11-M', date: '2026-12-19', title: 'Phones: controls clear of the game, Galaxy Ships fills the screen', items: [
       ['hub', 'Sideways on a phone, the game leaves a column each side for the controls, past the notch: no button sits on the game any more.'],
       ['hub', 'The sticks stay one size: they no longer grow when you touch them.'],

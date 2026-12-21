@@ -132,7 +132,7 @@
       function fitView(z) { const w = 2 * Math.round(VW / z / 2), h = 2 * Math.round(VH / z / 2); if (w !== vw || h !== vh) { vw = w; vh = h; buf.width = vw; buf.height = vh; b.imageSmoothingEnabled = false; } }
       const zoomed = () => fitView(GS.ZOOM.steps[zStep()]);
       // the HUD has its own picture, so it can be drawn bigger or smaller and see-through (K7-V). HZ = screen pixels a HUD pixel.
-      let tallDraw = false, tAim = null; // (K11-M) tallDraw: this round is drawn tall; tAim: the touch aim stick's way {x, y}, while pushed
+      let tallDraw = false, tAim = null, OX = 0, OY = 0; // (K11-N) OX, OY: where a 320 x 180 menu box sits in a tall picture // (K11-M) tallDraw: this round is drawn tall; tAim: the touch aim stick's way {x, y}, while pushed
       let HO = P.hud(), HZ = 0, HW = VW, HH = VH, hcan = null, hb = null, bz = Z, PR = null, pcam = { x: 0, y: 0 };
       const top = document.createElement('canvas'); top.width = VW; top.height = VH; const tb = top.getContext('2d'); tb.imageSmoothingEnabled = false;
       function hudFresh() {
@@ -178,7 +178,7 @@
 
       /* ---------- buttons (in the 320 x 180 picture) ---------- */
       const btn = (o) => btns.push(o);
-      const mx = () => inp.mouse.x / bz, my = () => inp.mouse.y / bz;
+      const mx = () => inp.mouse.x / bz - OX, my = () => inp.mouse.y / bz - OY;
       // is the stats panel on? (the setting, and not when a ship picker would cover it on a big HUD)
       // (K8-I) the stats panel lists only the stats your ship can take (a stat it can't is hidden, and a secret stat shows only on its kind)
       const rows = () => (R ? GS.shownStats(R.you) : GS.STATS.map((_, i) => i));
@@ -245,6 +245,7 @@
       function layout() {
         if (ed && over !== 'hudEdit') { edSave(); ed = null; } // (K9-L) left the CUSTOMIZE screen some other way (the Pause menu)
         btns = []; bz = mode === 'play' && !over && !cv ? HZ : Z;
+        const tm = tallMenu(); OX = tm && over ? Math.round((VW - 320) / 2) : 0; OY = tm && over ? Math.max(0, Math.round((VH - 180) / 2)) : 0; // (K11-N: a box made for the wide screen, in the middle of the tall one)
         if (mode === 'play' && cv === 'info') { infoButtons(); return; } // (K8-J) the Tab screen, in a round or the Campaign
         if (mode === 'play' && C && cv) { campButtons(); return; }
         if (over === 'hud') { hudButtons(); return; } // (K11-B) a narrow panel with tabs, so the round behind it shows what you change
@@ -280,6 +281,7 @@
           btn({ x: 125, y: 149, w: 70, h: 14, label: 'BACK', fn: () => { over = 'hud'; layout(); } });
           return;
         }
+        if (mode === 'menu' && tm) { menuTall(); return; }
         if (mode === 'menu') {
           btn({ x: 120, y: 60, w: 80, h: 17, label: 'PLAY', main: true, fn: () => { if (saved()) { over = 'cont'; layout(); } else begin(); } }); // (K9-M)
           btn({ x: 100, y: 80, w: 120, h: 13, label: P.data().camp ? 'CAMPAIGN: CONTINUE' : 'CAMPAIGN: START', fn: startCamp });
@@ -307,6 +309,25 @@
           btn({ x: HW - 46, y: Math.ceil(39 / HZ) + 25, w: 44, h: 10, label: 'MAP [M]', hudBtn: true, el: 'board', fn: () => openCv('map') });
           if (C.dockable) btn({ x: Math.round(HW / 2) - 35, y: HH - 58, w: 70, h: 12, label: C.at && C.at.kind === 'gate' ? 'JUMP [F]' : 'DOCK [F]', hudBtn: true, main: true, el: 'dock', fn: () => openCv('dock') });
         }
+      }
+      /* (K11-N) a phone held upright: the menu in one column, as wide as the screen, so it fills it and is bigger */
+      const tallMenu = () => tallDraw && mode === 'menu' && (!over || over === 'set' || over === 'cont');
+      function menuTop() { return Math.max(0, Math.round((VH - 330) / 2)); } // (the menu is 330 tall; it sits in the middle)
+      function menuTall() {
+        const T0 = menuTop(), x = 14, w = VW - 28, h = 16, st = 19; let y = T0 + 104;
+        const row = (label, fn) => { btn({ x, y, w, h, label, fn }); y += st; };
+        btn({ x: 40, y, w: VW - 80, h: 22, label: 'PLAY', main: true, fn: () => { if (saved()) { over = 'cont'; layout(); } else begin(); } }); y += 30;
+        row(P.data().camp ? 'CAMPAIGN: CONTINUE' : 'CAMPAIGN: START', startCamp);
+        row('BOTS: ' + GS.DIFF[P.data().diff].name.toUpperCase(), () => { const i = GS.DIFF_IDS.indexOf(P.data().diff); P.set('diff', GS.DIFF_IDS[(i + 1) % GS.DIFF_IDS.length]); layout(); });
+        const pick = shipPick(), n = GS.lobby(P.data().map, pick);
+        row('SHIPS: ' + (!pick ? 'AUTO ' : '') + n, () => { const L = GS.LOBBY.picks; P.opt('ships', L[(L.indexOf(pick) + 1) % L.length]); layout(); });
+        row('ROUND: ' + (inf() ? 'INFINITE' : Math.round(GS.ROUND.lens[P.data().len] / 60) + ' MIN'), () => { P.set('len', ((P.data().len | 0) + 1) % (GS.ROUND.lens.length + 1)); layout(); });
+        if (inf()) row('MERGE: ' + (GS.MERGE.mins[mergeIx()] ? GS.MERGE.mins[mergeIx()] + ' MIN' : 'OFF'), () => { P.opt('merge', GS.MERGE.mins[(mergeIx() + 1) % GS.MERGE.mins.length]); layout(); });
+        const mp = GS.MAPS[P.data().map] ? P.data().map : GS.MAP_DEF;
+        row('MAP: ' + GS.MAPS[mp].name, () => { P.set('map', GS.MAP_IDS[(GS.MAP_IDS.indexOf(mp) + 1) % GS.MAP_IDS.length]); layout(); });
+        row('ROCKS: ' + GS.ROCKAMT[rockPick()].name, () => { const L = GS.ROCKAMT_IDS; P.opt('rocks', L[(L.indexOf(rockPick()) + 1) % L.length]); layout(); });
+        btn({ x, y, w: (w - 4) / 2, h, label: 'SETTINGS', fn: () => { over = 'set'; layout(); } });
+        btn({ x: x + (w + 4) / 2, y, w: (w - 4) / 2, h, label: 'COSMETICS', fn: openShop });
       }
       // (K10-F) hold a button that repeats (rep: its name): after a short wait it goes again and again until you let go
       const REP = { wait: 0.35, every: 0.04 }; let rep = null, seeDirty = false;
@@ -1561,6 +1582,7 @@
           if (c === 'swarm') for (let k = 0; k < 4; k++) A.drone(b, x + 16 + Math.cos(t * 2 + k * 1.6) * 6, y + Math.sin(t * 2 + k * 1.6) * 8, 0, team);
         });
         A.R(b, 0, 0, VW, VH, 'rgba(4,4,12,0.35)');
+        if (tallDraw) { drawMenuTall(); return; }
         A.bigText(b, 'GALAXY SHIPS', 160, 16, 3, ['#ffffff', '#d8f0ff', '#9ad8ff', '#5ab0ff', '#3a80e0', '#2a5ab8', '#1a3a8a'], '#3a1a6a');
         A.text(b, 'GROW. BRANCH. RULE THE BELT.', 160, 50, '#e8c0ff', { a: 'c' });
         const o = at();
@@ -1568,6 +1590,17 @@
         const d = P.data(), I = inf(), best = d.best[GS.bestKey(d.diff, I)] || 0, on = (I ? 'INFINITE ' : '') + GS.DIFF[d.diff].name.toUpperCase();
         A.text(b, best ? 'BEST ON ' + on + ': ' + best + (I && d.longest ? '  LONGEST ' + fmt(d.longest) : '') : 'NO ROUNDS ON ' + on + ' YET', 160, 152, '#a8b4dc', { a: 'c' });
         A.text(b, 'OFFLINE - YOU VS ' + (GS.lobby(d.map, shipPick()) - 1) + (GS.lobby(d.map, shipPick()) === 2 ? ' BOT PILOT' : ' BOT PILOTS'), 160, 168, '#8a92c0', { a: 'c' });
+      }
+      function drawMenuTall() { // (K11-N) upright: the title on two lines, then one column
+        const T0 = menuTop(), c = VW / 2, col = ['#ffffff', '#d8f0ff', '#9ad8ff', '#5ab0ff', '#3a80e0', '#2a5ab8', '#1a3a8a'];
+        A.bigText(b, 'GALAXY', c, T0 + 14, 3, col, '#3a1a6a'); A.bigText(b, 'SHIPS', c, T0 + 46, 3, col, '#3a1a6a');
+        A.text(b, 'GROW. BRANCH. RULE THE BELT.', c, T0 + 86, '#e8c0ff', { a: 'c' });
+        const o = at();
+        if (!over) btns.forEach((q, i) => drawBtn(q, i === o));
+        const d = P.data(), I = inf(), best = d.best[GS.bestKey(d.diff, I)] || 0, on = (I ? 'INFINITE ' : '') + GS.DIFF[d.diff].name.toUpperCase(), y = btns.length && !over ? btns[btns.length - 1].y + 24 : T0 + 290;
+        A.text(b, big(d.chips) + ' CHIPS', c, y, '#5affd8', { a: 'c' });
+        A.text(b, best ? 'BEST ON ' + on + ': ' + best : 'NO ROUNDS ON ' + on + ' YET', c, y + 12, '#a8b4dc', { a: 'c', fit: VW - 8 });
+        A.text(b, 'OFFLINE - YOU VS ' + (GS.lobby(d.map, shipPick()) - 1) + (GS.lobby(d.map, shipPick()) === 2 ? ' BOT PILOT' : ' BOT PILOTS'), c, y + 24, '#8a92c0', { a: 'c', fit: VW - 8 });
       }
       /* ---------- (K9-L) CUSTOMIZE HUD ELEMENTS: drag the pieces on a still picture of a round ---------- */
       function edOpen() {
@@ -1665,7 +1698,7 @@
       function drawCont() { // (K9-M) the saved round, before you carry it on
         const s = saved(); if (!s) { over = null; layout(); return; }
         const Y = s.ships[0], L = GS.levelOf(Y.xp);
-        A.R(b, 0, 0, VW, VH, 'rgba(4,4,12,0.7)'); A.panel(b, 80, 34, 160, 114);
+        A.R(b, -OX, -OY, VW, VH, 'rgba(4,4,12,0.7)'); A.panel(b, 80, 34, 160, 114);
         A.text(b, 'SAVED ROUND', 160, 41, '#ffd23a', { a: 'c' });
         A.text(b, GS.CLS[Y.cls].name.toUpperCase() + '  LEVEL ' + L, 160, 54, '#ffffff', { a: 'c', sh: null });
         A.text(b, (s.inf ? 'INFINITE, ' + fmt(s.t) + ' FLOWN' : fmt(s.len - s.t) + ' LEFT OF ' + Math.round(s.len / 60) + ' MIN'), 160, 64, '#9ad8ff', { a: 'c', sh: null });
@@ -1674,7 +1707,7 @@
         const o = at(); btns.forEach((q, i) => drawBtn(q, i === o));
       }
       function drawSettings() {
-        A.R(b, 0, 0, VW, VH, 'rgba(4,4,12,0.7)'); A.panel(b, 78, 24, 164, 139);
+        A.R(b, -OX, -OY, VW, VH, 'rgba(4,4,12,0.7)'); A.panel(b, 78, 24, 164, 139);
         A.text(b, 'SETTINGS', 160, 30, '#ffd23a', { a: 'c' });
         const o = at(); btns.forEach((q, i) => { if (!q.off) drawBtn(q, i === o); });
       }
@@ -1726,7 +1759,7 @@
           let hud = false, set = false;
           if (over === 'hudEdit' && ed) { const kR = R, kC = C, kB = banner; R = ed.R; C = null; banner = null; zoomed(); drawWorld(ed.cam); drawHud(ed.cam); R = kR; C = kC; banner = kB; hud = set = true; edDraw(); } // (K9-L)
           else if ((over === 'hud' || over === 'aim') && PR) { const keep = R; R = PR; drawWorld(pcam); drawHud(pcam); R = keep; if (over === 'aim') drawAim(); else drawHudSet(); hud = set = true; }
-          else if (mode === 'menu') { drawMenu(); if (over === 'set') drawSettings(); if (over === 'cont') drawCont(); if (over === 'shop') drawShop(); }
+          else if (mode === 'menu') { drawMenu(); b.save(); b.translate(OX, OY); if (over === 'set') drawSettings(); if (over === 'cont') drawCont(); b.restore(); if (over === 'shop') drawShop(); } // (K11-N: OX, OY move a wide box into a tall picture)
           else { liveAim(); drawWorld(cam); drawHud(cam); hud = true; if (over === 'hud') { drawHudSet(); set = true; } else if (over === 'aim') { drawAim(); set = true; } else if (cv === 'info') { drawInfo(); set = true; } else if (C && cv) { drawCv(); set = true; } }
           const sx = shake > 0 ? Math.round((Math.random() - 0.5) * shake * 8) : 0, sy = shake > 0 ? Math.round((Math.random() - 0.5) * shake * 8) : 0;
           g.imageSmoothingEnabled = false; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.drawImage(buf, sx, sy, W, H);
@@ -1743,7 +1776,7 @@
           else if (over === 'aim' && MK[aimPg]) { const px = 237 * Z, py = 82 * Z; if (MK[aimPg].t > markT(GS.markOpts(opts(), aimPg)) + 0.5) hitMark(aimPg, SAMPLE[aimPg], true); drawXhair(g, px, py, X); drawMark(g, px, py, aimPg, X); }
           pointer(aimOn ? cur || 'none' : '');
         },
-        padSpots: () => btns.filter((q) => !q.off).map((q) => { const r = bz === HZ ? outEl(q.el, q) : q; return { x: r.x * bz, y: r.y * bz, w: r.w * bz, h: r.h * bz }; }),
+        padSpots: () => btns.filter((q) => !q.off).map((q) => { const r = bz === HZ ? outEl(q.el, q) : q; return { x: r.x * bz + OX * bz, y: r.y * bz + OY * bz, w: r.w * bz, h: r.h * bz }; }),
         inMatch: () => mode === 'play',
         // an extra button in the hub's Pause menu during a round: the HUD screen, over the round (which waits)
         pauseItems: () => (mode === 'play' && !ended && R && !R.over ? (C ? [{ label: 'HUD', fn: () => { cv = null; over = 'hud'; layout(); } }, { label: 'MAP', fn: () => openCv('map') }, { label: 'SAVE & QUIT', fn: toMenu }]
@@ -1802,7 +1835,7 @@
           tallDraw = tall; W = w; H = h; VW = Math.round(W / Z); VH = Math.round(H / Z);
           top.width = VW; top.height = VH; tb.imageSmoothingEnabled = false; vw = 0; zoomed(); hudFresh(); layout();
         },
-        tallNow: () => mode === 'play' && !over && !cv && !ed && !ended && !hudPeek && !!R, // (draw tall only in a round, never in a menu)
+        tallNow: () => (mode === 'menu' && (!over || over === 'set' || over === 'cont') ? 600 : mode === 'play' && !over && !cv && !ed && !ended && !hudPeek && !!R), // (a round, 540 wide; K11-N: the menu too, 600 wide, but not its bigger screens yet)
         touchAim(x, y, on) { tAim = on && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null; }, // (K9-Y: the mouse pointer is back over the pause menu)
         destroy() { saveCamp(); saveMatch(); ctx.audio.music.stop(); pointer(''); },
       };

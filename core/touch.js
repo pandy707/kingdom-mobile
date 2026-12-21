@@ -306,15 +306,17 @@
   const phoneWide = () => innerWidth > innerHeight * 1.05 && innerHeight <= 540; // (a phone on its side; a tablet keeps the old way)
   // a side column's width: wide enough for a button, wider for the keypad and the builder (K11-L)
   const colW = (right) => { const w = Math.round(KP.clamp(BASE * 1.3 * (S().size / 100), 64, 96)), n = dirs().length;
-    if (right) return alt() && gid === 'tictactoe' ? 164 : alt() && gid === 'claimfield' ? 120 : w;
-    return n ? Math.max(w, Math.round(Math.min(BASE + 7, 50) * (n === 2 ? 2 : 3) + 8)) : w; }; // (arrows: the cross, or two side by side, fit in the left column)
+    const sw = Math.round(KP.clamp(BASE * 1.9 * (S().size / 100), 64, 130)); // (K11-N: a column with a stick is wide enough for a big one)
+    if (right) return alt() && gid === 'tictactoe' ? 164 : alt() && gid === 'claimfield' ? 120 : TUNED[gid] && TUNED[gid].aimStick && !alt() ? sw : w;
+    return n ? Math.max(w, Math.round(Math.min(BASE + 7, 50) * (n === 2 ? 2 : 3) + 8)) : hasStick() ? sw : w; }; // (arrows: the cross, or two side by side, fit in the left column)
   const BAND = 300; // (upright, while a game draws tall: the controls' own space under the picture, without the home bar)
   // How much room the host keeps for the controls when it sizes the picture: sideways a column each side, past the notch.
   T.reserve = (d, tallW) => {
     if (!d || d !== def || !T.active() || d.width < d.height) return null;
     const I = insets();
     if (phoneWide()) { const a = colW(false), b = colW(true), [l, r] = S().leftHanded ? [b, a] : [a, b]; return { x: I.l + I.r + l + r, y: 0, l: I.l + l, r: I.r + r }; } // (left-handed: the columns swap sides)
-    if (tallW && innerHeight > innerWidth * 1.05 && T.tallOk(d.id) && TUNED[d.id] && TUNED[d.id].drawTall && !alt()) return { x: 0, y: I.t + I.b + BAND, tallW: TUNED[d.id].drawTall };
+    // (K11-N) in the game's own menus only ❚❚ and ••• show, so the picture takes nearly all the screen
+    if (tallW && innerHeight > innerWidth * 1.05 && T.tallOk(d.id) && TUNED[d.id] && TUNED[d.id].drawTall && !alt()) return { x: 0, y: I.t + I.b + (KP.host.inMatch ? (TUNED[d.id].aimStick ? BAND + 40 : BAND) : 64), tallW: typeof tallW === 'number' ? tallW : TUNED[d.id].drawTall };
     return null;
   };
   function geo() {
@@ -349,11 +351,11 @@
     const keys = buttons(), ds = dirs(), list = keys.filter((k) => !ds.includes(k)).map((k) => 'b:' + k);
     if (hasRclick()) list.push('rclick');
     const button = Math.min(cap, tall ? 68 : 58, Math.round(unit * (tall ? 1.2 : 1)));
-    const stick = Math.min(Math.round(button * 2.1), w * (tall && aim ? .31 : .43), h * .4);
-    const rest = tall || S().stick === 'fixed' ? stick : bar ? Math.min(stick, g.bar - 4) : Math.min(stick, Math.max(50, g.bar - 8)); // (one size, touched or not)
-    const sx = tall ? w * (aim ? .2 : .235) : Math.max(edge, rest / 2 + 4), sy = h - (tall ? Math.min(104, h * .23) : rest / 2 + 14);
+    const stick = Math.min(Math.round(button * 2.1 * 1.5), w * (tall && aim ? .42 : .45), h * .42); // (K11-N: half as big again; two sticks upright: the buttons go in a row above them)
+    const rest = tall || S().stick === 'fixed' ? stick : bar ? Math.min(stick, (g.barL || g.bar) - 4) : Math.min(stick, Math.max(50, g.bar - 8)); // (one size, touched or not)
+    const sx = tall ? w * (aim ? .225 : .25) : Math.max(edge, rest / 2 + 4), sy = h - (tall ? Math.min(104, h * .23) : rest / 2 + 14);
     set('stick', sx, sy, rest);
-    if (aim) set('aim', tall ? w * .8 : w - Math.max((g.barR || g.bar) / 2, rest / 2 + 4), sy, rest);
+    if (aim) { const ar = bar ? Math.min(stick, (g.barR || g.bar) - 4) : rest; set('aim', tall ? w * .775 : w - Math.max((g.barR || g.bar) / 2, ar / 2 + 4), sy, ar); }
     if (bar) homes.stick[0] = Math.max((g.barL || g.bar) / 2, rest / 2 + 4) * 1000 / w; // (K11-M: the aim stick, bottom right)
     if (ds.length) {
       const side = ds.length === 2;
@@ -371,13 +373,15 @@
       // A stable thumb cluster below a grid of unit, upgrade or card shortcuts.
       const main = list.length <= 6 ? list.length : 4;
       const rows = Math.ceil(main / 2), dy = Math.min(button + 10, (h - 60) / Math.max(1, rows), h * (rows > 2 ? .17 : .21));
-      const dx = Math.min(w * (aim ? .15 : .23), button + 15), d = Math.min(button, dx - 6, dy - 6);
+      const dx = Math.min(w * (aim ? .2 : .23), button + 15), d = Math.min(button, dx - 6, dy - 6);
       const bottom = h - dy / 2 - 8;
-      list.slice(0, main).forEach((key, i) => set(key, w * (aim ? .5 : .76) + (i % 2 ? -.5 : .5) * dx, bottom - Math.floor(i / 2) * dy, d)); // (two sticks: the buttons sit between them)
+      const rowY = sy - stick / 2 - d / 2 - 10; // (K11-N: two sticks: the first buttons in one row, just above them)
+      if (aim) list.slice(0, main).forEach((key, i) => set(key, w / 2 + (i + .5 - main / 2) * Math.min(w / main, d + 14), rowY, d));
+      else list.slice(0, main).forEach((key, i) => set(key, w * (aim ? .5 : .76) + (i % 2 ? -.5 : .5) * dx, bottom - Math.floor(i / 2) * dy, d)); // (two sticks: the buttons sit between them)
       const extras = list.slice(main).filter((key) => editing || !idleNow.has(key.startsWith('b:k:') ? key.slice(2) : key.slice(4)) || els.get(key)?.el.classList.contains('t-down'));
       const cols = Math.min(5, Math.max(3, Math.floor(w / (extras.length > 12 ? 64 : 69))), Math.max(1, extras.length));
       const n = Math.ceil(extras.length / cols);
-      const stop = Math.min(h - dy * rows - 12, hasStick() ? h - Math.min(104, h * .23) - stick / 2 - 6 : h);
+      const stop = aim ? rowY - d / 2 - 6 : Math.min(h - dy * rows - 12, hasStick() ? h - Math.min(104, h * .23) - stick / 2 - 6 : h);
       const pitch = Math.min(58, (stop - 54) / Math.max(1, n));
       extras.forEach((key, i) => {
         const row = Math.floor(i / cols), count = Math.min(cols, extras.length - row * cols);
