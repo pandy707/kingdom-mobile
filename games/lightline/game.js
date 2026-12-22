@@ -121,6 +121,7 @@
       /* ---------- start screen ---------- */
       const INFO = { easy: 'Slow to react, and they sometimes turn the wrong way.', normal: 'Steady riders who now and then try to cut you off.', hard: 'Careful riders who will try to cut you off.', impossible: 'Sharp, fast riders who box you in and boost a lot.' };
       const NCARD = LL.DIFFICULTY_LIST.length;
+      const onTouch = () => !!(KP.touch && KP.touch.active && KP.touch.active()); // (no key names on a phone)
       const tall = () => H > W, topY = () => Math.max(0, Math.round((H - 850) / 2)), third = (i, y) => { const w = (W - 60) / 3; return { x: 20 + i * (w + 10), y: topY() + y, w, h: 56 }; }; /* (K11-T: held upright, everything under each other) */
       const cardsAt = () => { if (tall()) return LL.DIFFICULTY_LIST.map((id, i) => ({ id, i, x: 20, y: topY() + 384 + i * 112, w: W - 40, h: 102 })); const w = 205, gap = 14, x0 = (W - (w * NCARD + gap * (NCARD - 1))) / 2; return LL.DIFFICULTY_LIST.map((id, i) => ({ id, i, x: x0 + i * (w + gap), y: 200, w, h: 150 })); };
       const oppsAt = () => { const out = []; for (let n = LL.OPPONENTS.min; n <= LL.OPPONENTS.max; n++) out.push(tall() ? Object.assign({ n }, third(n - LL.OPPONENTS.min, 200)) : { n, x: W / 2 - 400 + (n - 1) * 124, y: 438, w: 116, h: 40 }); return out; };
@@ -148,7 +149,7 @@
       function drawMenu(g) {
         g.fillStyle = 'rgba(2,4,10,.72)'; g.fillRect(0, 0, W, H);
         g.save(); if (glow()) { g.shadowColor = '#27e8ff'; g.shadowBlur = 26; }
-        const up = tall(), o = up ? topY() : 0;
+        const up = tall(), o = up ? topY() : 0, touch = onTouch();
         text(g, 'LIGHTLINE', W / 2, up ? o + 50 : 96, FONT(64, 900), '#e9fdff', 'center'); g.restore();
         if (up) { text(g, 'Your bike leaves a wall of light. Hit any wall', W / 2, o + 100, FONT(17, 600), '#a9dfea', 'center'); text(g, 'and you are out. The last bike riding wins.', W / 2, o + 124, FONT(17, 600), '#a9dfea', 'center'); }
         else text(g, 'Your bike leaves a wall of light. Hit any wall and you are out. Last bike riding wins the round.', W / 2, 146, FONT(15, 600), '#a9dfea', 'center');
@@ -159,7 +160,7 @@
           rrect(g, c.x, c.y, c.w, c.h, 12); g.fillStyle = on ? 'rgba(20,40,60,.95)' : 'rgba(10,18,30,.9)'; g.fill();
           g.save(); if (on && glow()) { g.shadowColor = dc[c.id]; g.shadowBlur = 16; }
           g.lineWidth = on ? 3 : 1.5; g.strokeStyle = on ? dc[c.id] : 'rgba(120,200,230,.35)'; g.stroke(); g.restore();
-          if (!up) text(g, kf('[[pad:{pick' + (c.i + 1) + '}|]]'), c.x + 14, c.y + 18, FONT(11), '#6f8fa0');
+          if (!up && !touch) text(g, kf('[[pad:{pick' + (c.i + 1) + '}|]]'), c.x + 14, c.y + 18, FONT(11), '#6f8fa0');
           text(g, D.name, c.x + c.w / 2, c.y + (up ? 28 : 42), FONT(up ? 27 : 24, 900), dc[c.id], 'center');
           if (up) { text(g, INFO[c.id], c.x + c.w / 2, c.y + 59, FONT(15, 600), '#c8e8f0', 'center'); const k = wins[c.id] || 0; text(g, k ? 'Won ' + k + (k === 1 ? ' match' : ' matches') : 'Not won yet', c.x + c.w / 2, c.y + 84, FONT(14, 700), k ? '#ffd35a' : '#6f8fa0', 'center'); continue; }
           const words = INFO[c.id].split(' '); let line = '', ly = c.y + 78; g.font = FONT(12, 600);
@@ -168,9 +169,9 @@
           const n = wins[c.id] || 0;
           text(g, n ? 'Won ' + n + (n === 1 ? ' match' : ' matches') : 'Not won yet', c.x + c.w / 2, c.y + c.h - 16, FONT(11, 700), n ? '#ffd35a' : '#6f8fa0', 'center');
         }
-        if (!up) text(g, kf('[[pad:Click a card · or {pick1+pick2+pick3+pick4} · or arrows + {start}|D-pad to a card, then {turnLeft}]]'), W / 2, 376, FONT(13, 700), '#a9dfea', 'center');
-        if (!up) text(g, km('Steer: {up+left+down+right} · or {turnLeft} / {turnRight} to turn · Boost: hold {boost}'), W / 2, 400, FONT(12, 600), '#6f8fa0', 'center');
-        text(g, up ? 'RIVALS' : kf('RIVALS[[pad: ({up} / {down})|]]'), up ? W / 2 : W / 2 - 220, up ? o + 186 : 424, FONT(up ? 14 : 11, 800), '#6f8fa0', 'center');
+        if (!up) text(g, touch ? 'Tap a card to start' : kf('[[pad:Click a card · or {pick1+pick2+pick3+pick4} · or arrows + {start}|D-pad to a card, then {turnLeft}]]'), W / 2, 376, FONT(touch ? 17 : 13, 700), '#a9dfea', 'center');
+        if (!up) text(g, touch ? 'Steer with the stick or the Turn buttons. Hold Boost to go faster.' : km('Steer: {up+left+down+right} · or {turnLeft} / {turnRight} to turn · Boost: hold {boost}'), W / 2, 400, FONT(touch ? 14 : 12, 600), '#6f8fa0', 'center');
+        text(g, up || touch ? 'RIVALS' : kf('RIVALS[[pad: ({up} / {down})|]]'), up ? W / 2 : W / 2 - 220, up ? o + 186 : 424, FONT(up ? 14 : 11, 800), '#6f8fa0', 'center');
         const bNow = KP.settings.get('gameplay.llBorder');
         text(g, 'BORDER · ' + (bNow === 'timed' ? 'safe for the first ' + LL.BORDER.time + ' s of a round' : bNow === 'full' ? 'always safe' : 'crashes you'), up ? W / 2 : W / 2 + 218, up ? o + 288 : 424, FONT(up ? 14 : 11, 800), '#6f8fa0', 'center');
         for (const b of borderAt()) {
@@ -424,7 +425,7 @@
         g.restore();
         // watching after a crash: how to speed up or skip
         if (!me.alive && (m.state === 'play' || m.state === 'end')) {
-          const s = ffSpeed > 1 ? '▶▶ ' + ffSpeed.toFixed(1) + kf('×  ·  {skipRound} skips the round') : kf('Hold {fastForward} to fast-forward  ·  {skipRound} skips to the next round');
+          const s = ffSpeed > 1 ? '▶▶ ' + ffSpeed.toFixed(1) + kf('×  ·  {skipRound} skips the round') : onTouch() ? 'Hold Faster to speed up  ·  Skip: on to the next round' : kf('Hold {fastForward} to fast-forward  ·  {skipRound} skips to the next round');
           rrect(g, W / 2 - 165, H - 34, 330, 17, 4); g.fillStyle = 'rgba(4,8,16,.65)'; g.fill();
           text(g, s, W / 2, H - 25, FONT(11), ffSpeed > 1 ? '#ffd35a' : '#a9dfea', 'center');
         }
@@ -433,7 +434,7 @@
           const n = Math.ceil(m.stateT);
           g.save(); if (glow()) { g.shadowColor = '#27e8ff'; g.shadowBlur = 24; }
           text(g, n > 3 ? 'ROUND ' + m.round : String(n), W / 2, H / 2 - 10, FONT(n > 3 ? 46 : 72, 900), '#e9fdff', 'center'); g.restore();
-          if (KP.settings.data().gameplay.hints && m.round === 1 && up) { text(g, 'Steer with the stick or the Turn buttons.', W / 2, H / 2 + 46, FONT(14, 700), '#a9dfea', 'center'); text(g, 'Hold Boost to go faster. Don’t hit any wall!', W / 2, H / 2 + 66, FONT(14, 700), '#a9dfea', 'center'); }
+          if (KP.settings.data().gameplay.hints && m.round === 1 && (up || onTouch())) { text(g, 'Steer with the stick or the Turn buttons.', W / 2, H / 2 + 46, FONT(14, 700), '#a9dfea', 'center'); text(g, 'Hold Boost to go faster. Don’t hit any wall!', W / 2, H / 2 + 66, FONT(14, 700), '#a9dfea', 'center'); }
           else if (KP.settings.data().gameplay.hints && m.round === 1) text(g, kf('Steer with {up+left+down+right} or [[pad:the mouse buttons|{turnLeft} / {turnRight}]] · hold {boost} to boost · don’t hit any wall · ') + keyOf('hideHud') + ' hides the UI', W / 2, H / 2 + 46, FONT(14, 700), '#a9dfea', 'center');
         }
         for (const bn of banners) {

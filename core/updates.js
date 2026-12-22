@@ -4,6 +4,8 @@
 (function (KP) {
   'use strict';
   KP.UPDATES = [
+    { id: 'K11-X', date: '2026-12-22', title: 'Phones: Lightline talks about taps, not keys', items: [
+      ['lightline', 'With the phone sideways, the start screen and the hints now talk about taps and the buttons on the screen, not keys.'] ] },
     { id: 'K11-W', date: '2026-12-21', title: 'Phones: every game fills the whole screen, upright and sideways', items: [
       ['hub', 'On a phone, games now go to every edge of the screen, round the notch too. No more black bars, upright or sideways.'],
       ['moonblade', 'Moonblade now has its own upright picture: the title, map, armory and fights all fill the phone.'],
