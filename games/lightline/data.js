@@ -50,6 +50,17 @@
   // (riders turn along it), then it crashes you; full = always safe; off = it always crashes you. (PROVISIONAL)
   LL.BORDER = { time: 20, modes: ['timed', 'full', 'off'] };
 
+  // (K11-W) An upright phone gets an arena of its own shape: as wide as WIDE, as tall as fits. The blocks and the start spots
+  // are the same ones turned a quarter and spread over it (you start at the bottom, riding up).
+  LL.UP = { w: 55, min: 30, max: 90 };
+  LL.setGrid = (w, h) => { LL.GRID.w = w || 80; LL.GRID.h = h || 45; };
+  LL.turned = () => LL.GRID.h > LL.GRID.w * 0.75;
+  LL.spawnsNow = () => (!LL.turned() ? LL.SPAWNS : LL.SPAWNS.map(([x, y, d]) => [Math.round(y / 45 * LL.GRID.w), Math.round((79 - x) / 80 * LL.GRID.h), [3, 0, 1, 2][d]]));
+  LL.arenaNow = (a) => (!LL.turned() ? a : { name: a.name, blocks: a.blocks.map(([x, y, w, h]) => {
+    const G = LL.GRID, W = h > 6 ? Math.round(h / 45 * G.w) : h, H = w > 6 ? Math.round(w / 80 * G.h) : w;
+    return [Math.round((y + h / 2) / 45 * G.w - W / 2), Math.round((x + w / 2) / 80 * G.h - H / 2), W, H];
+  }) });
+
   LL.validate = function () {
     const out = [], G = LL.GRID;
     const inside = (x, y) => x >= 1 && y >= 1 && x < G.w - 1 && y < G.h - 1;

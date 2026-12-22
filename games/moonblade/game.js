@@ -128,7 +128,11 @@
 
       /* ---------- buttons (in the 320 x 180 picture) ---------- */
       const btn = (o) => btns.push(o);
-      const mx = () => inp.mouse.x / Z, my = () => inp.mouse.y / Z;
+      // (K11-W) an upright phone: each screen is cut into pieces of the same picture, stacked and made big (upRender). up(): is it upright?
+      const up = () => ctx.width < 900, NOBLEED = { l: 0, t: 0, r: 0, b: 0 };
+      let pcs = []; // the pieces on the screen now: { x, y, w, h (in the 320 x 180 picture), X, Y, k (where, and how many times bigger) }
+      const under = () => { const X = inp.mouse.x, Y = inp.mouse.y, q = pcs.find((c) => X >= c.X && X <= c.X + c.w * c.k && Y >= c.Y && Y <= c.Y + c.h * c.k); return q ? [q.x + (X - q.X) / q.k, q.y + (Y - q.Y) / q.k] : [-99, -99]; };
+      const mx = () => (up() ? under()[0] : inp.mouse.x / Z), my = () => (up() ? under()[1] : inp.mouse.y / Z);
       let mouseOn = false, lastM = '';   // did the mouse move last (then it picks), or the keys (then the highlighted button does)?
       const watchMouse = () => { const k = Math.round(inp.mouse.x) + ',' + Math.round(inp.mouse.y); if (k !== lastM) { if (lastM) mouseOn = true; lastM = k; } };
       const at = () => (inp.mouse.inside ? btns.findIndex((o) => !o.off && mx() >= o.x && mx() <= o.x + o.w && my() >= o.y && my() <= o.y + o.h) : -1);
@@ -142,7 +146,7 @@
           pick(1, 'SPEED: ' + (opts().fast ? 'CLASSIC' : 'SLOWER'), () => P.opt('fast', !opts().fast), opts().fast ? 'The old, faster speed.' : 'Fights run a little slower.'); // (K10-R)
           pick(2, 'BLOCKING: ' + (opts().oldBlock ? 'CLASSIC' : 'NEW'), () => P.opt('oldBlock', !opts().oldBlock), opts().oldBlock ? 'Old rules: no Block key, no guard bar.' : 'A Block key and a guard bar.'); // (K10-R)
           row('combo', 'COMBO ATTACKS', 1, 3); // (K10-I)
-          pick(4, 'KEYS...', () => { over = 'keys'; sel = 0; }, 'Change what every key does.'); pick(5, 'HUD ELEMENTS...', () => openHud(), 'Move or hide the bars and words.'); // (K10-R)
+          pick(4, 'KEYS...', () => { over = 'keys'; sel = 0; }, 'Change what every key does.'); pick(5, 'HUD ELEMENTS...', () => (up() ? say('Turn your phone sideways for this one.') : openHud()), 'Move or hide the bars and words.'); // (K10-R)
           btn({ x: 125, y: 148, w: 70, h: 13, label: 'BACK', fn: () => { over = null; sel = 0; layout(); } });
         } else if (over === 'keys') { // (K10-R) every action with its two keys; the same bindings as the hub's own Controls page (KP.input keeps them)
           const bad = KP.input.conflicts(ID), L = KP.input.actionsFor(ID), half = Math.ceil(L.length / 2);
@@ -286,7 +290,7 @@
         });
       }
       // (K10-R) HUD ELEMENTS: a fight goes on behind the screen, and the pieces of the HUD are dragged to where you want them
-      const hudAt = (id) => Object.assign({ x: 0, y: 0, off: false, see: 100 }, hud[id]);
+      const hudAt = (id) => Object.assign({ x: 0, y: 0, off: false, see: 100 }, hud[id], up() ? { x: 0, y: 0 } : null); // (upright the pieces have their own places)
       // A finger uses the Punch action even if the mouse has been rebound.
       const pointing = () => inp.keyDown('Mouse0') || (inp.keyDown('@punch') && KP.touch && KP.touch.active());
       const hudSave = () => { P.opt('hud', MB.hudOk(hud)); hud = opts().hud; };
@@ -481,7 +485,11 @@
         if (!said.ki && M.p.ki >= 100 && !dojo.on) { said.ki = true; ctx.say('Your Ki bar is full: press ' + key('art', 1) + ' for a Shadow Art.'); }
       }
       // (K9-D) where the camera wants to be: closer when the fighters stand near, always both in view, never past the backdrop
-      const camAim = () => MB.camAim(M, opts().cam !== false && !calm()); // (sim.js)
+      const camAim = () => {
+        const a = MB.camAim(M, opts().cam !== false && !calm()); if (!up()) return a; // (sim.js)
+        const d = Math.abs(M.e.x - M.p.x), top = Math.min(M.p.y, M.e.y) - MB.CAM.head, z = Math.max(1, Math.min(2.2, VW / (d + 110), ctx.height / (ctx.width / VW) / (VH - top))), w = VW / z; // (K11-W) a narrow picture: closer, always both in view
+        return { z, x: Math.max(0, Math.min(VW - w, (M.p.x + M.e.x) / 2 - w / 2)), y: 0 };
+      };
       function camStep(dt) { // eased in real time (slow-mo does not slow it); Reduce motion: it does not move at all
         const a = camAim(); let k = calm() ? 1 : Math.min(1, dt * MB.CAM.speed);
         if (slowNow < 1 && focus && slowZ > 0 && opts().cam !== false && !calm()) { // (K10-G) in slow-mo the camera leans in on the blow
@@ -638,7 +646,7 @@
         for (const p of pops) { b.globalAlpha = Math.max(0, 1 - p.t / 0.8); A.say(b, p.s, p.x, p.y - p.t * 16, p.col, p.big > 1 ? { a: 'c', s: 2, ol: A.INK } : { a: 'c' }); b.globalAlpha = 1; }
         b = screenB; b.clearRect(0, 0, VW, VH); worldOn = true; // (K9-T) the camera's view of the world is copied once, straight to the screen, in render(): squeezing it into
         // the small picture first made 1-pixel blades and limbs flicker as the camera eased. Here only the top bar and the like go over it.
-        if (slowNow < 1) { // (K8-S) slow-mo: cold moonlight and black bars
+        if (slowNow < 1 && !up()) { // (K8-S) slow-mo: cold moonlight and black bars
           const k = Math.min(1, (1 - slowNow) / 0.6);
           b.fillStyle = 'rgba(150,170,255,' + (0.16 * k).toFixed(3) + ')'; b.fillRect(0, 0, VW, VH);
           const bh = Math.round(16 * k); A.R(b, 0, 0, VW, bh, A.INK); A.R(b, 0, VH - bh, VW, bh, A.INK);
@@ -646,7 +654,7 @@
         // (K10-R) each piece of the HUD is drawn where the player put it (HUD ELEMENTS; MB.HUD has the first places)
         const part = (id, draw) => { const o = hudAt(id); if (o.off) return; b.save(); b.translate(o.x, o.y); fade = o.see / 100; b.globalAlpha = fade; draw(); b.restore(); fade = 1; };
         const marks = (w, x, dir, col) => { if (!M.dojo) for (let i = 0; i < 2; i++) { A.disc(b, x + dir * i * 7, 10, 2, A.INK); if (M.wins[w] > i) A.P(b, x + dir * i * 7, 10, col); } }; // rounds won
-        if (slowNow >= 1 && M.dojo && !['you', 'foe', 'clock'].some((id) => hud[id])) A.R(b, 0, 0, 320, 36, 'rgba(20,6,10,.55)');
+        if (slowNow >= 1 && !up() && M.dojo && !['you', 'foe', 'clock'].some((id) => hud[id])) A.R(b, 0, 0, 320, 36, 'rgba(20,6,10,.55)');
         part('you', () => {
           bar(8, 6, 118, M.p.hp / M.p.max, ghost[0], false); guardBar(M.p, 8, false);
           A.say(b, 'REN', 8, M.guard ? 18 : 16, '#fff4dc', { ol: A.INK }); kiBar(8, 27, 70, M.p.ki, false); fxIcons(M.p, 82, 1); // (K9-N) what is on each fighter: burning, chilled, sapped (and a rune they carry)
@@ -670,7 +678,7 @@
         });
         // (K10-I) the hit meters, and (K9-E) the call-outs under them, newest on top
         for (const w of [0, 1]) part(w ? 'ehits' : 'hits', () => { const h = meter(w ? M.e : M.p, !!w); calls[w].forEach((c, i) => { if (c.t >= 1.4) return; b.globalAlpha = fade * Math.min(1, (1.4 - c.t) * 3); A.say(b, c.s, w ? 312 : 8, 40 + h + i * 10 - Math.round(Math.max(0, 0.1 - c.t) * 40), c.col, { ol: A.INK, a: w ? 'r' : null }); b.globalAlpha = fade; }); });
-        if (banner && banner.t < 1.6) {
+        if (banner && banner.t < 1.6 && !up()) {
           const a = Math.min(1, (1.6 - banner.t) * 3), sc = banner.big || 2, y = 64 - Math.round(Math.max(0, 0.15 - banner.t) * 60);
           b.globalAlpha = a; A.say(b, banner.s, 160, y, banner.col, { a: 'c', s: sc, ol: A.INK }); b.globalAlpha = 1;
         }
@@ -690,7 +698,7 @@
         A.say(b, o.label, o.x + o.w / 2, o.y + Math.floor((o.h - 7) / 2), o.off ? '#6a4a52' : h ? '#ffffff' : '#e8d0c0', { a: 'c' });
       }
       function drawMenu() {
-        b.drawImage(A.title(), 0, 0);
+        if (up()) b.clearRect(0, 0, VW, VH); else b.drawImage(A.title(), 0, 0);
         // two ninjas face off on the roof
         const g = A.poseOf({ st: 'idle' }, t, calm()).p;
         A.ninja(b, 52, 104, g, Object.assign({ face: 1, weapon: P.data().weapon }, REN, { band: P.bandCol(), belt: P.bandCol(), helm: P.helmId() }));
@@ -800,7 +808,7 @@
           A.say(b, B.name, 184, 116, '#ffffff');
           wrap('Only for looks. It changes nothing in a duel.', 18).forEach((s, k) => A.say(b, s, 184, 128 + k * 9, '#c8a8a8', { sh: null }));
         }
-        if (msgT > 0) A.say(b, msg, 160, 19, '#ffffff', { a: 'c' });
+        if (msgT > 0 && !up()) A.say(b, msg, 160, 19, '#ffffff', { a: 'c' });
       }
       function drawPerks() { // (K9-P)
         A.R(b, 0, 0, VW, VH, 'rgba(8,2,6,.82)'); A.panel(b, 14, 14, 292, 152);
@@ -831,7 +839,7 @@
           let y = 46; for (const s of wrap(words, 18)) { A.say(b, s, 184, y, '#c8a8a8', { sh: null }); y += 9; }
           y += 4; A.say(b, surv ? 'EACH WIN: ' + MB.survivalPay(0) + '+ C' : 'WON SO FAR: ' + d.duels.won, 184, y, '#ffc030', { sh: null });
           if (surv) A.say(b, 'BEST RUN: ' + d.surv.best, 184, y + 9, '#ff8a2a', { sh: null });
-          if (msgT > 0) A.say(b, msg, 160, 19, '#ffffff', { a: 'c' });
+          if (msgT > 0 && !up()) A.say(b, msg, 160, 19, '#ffffff', { a: 'c' });
           return;
         }
         A.say(b, T.name, 184, 34, '#ffffff');
@@ -839,7 +847,7 @@
         let y = 46; for (const s of wrap(T.about, 18)) { A.say(b, s, 184, y, '#c8a8a8', { sh: null }); y += 9; }
         y += 4; A.say(b, 'AGAINST', 184, y, '#ff8a2a', { sh: null }); y += 9; for (const s of foes) { A.say(b, s, 184, y, '#e8d0c0', { sh: null }); y += 9; }
         y += 4; A.say(b, P.trialOpen(T) ? (P.trialWon(T) ? 'AGAIN: +' + MB.TRIAL_REPEAT.coins + ' C' : 'FIRST WIN: +' + T.coins + ' C') : 'OPENS AFTER ACT ' + T.act, 184, y, '#ffc030', { sh: null });
-        if (msgT > 0) A.say(b, msg, 160, 19, '#ffffff', { a: 'c' });
+        if (msgT > 0 && !up()) A.say(b, msg, 160, 19, '#ffffff', { a: 'c' });
       }
       function drawDuels() { // (K9-S)
         A.R(b, 0, 0, VW, VH, 'rgba(8,2,6,.82)'); A.panel(b, 14, 14, 292, 152);
@@ -853,7 +861,7 @@
         A.say(b, 'THROWS ' + MB.RANGED[R.ranged].name.toUpperCase(), 184, 115, '#c8a8a8', { sh: null });
         A.say(b, 'HEALTH ' + R.hp, 184, 125, '#c8a8a8', { sh: null }); statBar('SKILL', 184, 134, R.skill, R.skill);
         A.say(b, 'WIN: ' + R.coins + ' C  ' + Math.round(R.coins / 2) + ' XP', 184, 146, '#ffc030', { sh: null });
-        if (msgT > 0) A.say(b, msg, 160, 19, '#ffffff', { a: 'c' });
+        if (msgT > 0 && !up()) A.say(b, msg, 160, 19, '#ffffff', { a: 'c' });
       }
       /* ---------- (K10-B) the campaign map ---------- */
       const shot = document.createElement('canvas'); shot.width = 110; shot.height = 86; const sg = shot.getContext('2d'); sg.imageSmoothingEnabled = false;
@@ -906,7 +914,7 @@
           if (o.arrow) A.say(b, o.label, o.x + 2, o.y + 2, h ? '#e8302a' : DARK, NOSH);
           if (!h || o.node) return; const c = '#ffe8a0'; A.R(b, o.x, o.y, o.w, 1, c); A.R(b, o.x, o.y + o.h - 1, o.w, 1, c); A.R(b, o.x, o.y, 1, o.h, c); A.R(b, o.x + o.w - 1, o.y, 1, o.h, c); });
         const hn = btns.findIndex((o, i) => o.node && hot(i)); if (hn >= 0) { const o = btns[hn], x = o.x + (o.w >> 1), F = MB.FIGHTS[o.node - 1]; A.say(b, P.open(F.n) ? F.name : 'LOCKED', Math.max(50, Math.min(196, x)), o.y + o.h + 4, '#fff4dc', { a: 'c', ol: A.INK }); }
-        if (msgT > 0) A.say(b, msg, 123, 148, '#ffffff', { a: 'c', ol: A.INK });
+        if (msgT > 0 && !up()) A.say(b, msg, 123, 148, '#ffffff', { a: 'c', ol: A.INK });
       }
       function drawAch() {
         const L = KP.achievements.defs(ID), got = (a) => KP.achievements.isUnlocked(ID, a.id);
@@ -957,6 +965,58 @@
       let first = again; again = null; if (first) { reopenTrials = reopenMap = false; } // (K10-Y)
       if (reopenTrials) { reopenTrials = false; over = 'trials'; } // (K9-B) Play again after a Trial opens the Trials list
       if (reopenMap) { reopenMap = false; if (!over) home = 'map'; } // (K10-B)
+      /* ---------- (K11-W) upright on a phone ----------
+         The same 320 x 180 picture (and the painted map under it) is made first. Then its parts are put on the tall screen in rows, each as big as fits. */
+      const whole = document.createElement('canvas'); whole.width = W; whole.height = H; const wg = whole.getContext('2d'); wg.imageSmoothingEnabled = false;
+      const skyC = document.createElement('canvas'); skyC.width = 6; skyC.height = 1; const skyG = skyC.getContext('2d');
+      const P4 = (x, y, w, h, wide, o) => Object.assign({ x, y, w, h, wide }, o); // a piece of the picture and how wide it is drawn
+      function rowsNow(onMap) { // the rows from top to bottom; each: [pieces side by side]
+        const of = (f, wide, m) => { const o = btns.find(f), e = m || 0; return o ? P4(o.x - e, o.y - e, o.w + e * 2, o.h + e * 2, wide) : null; };
+        const is = (l) => (o) => o.label === l;
+        if (over === 'set' || over === 'keys' || over === 'ach') { const foot = over === 'set' ? 136 : over === 'keys' ? 131 : 146; return [[P4(16, 16, 288, 14, 468)], [P4(20, 30, 140, foot - 30, 468)], [P4(160, 30, 140, foot - 30, 468)], [P4(16, foot, 288, 147 - foot, 468)], btns.filter((o) => o.y >= 146).map((o) => P4(o.x, o.y, o.w, o.h, 220))].filter((r) => r.length && r[0].h > 0); }
+        if (over) { // a list on the left, what it says on the right: one over the other
+          const tabs = btns.filter((o) => o.tab), y0 = tabs.length ? Math.max(...tabs.map((o) => o.y + o.h)) : 28, L = [[P4(16, 16, 100, 12, 230), P4(176, 16, 128, 12, 240)]];
+          if (tabs.length) { L.push(tabs.slice(0, 3).map((o) => P4(o.x, o.y, o.w, o.h, 154))); L.push(tabs.slice(3).map((o) => P4(o.x, o.y, o.w, o.h, 154))); }
+          L.push([P4(19, y0, 157 + (over === 'perks' ? 3 : 0), 164 - y0, 470)]); L.push([P4(179, y0, 122, 164 - y0, 366)]); return L;
+        }
+        if (onMap) return [[P4(0, 0, 64, 17, 200), P4(250, 0, 70, 17, 220)], [P4(88, 0, 92, 17, 260), P4(184, 0, 54, 17, 152)], [P4(0, 17, 246, 142, 480)], [P4(246, 19, 74, 139, 204)], [P4(0, 160, 106, 20, 234), P4(107, 160, 106, 20, 234)], [P4(214, 160, 106, 20, 234)]];
+        return [[P4(0, 2, 110, 18, 220), P4(236, 2, 84, 18, 168)], [P4(62, 10, 196, 37, 474)], [P4(26, 52, 52, 60, 170), P4(242, 52, 52, 60, 170)], [P4(78, 54, 164, 58, 456)], [of(is('CAMPAIGN'), 456, 1)],
+          [of(is('DOJO'), 224), of(is('ARMORY'), 224)], [of(is('MODES'), 224), of(is('PERKS'), 224)], [of(is('SETTINGS'), 224)], [P4(60, 154, 200, 11, 440)]];
+      }
+      function upRender(g, onMap) {
+        const TW = ctx.width, TH = ctx.height, B = ctx.bleed || NOBLEED, fight = mode === 'fight' && M, sh = () => (shake > 0 ? Math.round((Math.random() - 0.5) * shake * 7) : 0), sx = sh(), sy = sh();
+        const all = (c) => { g.fillStyle = c; g.fillRect(-B.l, -B.t, TW + B.l + B.r, TH + B.t + B.b); };
+        const cover = (im, iw, ih, y0) => { const w = TW + B.l + B.r, h = TH + B.t + B.b, k = Math.max(w / iw, h / ih); g.drawImage(im, (iw - w / k) / 2, (y0 || 0) + (ih - h / k) / 2, w / k, h / k, -B.l, -B.t, w, h); };
+        g.imageSmoothingEnabled = false; all('#14060c'); pcs = [];
+        if (fight) { // the world: the floor near the bottom, the sky (or the roof) drawn on up to the top edge
+          const w = VW / cam.z, k = TW / w, y = TH - VH * k; skyG.drawImage(wbuf, cam.x, 0, w, 3, 0, 0, 6, 1);
+          g.imageSmoothingEnabled = true; if (y > -B.t) g.drawImage(skyC, 0, 0, 6, 1, 0, -B.t, TW, y + B.t + 2);
+          skyG.drawImage(wbuf, cam.x, VH - 2, w, 2, 0, 0, 6, 1); if (B.b > 0) { g.drawImage(skyC, 0, 0, 6, 1, 0, TH - 1, TW, B.b + 2); const q = g.createLinearGradient(0, TH, 0, TH + B.b); q.addColorStop(0, 'rgba(110,30,48,0)'); q.addColorStop(1, 'rgba(110,30,48,.55)'); g.fillStyle = q; g.fillRect(-B.l, TH, TW + B.l + B.r, B.b); }
+          g.imageSmoothingEnabled = false; g.drawImage(wbuf, cam.x, 0, w, VH, sx, y + sy, TW, VH * k);
+          if (slowNow < 1) all('rgba(150,170,255,' + (0.16 * Math.min(1, (1 - slowNow) / 0.6)).toFixed(3) + ')');
+        }
+        worldOn = false;
+        if (fight && !over) { // the bars side by side, the clock and the round under them, then the hits
+          const put = (x, y, w, h, X, Y, k) => g.drawImage(buf, x, y, w, h, X, Y, w * k, h * k);
+          put(4, 3, 124, 21, 4, 4, 1.86); put(192, 3, 124, 21, 246, 4, 1.86); put(4, 24, 90, 16, 4, 43, 1.86); put(226, 24, 90, 16, 309, 43, 1.86);
+          put(132, 0, 56, 23, 184, 42, 2); put(95, 23, 130, 17, 110, 90, 2); put(4, 38, 135, 80, 4, 128, 1.74); put(181, 38, 135, 80, 241, 128, 1.74);
+          if (opts().inputs) put(4, 128, 312, 52, 6, TH - 80, 1.5);
+          if (banner && banner.t < 1.6) { let q = (banner.big || 2) + 1; while (q > 2 && A.tw(banner.s, q) > TW - 20) q--; g.globalAlpha = Math.min(1, (1.6 - banner.t) * 3); A.say(g, banner.s, TW / 2, 168 - Math.round(Math.max(0, 0.15 - banner.t) * 90), banner.col, { a: 'c', s: q, ol: A.INK }); g.globalAlpha = 1; }
+          return;
+        }
+        wg.clearRect(0, 0, W, H); if (onMap) { drawMapBack(wg); wg.imageSmoothingEnabled = false; } wg.drawImage(buf, 0, 0, W, H);
+        if (over) { if (fight) all('rgba(8,2,6,.6)'); else all('#2a0a14'); }
+        else if (onMap) { const im = mapImg(MB.FIGHTS[duel - 1].act - 1); if (im) cover(im, im.width * 0.76, im.height * 0.74, im.height * 0.13); all('rgba(20,4,10,.6)'); }
+        else { cover(A.title(), VW, VH); g.fillStyle = 'rgba(58,16,30,.82)'; g.fillRect(-B.l, -B.t, TW + B.l + B.r, B.t + 42); const k = g.createLinearGradient(0, TH * 0.6, 0, TH + B.b); k.addColorStop(0, 'rgba(110,30,48,0)'); k.addColorStop(1, 'rgba(110,30,48,.6)'); g.fillStyle = k; g.fillRect(-B.l, TH * 0.6, TW + B.l + B.r, TH * 0.4 + B.b); }
+        const rows = rowsNow(onMap).map((r) => r.filter(Boolean)).filter((r) => r.length), high = rows.map((r) => Math.max(...r.map((c) => c.h * c.wide / c.w))), sum = high.reduce((a, c) => a + c, 0);
+        const room = TH - 8, f = Math.min(1, (room - (rows.length - 1) * 4) / sum), gap = Math.min(16, (room - sum * f) / Math.max(1, rows.length - 1)); let Y = 4 + (room - sum * f - gap * (rows.length - 1)) / 2;
+        rows.forEach((r, i) => {
+          const wide = r.reduce((a, c) => a + c.wide * f, 0), spare = (TW - wide) / (r.length + 1); let X = spare;
+          for (const c of r) { const k = c.wide * f / c.w, y = Y + (high[i] * f - c.h * k) / 2; pcs.push({ x: c.x, y: c.y, w: c.w, h: c.h, X, Y: y, k }); g.drawImage(whole, c.x * Z, c.y * Z, c.w * Z, c.h * Z, X, y, c.w * k, c.h * k); X += c.wide * f + spare; }
+          Y += high[i] * f + gap;
+        });
+        if (msgT > 0 && over !== 'armory') { const L = wrap(msg, 34); A.R(g, 10, TH - 14 - L.length * 20, TW - 20, L.length * 20 + 10, 'rgba(10,3,6,.92)'); L.forEach((q, i) => A.say(g, q, TW / 2, TH - 8 - (L.length - i) * 20, '#ffffff', { a: 'c', s: 2 })); }
+      }
       layout(); MB.ACTS.forEach((_, i) => mapImg(i)); // (K10-Y) the painted maps are ready before they are opened
       return {
         update(dt) {
@@ -987,13 +1047,15 @@
           if (mode === 'menu') { if (onMap) { b.clearRect(0, 0, VW, VH); drawMap(); } else drawMenu(); if (over === 'ach') drawAch(); if (over === 'armory') drawArmory(); if (over === 'set') drawSettings(); if (over === 'keys') drawKeys(); if (over === 'hud') drawHud(); if (over === 'trials') drawTrials(); if (over === 'perks') drawPerks(); if (over === 'duels') drawDuels(); }
           else if (M) drawDuel();
           if (over === 'dojo') drawDojo(); // (K10-I)
+          if (up()) { upRender(g, onMap); return; } // (K11-W)
           const sx = shake > 0 ? Math.round((Math.random() - 0.5) * shake * 8) : 0, sy = shake > 0 ? Math.round((Math.random() - 0.5) * shake * 6) : 0;
           g.imageSmoothingEnabled = false; g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
           if (worldOn) { const cw = VW / cam.z, ch = VH / cam.z; g.drawImage(wbuf, cam.x, cam.y, cw, ch, sx, sy, W, H); } // (K9-T) zoomed once, at full size
           if (onMap && over !== 'hud') drawMapBack(g);
           worldOn = false; g.drawImage(buf, sx, sy, W, H);
         },
-        padSpots: () => btns.filter((o) => !o.off).map((o) => ({ x: o.x * Z, y: o.y * Z, w: o.w * Z, h: o.h * Z })),
+        tallNow: () => over !== 'hud', // (K11-W: placing the bars is done on the wide picture)
+        padSpots: () => (up() ? btns.filter((o) => !o.off).map((o) => { const X = o.x + o.w / 2, Y = o.y + o.h / 2, q = pcs.find((c) => X >= c.x && X <= c.x + c.w && Y >= c.y && Y <= c.y + c.h); return q && { x: q.X + (o.x - q.x) * q.k, y: q.Y + (o.y - q.y) * q.k, w: o.w * q.k, h: o.h * q.k }; }).filter(Boolean) : btns.filter((o) => !o.off)).map((o) => up() ? o : ({ x: o.x * Z, y: o.y * Z, w: o.w * Z, h: o.h * Z })),
         touchCancel(code) { if (drag && (!code || code === '@punch')) { hudMove(drag.id, drag.x, drag.y); drag = null; layout(); } },
         touchIdle: () => [...(M && M.p.ki >= 100 ? [] : ['art']), ...(M && !M.guard ? ['block'] : []), ...(dojo.on ? [] : ['dojo'])],
         touchNames: () => ({ throw: M && M.p.ranged ? 'Throw' : 'Grab' }),

@@ -4,11 +4,19 @@
 (function () {
   'use strict';
   const kl = (a, short) => KP.input.label(a, 'catabolt', short), kf = (str) => KP.input.fill(str, 'catabolt'); // (K5-I: the keys you really play with)
-  const W = 960, H = 540;
+  let W = 960, H = 540; // (K11-V: a phone held upright gets a tall picture, see onResize)
+  const isUp = () => H > W, onTouch = () => !!(KP.touch && KP.touch.active && KP.touch.active());
+  // how wide the upright picture has to be so it is at least h high on this screen
+  const slimW = (h, min) => Math.max(min, Math.round(h / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78)));
   const FONT = (px, w) => (w || 800) + ' ' + px + 'px "Segoe UI", system-ui, sans-serif';
   function text(g, s, x, y, font, col, align) { g.font = font; g.fillStyle = col; g.textAlign = align || 'left'; g.textBaseline = 'middle'; g.fillText(s, x, y); }
+  // words that go on to the next line when they are too long; gives back how many lines
+  function wrapped(g, s, w, font) { g.font = font; const out = []; let l = ''; for (const q of String(s).split(' ')) { const n = l ? l + ' ' + q : q; if (l && g.measureText(n).width > w) { out.push(l); l = q; } else l = n; } if (l) out.push(l); return out; }
+  function para(g, s, x, y, w, font, col, align, lh) { const L = wrapped(g, s, w, font); L.forEach((l, i) => text(g, l, x, y + i * lh, font, col, align)); return L.length; }
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
   const panel = (g, x, y, w, h, a) => { rr(g, x, y, w, h, 10); g.fillStyle = 'rgba(28,30,38,' + (a || 0.82) + ')'; g.fill(); };
+  const UPCAM = { fov: 72, back: { y: 11, z: 11, lookY: -3 }, close: { y: 7.5, z: 7, lookY: -1 } }; // (K11-V) upright: higher and wider, so the sides still show
+  const NONE = { l: 0, r: 0, t: 0, b: 0 };
   const PULL = 220; // screen px of pull for full power
   // music (K3-D): a calm tune for the menus, a driving one in a level (made by the hub's synth, no files)
   const MENU_TRACK = { bpm: 92, lead: { type: 'triangle', vol: 0.12 }, bass: { type: 'sine', vol: 0.16 }, style: 'arp',
@@ -190,7 +198,7 @@
         scene.background = pix(64, (g2, n) => { const gr = g2.createLinearGradient(0, 0, 0, n); gr.addColorStop(0, '#4f8fe0'); gr.addColorStop(0.55, '#9cc6ef'); gr.addColorStop(1, '#dcecf8'); g2.fillStyle = gr; g2.fillRect(0, 0, n, n); });
         scene.background.magFilter = THREE.LinearFilter;
         scene.fog = new THREE.Fog('#d4e6f5', 80, 170);
-        const camera = new THREE.PerspectiveCamera(58, canvas.width / canvas.height, 0.1, 400);
+        const camera = new THREE.PerspectiveCamera(isUp() ? UPCAM.fov : 58, canvas.width / canvas.height, 0.1, 400);
         scene.add(new THREE.HemisphereLight('#e4f0ff', '#b9ab8c', 1.25));
         const sun = new THREE.DirectionalLight('#fff0d4', 2.9); // (K6-T: a warmer sun, a little more contrast)
         sun.position.set(-30, 50, 20); sun.target.position.set(0, 0, -25); scene.add(sun.target);
@@ -385,6 +393,7 @@
         text(g, String(camp.crests), x + 143, y + 17, FONT(14, 900), '#ffffff');
       }
       function drawCamp(g) {
+        if (isUp()) return campUp(g);
         text(g, 'Campaign', W / 2, 44, FONT(34, 900), '#ffffff', 'center');
         text(g, 'Treasury: ' + CB.Camp.treasury(camp).toFixed(1) + ' coins a second (also while you are away) · best wave ' + camp.best, W / 2, 74, FONT(12, 700), '#eef3fb', 'center');
         coinBadge(g, 16, 10);
@@ -415,6 +424,7 @@
       }
       function skinColor(S) { return S.wood || (S.trail && S.trail !== 'rainbow' ? S.trail : null) || S.banner || (S.rainbow ? '#ff5ad1' : S.pixel ? '#3d8fe8' : '#3d8fe8'); }
       function drawTree(g) {
+        if (isUp()) return treeUp(g);
         text(g, 'Skin tree', W / 2, 44, FONT(32, 900), '#ffffff', 'center');
         text(g, kf('Crests come from every 5th wave of the Campaign. [[pull:Click|Press {pull} on]] a look to buy it (it must grow from one you own), or one you own to wear it.'), W / 2, 74, FONT(12, 700), '#eef3fb', 'center');
         coinBadge(g, 16, 10);
@@ -443,7 +453,7 @@
         m = CB.createMatch({ seed: (Date.now() % 1e9) | 0, level: levelId, ammo: Object.assign({}, prog.ammo), boltLevel: prog.bolt, baseBonus: wallsHp(), gemCubes: true }); // (K6-T: with Gem cubes)
         state = 'play'; ended = false; yaw = 0; pull = null; charge = null; pops.length = 0; shake = 0; sel = 'bolt'; results = null; toast = null; callout = null; shopOpen = false;
         prog.stats.played++; saveProg();
-        ctx.say(m.endless ? 'Endless: hold out as long as you can!' : m.level.name + '! Pull back the catapult and let go.', { speaker: 'Captain' });
+        ctx.say(m.endless ? 'Endless: hold out as long as you can!' : m.level.name + (mode() === 'point' ? '! ' + (isUp() ? 'Tap' : 'Point at') + ' the ground where the orb should land.' : mode() === 'charge' ? '! Hold to build power, let go to fire.' : '! Pull back the catapult and let go.'), { speaker: 'Captain' });
       }
       function disposeMatch() {
         if (!three) return;
@@ -470,7 +480,8 @@
       function groundPoint(mx, my) {
         const T = three.THREE, cam = three.camera; cam.updateMatrixWorld();
         const ray = three.ray || (three.ray = new T.Raycaster()), out = new T.Vector3();
-        ray.setFromCamera({ x: (mx / W) * 2 - 1, y: -(my / H) * 2 + 1 }, cam);
+        const B = ctx.bleed || NONE; // (K11-W: the 3D picture goes on past the box to the screen's edges)
+        ray.setFromCamera({ x: ((mx + B.l) / (W + B.l + B.r)) * 2 - 1, y: -((my + B.t) / (H + B.t + B.b)) * 2 + 1 }, cam);
         if (ray.ray.intersectPlane(three.ground || (three.ground = new T.Plane(new T.Vector3(0, 1, 0), 0)), out) && out.z < 6) return out;
         const d = ray.ray.direction; return new T.Vector3(cam.getWorldPosition(out).x + d.x * 200, 0, out.z + d.z * 200); // (pointing at the sky: as far as it goes)
       }
@@ -497,8 +508,9 @@
         const lim = (CB.LOOK.yawMax * Math.PI) / 180;
         const look = opt('cbLook') / 100;
         yaw -= inp.axis('left', 'right') * ((CB.LOOK.keySpeed * Math.PI) / 180) * dt * look;
+        if (isUp() && inp.isDown('pull') && !pull && !charge && hover && /^turn/.test(hover.id)) yaw += (hover.id === 'turnL' ? 1 : -1) * ((CB.LOOK.keySpeed * Math.PI) / 180) * dt * look; // (K11-V: hold an arrow)
         if (inp.isDown('look') && !pull && !charge) yaw -= mo.dx * 0.0042 * look;
-        if (opt('cbEdge') && mo.inside && !inp.isDown('look')) { const e = 36; if (mo.x < e) yaw += ((CB.LOOK.keySpeed * Math.PI) / 180) * dt * look; else if (mo.x > W - e) yaw -= ((CB.LOOK.keySpeed * Math.PI) / 180) * dt * look; }
+        if (opt('cbEdge') && mo.inside && !inp.isDown('look')) { const e = isUp() ? -1 : 36; if (mo.x < e) yaw += ((CB.LOOK.keySpeed * Math.PI) / 180) * dt * look; else if (mo.x > W - e) yaw -= ((CB.LOOK.keySpeed * Math.PI) / 180) * dt * look; }
         yaw = Math.max(-lim, Math.min(lim, yaw));
         // the HUD under the mouse (the ammo bar can be clicked)
         hover = mo.inside ? hudHit(mo.x, mo.y) : null;
@@ -565,6 +577,7 @@
         void dt;
       }
       function drawShopOverlay(g) {
+        if (isUp()) return shopOverlayUp(g);
         g.fillStyle = 'rgba(14,16,24,.62)'; g.fillRect(0, 0, W, H);
         const list = shopList(), pw = 560, ph = 104 + list.length * 52, px = W / 2 - pw / 2, py = Math.max(16, H / 2 - ph / 2 - 20);
         panel(g, px, py, pw, ph, 0.94); g.lineWidth = 2; g.strokeStyle = 'rgba(255,210,63,.55)'; g.stroke();
@@ -575,7 +588,7 @@
           const A = CB.AMMO[k], y = py + 68 + i * 52;
           rr(g, px + 16, y, pw - 32, 46, 9); g.fillStyle = 'rgba(255,255,255,.06)'; g.fill();
           ammoIcon(g, k, px + 44, y + 23, 15);
-          text(g, (i < 6 ? kl('ammo' + (i + 1), true) + '  ' + A.name : A.name), px + 70, y + 15, FONT(15, 900), '#ffffff');
+          text(g, (i < 6 && !onTouch() ? kl('ammo' + (i + 1), true) + '  ' + A.name : A.name), px + 70, y + 15, FONT(15, 900), '#ffffff');
           text(g, A.info || '', px + 70, y + 32, FONT(11, 700), '#c9d3e6');
           if (m.campaign) {
             const B = CB.CAMP.balls[k];
@@ -787,7 +800,7 @@
       // a low rumble when lots of cubes roll in, a beep when one is close to the base, and which side they are on
       function warnings() {
         let near = 0, close = 0; threat.l = 0; threat.r = 0;
-        const hf = Math.atan(Math.tan((29 * Math.PI) / 180) * (W / H)) * 0.92, cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const hf = Math.atan(Math.tan(((isUp() ? UPCAM.fov / 2 : 29) * Math.PI) / 180) * (W / H)) * 0.92, cy = Math.cos(yaw), sy = Math.sin(yaw);
         for (const c of m.cubes) {
           const p = c.body.position, d = Math.hypot(p.x, p.z);
           if (d < 32) near++;
@@ -806,8 +819,8 @@
         const T = three.THREE, S = three;
         S.pivot.rotation.y = yaw;
         // camera shake (small)
-        const camKey = CB.CAMERA[opt('cbCam')] ? opt('cbCam') : 'back', CC = CB.CAMERA[camKey]; // (K3-Q: Back or Close, a setting)
-        if (S.camKey !== camKey) { S.camKey = camKey; S.camera.position.set(0, CC.y, CC.z); S.camera.lookAt(0, CC.lookY, -26); }
+        const camSet = CB.CAMERA[opt('cbCam')] ? opt('cbCam') : 'back', CC = (isUp() ? UPCAM : CB.CAMERA)[camSet], camKey = camSet + (isUp() ? ' up' : ''); // (K3-Q: Back or Close, a setting)
+        if (S.camKey !== camKey) { S.camKey = camKey; S.pivot.rotation.y = 0; S.pivot.updateMatrixWorld(true); S.camera.position.set(0, CC.y, CC.z); S.camera.lookAt(0, CC.lookY, -26); S.pivot.rotation.y = yaw; } // (looked at straight ahead, also when it changes while you are turned)
         const k = !opt('cbShake') ? 0 : ctx.reduceMotion ? 0.3 : 1;
         S.camera.position.x = (Math.random() - 0.5) * shake * k; S.camera.position.y = CC.y + (Math.random() - 0.5) * shake * k;
         shake = Math.max(0, shake - dt * 1.5);
@@ -949,7 +962,7 @@
       // a world point -> HUD coordinates (for score pops)
       function toScreen(x, y, z) {
         const v = new three.THREE.Vector3(x, y, z).project(three.camera);
-        return v.z > 1 ? null : { x: (v.x * 0.5 + 0.5) * W, y: (-v.y * 0.5 + 0.5) * H };
+        const B = ctx.bleed || NONE; return v.z > 1 ? null : { x: (v.x * 0.5 + 0.5) * (W + B.l + B.r) - B.l, y: (-v.y * 0.5 + 0.5) * (H + B.t + B.b) - B.t };
       }
 
       function render(alpha, dt) {
@@ -971,11 +984,11 @@
       }
       /* ---------- menus (K3-C) ---------- */
       function button(g, id, x, y, w, h, label, o) {
-        o = o || {}; const on = hover && hover.id === id && !o.off;
+        o = o || {}; const on = hover && hover.id === id && !o.off; if (onTouch()) label = String(label).replace(/ \([^)]*\)$/, ''); // (K11-V: no key names on a phone)
         rr(g, x, y, w, h, 10); g.fillStyle = o.off ? 'rgba(40,42,52,.55)' : o.primary ? (on ? '#ffcf3a' : '#f4b928') : on ? 'rgba(60,64,80,.95)' : 'rgba(28,30,38,.85)'; g.fill();
         if (on && !o.primary) { g.lineWidth = 2; g.strokeStyle = '#ffd23f'; g.stroke(); }
-        text(g, label, x + w / 2, y + h / 2 + (o.sub ? -8 : 0), FONT(o.size || 16, 900), o.off ? 'rgba(255,255,255,.4)' : o.primary ? '#2b2210' : '#ffffff', 'center');
-        if (o.sub) text(g, o.sub, x + w / 2, y + h / 2 + 12, FONT(11, 700), o.off ? 'rgba(255,255,255,.35)' : o.primary ? '#5a4410' : '#c9d3e6', 'center');
+        text(g, label, x + w / 2, y + h / 2 + (o.sub ? -8 : 0), FONT(o.size || (isUp() ? 18 : 16), 900), o.off ? 'rgba(255,255,255,.4)' : o.primary ? '#2b2210' : '#ffffff', 'center');
+        if (o.sub) text(g, o.sub, x + w / 2, y + h / 2 + 12, FONT(isUp() ? 13 : 11, 700), o.off ? 'rgba(255,255,255,.35)' : o.primary ? '#5a4410' : '#c9d3e6', 'center');
         hits.push({ id, x, y, w, h, fn: o.fn, off: o.off, primary: o.primary });
       }
       function gemBadge(g, x, y) {
@@ -989,7 +1002,7 @@
       const go = (st) => () => { state = st; hover = null; };
       function drawScreen(g) {
         g.fillStyle = 'rgba(20,24,34,' + (state === 'results' ? 0.55 : state === 'tree' || state === 'camp' ? 0.68 : 0.42) + ')'; g.fillRect(0, 0, W, H);
-        if (state !== 'camp' && state !== 'tree') gemBadge(g, W - 250, 10);
+        if (state !== 'camp' && state !== 'tree') gemBadge(g, W - (isUp() ? 132 : 250), 10);
         if (state === 'menu') drawTitle(g);
         else if (state === 'levels') drawLevels(g);
         else if (state === 'shop') drawShop(g);
@@ -997,9 +1010,11 @@
         else if (state === 'camp') drawCamp(g);
         else if (state === 'tree') drawTree(g);
         else if (state === 'results') drawResults(g);
-        if (toast) { const w = Math.max(240, toast.s.length * 8); panel(g, W / 2 - w / 2, H - 52, w, 34, 0.92); text(g, toast.s, W / 2, H - 35, FONT(13, 800), toast.col || '#ffffff', 'center'); }
+        if (toast && isUp()) noteUp(g, H - 70);
+        else if (toast) { const w = Math.max(240, toast.s.length * 8); panel(g, W / 2 - w / 2, H - 52, w, 34, 0.92); text(g, toast.s, W / 2, H - 35, FONT(13, 800), toast.col || '#ffffff', 'center'); }
       }
       function drawTitle(g) {
+        if (isUp()) return titleUp(g);
         text(g, 'Catabolt', W / 2, 110, FONT(66, 900), '#ffffff', 'center');
         text(g, 'Defend the castle courtyard from the tumbling cube army', W / 2, 158, FONT(17, 700), '#eef3fb', 'center');
         const n = Object.keys(prog.cleared).length;
@@ -1010,6 +1025,7 @@
         button(g, 'records', W / 2 + 5, 398, 145, 44, 'Records', { fn: go('records') });
       }
       function drawLevels(g) {
+        if (isUp()) return levelsUp(g);
         text(g, 'Choose a level', W / 2, 46, FONT(30, 900), '#ffffff', 'center');
         CB.DIFFS.forEach((d, i) => { const done = CB.LEVELS.filter((L) => L.diff === d.id && prog.cleared[L.id]).length; button(g, 'tab' + i, W / 2 - 240 + i * 164, 74, 152, 40, d.name + '  ' + done + '/10', { primary: tab === d.id, fn: () => { tab = d.id; } }); });
         const list = CB.LEVELS.map((L, i) => ({ L, i })).filter((o) => o.L.diff === tab);
@@ -1035,6 +1051,7 @@
         toast = { s: 'Bought: ' + what, t: 1.6, col: '#bff0a0' }; ctx.audio.play('coin', { caption: false });
       }
       function drawShop(g) {
+        if (isUp()) return shopUp(g);
         text(g, 'Shop', W / 2, 46, FONT(30, 900), '#ffffff', 'center');
         text(g, 'AMMO (you keep what you buy until you use it)', 70, 88, FONT(12, 900), '#c9d3e6');
         AMMO_KINDS.forEach((k, i) => {
@@ -1058,17 +1075,19 @@
         button(g, 'levelsS', W - 140, H - 56, 120, 40, 'Levels', { fn: go('levels'), primary: true });
       }
       function drawRecords(g) {
-        text(g, 'Records', W / 2, 46, FONT(30, 900), '#ffffff', 'center');
+        text(g, 'Records', W / 2, isUp() ? 72 : 46, FONT(30, 900), '#ffffff', 'center');
         const S = prog.stats, rows = [
           ['Levels cleared', Object.keys(prog.cleared).length + ' of 30'], ['Stars', totalStars() + ' of 90'], ['Perfect levels (3 stars)', CB.LEVELS.filter((L) => prog.stars[L.id] === 3).length],
           ['Endless best', prog.endless.wave ? 'wave ' + prog.endless.wave + ' (' + prog.endless.score + ')' : '-'], ['Cubes broken', S.kills], ['Shots', S.shots],
           ['Hit rate', S.shots ? Math.round((S.kills / S.shots) * 100) + '% (cubes per shot)' : '-'], ['Wins / losses', S.wins + ' / ' + S.losses], ['Matches played', S.played],
         ];
+        if (isUp()) { panel(g, 14, 100, W - 28, rows.length * 62 + 16, 0.85); rows.forEach(([k, v], i) => { text(g, k, 32, 140 + i * 62, FONT(17, 700), '#c9d3e6'); text(g, String(v), W - 32, 140 + i * 62, FONT(19, 900), '#ffffff', 'right'); }); return footUp(g, ['back', '‹ Back', { fn: go('menu'), primary: true }]); }
         panel(g, W / 2 - 220, 76, 440, rows.length * 34 + 20, 0.85);
         rows.forEach(([k, v], i) => { text(g, k, W / 2 - 200, 100 + i * 34, FONT(14, 700), '#c9d3e6'); text(g, String(v), W / 2 + 200, 100 + i * 34, FONT(15, 900), '#ffffff', 'right'); });
         button(g, 'back', 20, H - 56, 120, 40, '‹ Back', { fn: go('menu'), primary: true });
       }
       function drawResults(g) {
+        if (isUp()) return resultsUp(g);
         const r = results;
         text(g, r.endless ? 'The walls fell at wave ' + r.wave : r.won ? (r.stars === 3 ? 'Perfect!' : 'Victory!') : 'Defeat', W / 2, 70, FONT(44, 900), r.won || r.endless ? '#ffd23f' : '#ff8a7a', 'center');
         text(g, r.endless ? 'Endless' : CB.LEVELS[levelIndex(r.id)].name, W / 2, 108, FONT(16, 800), '#eef3fb', 'center');
@@ -1115,7 +1134,8 @@
           else { g.save(); g.globalAlpha = k < 0.75 ? 1 : (1 - k) / 0.25; const sc = ctx.reduceMotion ? 1 : 1 + Math.max(0, 0.35 - callout.t * 2); g.translate(W / 2, H * 0.3); g.scale(sc, sc);
             g.lineWidth = 6; g.strokeStyle = 'rgba(40,20,0,.75)'; g.font = FONT(callout.n >= 5 ? 46 : 38, 900); g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeText(callout.s, 0, 0); g.fillStyle = callout.n >= 5 ? '#ff9a3c' : '#ffd23f'; g.fillText(callout.s, 0, 0); g.restore(); }
         }
-        if (toast) { if ((toast.t -= dt) <= 0) toast = null; else { const w = Math.max(240, toast.s.length * 8); panel(g, W / 2 - w / 2, H - 140, w, 34, 0.92); text(g, toast.s, W / 2, H - 123, FONT(13, 800), toast.col || '#ffffff', 'center'); } }
+        if (toast) { if ((toast.t -= dt) <= 0) toast = null; else if (isUp()) noteUp(g, H - 176); else { const w = Math.max(240, toast.s.length * 8); panel(g, W / 2 - w / 2, H - 140, w, 34, 0.92); text(g, toast.s, W / 2, H - 123, FONT(13, 800), toast.col || '#ffffff', 'center'); } }
+        if (isUp()) hudUp(g); else {
         // top left: name and score
         text(g, 'Catabolt', 18, 26, FONT(24, 900), '#ffffff'); g.lineWidth = 3;
         panel(g, 12, 46, 120, 50);
@@ -1150,11 +1170,12 @@
           if (on) { g.lineWidth = 2; g.strokeStyle = '#ffd23f'; g.stroke(); }
           g.globalAlpha = none ? 0.3 : 1; ammoIcon(g, k, x + 28, y + 24, 14); g.globalAlpha = 1;
           text(g, left === Infinity ? '∞' : '×' + left, x + 28, y + 46, FONT(13, 900), none ? 'rgba(255,255,255,.4)' : '#ffffff', 'center');
-          if (i < 6) text(g, kl('ammo' + (i + 1), true), x + 6, y + 9, FONT(10, 900), on ? '#ffd23f' : 'rgba(255,255,255,.5)');
+          if (i < 6 && !onTouch()) text(g, kl('ammo' + (i + 1), true), x + 6, y + 9, FONT(10, 900), on ? '#ffd23f' : 'rgba(255,255,255,.5)');
           hits.push({ id: 'ammo' + i, x, y, w: 56, h: 56, fn: () => (none && canShop(k) ? openShop() : pick(k)), tip: A.name });
         });
         if (hover && /^ammo/.test(hover.id)) { const k3 = barList()[+hover.id.slice(4)], A = CB.AMMO[k3], tw = Math.max(170, (A.info || '').length * 6.2 + 20), tx = Math.min(W - tw - 8, hover.x + 28 - tw / 2);
           panel(g, tx, H - 158, tw, 40, 0.92); text(g, A.name + (CB.ammoLeft(m, k3) <= 0 && canShop(k3) ? kf('  · [[pull:click|{pull}]] to buy') : ''), tx + tw / 2, H - 146, FONT(12, 900), '#ffffff', 'center'); text(g, A.info || '', tx + tw / 2, H - 129, FONT(10, 700), '#c9d3e6', 'center'); }
+        }
         // the pull: a line from where you pressed, and the power
         if (pull) {
           const a = aimFromPull(pull);
@@ -1165,11 +1186,12 @@
           const p2 = Math.min(1, charge.t / 1.1), mo = inp.mouse;
           rr(g, mo.x + 14, mo.y - 8, 70, 16, 8); g.fillStyle = 'rgba(28,30,38,.8)'; g.fill();
           rr(g, mo.x + 16, mo.y - 6, 66 * p2, 12, 6); g.fillStyle = p2 > 0.85 ? '#ff8a3c' : '#ffd23f'; g.fill();
-        } else if (m.t < 8) text(g, (mode() === 'point' ? kf('[[pull:Click|Press {pull}]] where the orb should land') : mode() === 'charge' ? kf('Hold [[pull:|{pull} ]]to charge, aim with the [[pad:mouse|right stick]], let go to fire') : kf('Press[[pull:| {pull}]], pull back and let go to fire')) + kf(' · {left} / {right} or [[pad:{look}-drag|hold {look}]] to look around'), W / 2, 74 + 40, FONT(14, 800), '#ffffff', 'center');
+        } else if (m.t < 8 && isUp()) para(g, mode() === 'point' ? 'Tap where the orb should land' : mode() === 'charge' ? 'Hold to charge, let go to fire' : 'Press, pull back and let go to fire', W / 2, 150, W - 60, FONT(18, 800), '#ffffff', 'center', 22);
+        else if (m.t < 8) text(g, (mode() === 'point' ? kf('[[pull:Click|Press {pull}]] where the orb should land') : mode() === 'charge' ? kf('Hold [[pull:|{pull} ]]to charge, aim with the [[pad:mouse|right stick]], let go to fire') : kf('Press[[pull:| {pull}]], pull back and let go to fire')) + kf(' · {left} / {right} or [[pad:{look}-drag|hold {look}]] to look around'), W / 2, 74 + 40, FONT(14, 800), '#ffffff', 'center');
         // (K3-T) the reload bar: fills as the catapult winds back
-        if (m.reloadT > 0 && m.reloadMax > 0) { const k2 = 1 - m.reloadT / m.reloadMax; rr(g, W / 2 - 60, H - 26, 120, 10, 5); g.fillStyle = 'rgba(28,30,38,.75)'; g.fill(); rr(g, W / 2 - 59, H - 25, Math.max(8, 118 * k2), 8, 4); g.fillStyle = '#ffd23f'; g.fill(); text(g, 'reloading', W / 2, H - 38, FONT(10, 800), 'rgba(255,255,255,.7)', 'center'); }
+        if (m.reloadT > 0 && m.reloadMax > 0) { const k2 = 1 - m.reloadT / m.reloadMax; const ry = isUp() ? H - 162 : H - 26; rr(g, W / 2 - 60, ry, 120, 10, 5); g.fillStyle = 'rgba(28,30,38,.75)'; g.fill(); rr(g, W / 2 - 59, ry + 1, Math.max(8, 118 * k2), 8, 4); g.fillStyle = '#ffd23f'; g.fill(); text(g, 'reloading', W / 2, ry - 12, FONT(10, 800), 'rgba(255,255,255,.7)', 'center'); }
         // (K3-T) the ball shop (B) and fast forward (F), above the ammo bar
-        { const by = H - 112, bx2 = W - 18 - 230;
+        if (!isUp()) { const by = H - 112, bx2 = W - 18 - 230;
           button(g, 'hudShop', bx2, by, 128, 30, kf('🛒 Ball shop ({shop})'), { fn: openShop, size: 12 });
           button(g, 'hudFast', bx2 + 136, by, 94, 30, fast ? '▶▶ x' + CB.FAST + ' (' + kl('fast') + ')' : '▶ x1 (' + kl('fast') + ')', { fn: toggleFast, size: 12, primary: fast }); }
         if (shopOpen) drawShopOverlay(g);
@@ -1181,17 +1203,193 @@
         }
       }
 
+      /* ================= upright (K11-V): the same screens for a phone held upright ================= */
+      let treeSlot = 'cat', tipId = null, tipT = 0;
+      function noteUp(g, bottom) { const f = FONT(15, 800), L = wrapped(g, toast.s, W - 60, f), h = 14 + L.length * 20; panel(g, 14, bottom - h, W - 28, h, 0.94); L.forEach((l, i) => text(g, l, W / 2, bottom - h + 17 + i * 20, f, toast.col || '#ffffff', 'center')); }
+      const headUp = (g, s, y) => text(g, s, W / 2, y || 72, FONT(34, 900), '#ffffff', 'center');
+      const footUp = (g, a, b) => { const y = H - 64; if (!b) return button(g, a[0], 14, y, W - 28, 52, a[1], a[2]); const w = (W - 38) / 2; button(g, a[0], 14, y, w, 52, a[1], a[2]); button(g, b[0], 24 + w, y, w, 52, b[1], b[2]); };
+      function titleUp(g) {
+        const x = 30, w = W - 60, n = Object.keys(prog.cleared).length, y = Math.round(H * 0.4);
+        text(g, 'Catabolt', W / 2, H * 0.2, FONT(84, 900), '#ffffff', 'center');
+        para(g, 'Defend the castle courtyard from the tumbling cube army', W / 2, H * 0.2 + 64, W - 90, FONT(19, 700), '#eef3fb', 'center', 25);
+        button(g, 'play', x, y, w, 88, 'Play', { primary: true, size: 28, sub: n + ' of 30 levels cleared · ★' + totalStars() + ' of 90', fn: () => { const nx = CB.LEVELS.find((L, i) => unlocked(i) && !prog.cleared[L.id]); tab = (nx || CB.LEVELS[0]).diff; state = 'levels'; } });
+        button(g, 'campaign', x, y + 102, w, 78, 'Campaign', { size: 22, sub: camp.best ? 'Best: wave ' + camp.best + ' · ' + camp.coins + ' coins' : 'An endless siege: upgrades, balls, skins', fn: openCamp });
+        button(g, 'endless', x, y + 194, w, 78, 'Endless', { size: 22, sub: prog.endless.wave ? 'Best: wave ' + prog.endless.wave + ' · ' + prog.endless.score : 'Hold out as long as you can', fn: () => startMatch('endless') });
+        button(g, 'shop', x, y + 286, w / 2 - 7, 66, 'Shop', { size: 20, fn: go('shop') });
+        button(g, 'records', x + w / 2 + 7, y + 286, w / 2 - 7, 66, 'Records', { size: 20, fn: go('records') });
+      }
+      function levelsUp(g) {
+        headUp(g, 'Choose a level');
+        const tw = (W - 44) / 3, cw = (W - 38) / 2, top = 164, ch = Math.min(150, (H - 76 - top) / 5 - 8);
+        CB.DIFFS.forEach((d, i) => { const done = CB.LEVELS.filter((L) => L.diff === d.id && prog.cleared[L.id]).length; button(g, 'tab' + i, 14 + i * (tw + 8), 104, tw, 48, d.name + '  ' + done + '/10', { size: 16, primary: tab === d.id, fn: () => { tab = d.id; } }); });
+        CB.LEVELS.map((L, i) => ({ L, i })).filter((o) => o.L.diff === tab).forEach(({ L, i }, k) => {
+          const x = 14 + (k % 2) * (cw + 10), y = top + Math.floor(k / 2) * (ch + 8), cx = x + cw / 2, open = unlocked(i), on = hover && hover.id === 'lv' + i && open;
+          panel(g, x, y, cw, ch, on ? 0.95 : open ? 0.85 : 0.5); if (on) { g.lineWidth = 3; g.strokeStyle = '#ffd23f'; g.stroke(); }
+          text(g, String(i + 1), x + 12, y + 18, FONT(14, 900), 'rgba(255,255,255,.55)');
+          if (!open) { text(g, '🔒', cx, y + ch / 2 - 12, FONT(28, 700), '#ffffff', 'center'); text(g, 'Clear level ' + i + ' first', cx, y + ch / 2 + 24, FONT(14, 700), 'rgba(255,255,255,.55)', 'center'); return; }
+          text(g, L.name, cx, y + 24, FONT(17, 900), '#ffffff', 'center');
+          const types = [...new Set(L.waves.map((w2) => w2.type))], n = L.waves.reduce((a, w2) => a + w2.count, 0) + ' cubes';
+          types.forEach((ty, j) => { g.fillStyle = CB.CUBES[ty].color; g.fillRect(cx - types.length * 11 + j * 22 + 3, y + 40, 16, 16); });
+          text(g, n + ' · ' + (prog.best[L.id] ? 'Best ' + prog.best[L.id] : 'New'), cx, y + 74, FONT(13, 700), prog.best[L.id] ? '#ffd23f' : '#c9d3e6', 'center');
+          starRow(g, cx, y + ch - 20, prog.stars[L.id] || 0, 11);
+          hits.push({ id: 'lv' + i, x, y, w: cw, h: ch, fn: () => startMatch(L.id), primary: !prog.cleared[L.id] && open });
+        });
+        footUp(g, ['back', '‹ Back', { fn: go('menu') }], ['shopL', 'Shop', { fn: go('shop') }]);
+      }
+      function shopUp(g) {
+        headUp(g, 'Shop');
+        text(g, 'AMMO (yours until you use it)', 20, 112, FONT(14, 900), '#c9d3e6');
+        AMMO_KINDS.forEach((k, i) => {
+          const A = CB.AMMO[k], S = CB.SHOP.ammo[k], y = 126 + i * 64;
+          panel(g, 14, y, W - 28, 58, 0.82); ammoIcon(g, k, 46, y + 29, 18);
+          text(g, A.name, 78, y + 20, FONT(18, 900), '#ffffff'); text(g, 'You have ' + prog.ammo[k], 78, y + 42, FONT(14, 700), '#c9d3e6');
+          if (onSale(k)) button(g, 'buy_' + k, W - 176, y + 6, 156, 46, '+' + S.pack + ' · ' + S.price, { fn: () => buy(() => { prog.ammo[k] += S.pack; }, S.price, S.pack + ' ' + A.name) });
+          else para(g, 'Clear ' + CB.LEVELS[levelIndex(S.after)].name + ' (' + (levelIndex(S.after) + 1) + ')', W - 98, y + 20, 156, FONT(13, 800), 'rgba(255,255,255,.6)', 'center', 18);
+        });
+        const y0 = 126 + AMMO_KINDS.length * 64 + 18;
+        text(g, 'UPGRADES (forever)', 20, y0, FONT(14, 900), '#c9d3e6');
+        const one = (id, y, list, lvl, what, apply) => {
+          const nx = list[lvl]; panel(g, 14, y, W - 28, 108, 0.82);
+          text(g, what, 28, y + 20, FONT(17, 900), '#ffffff'); text(g, lvl + ' of ' + list.length, W - 28, y + 20, FONT(14, 800), '#c9d3e6', 'right');
+          if (nx) { text(g, nx.name + ': ' + nx.info, 28, y + 43, FONT(13, 700), '#e8ecf5'); button(g, id, 26, y + 58, W - 52, 42, 'Buy · ' + nx.price, { fn: () => buy(apply, nx.price, nx.name) }); }
+          else text(g, 'Fully upgraded', W / 2, y + 72, FONT(16, 900), '#bff0a0', 'center');
+        };
+        one('upBolt', y0 + 14, CB.SHOP.bolt, prog.bolt, 'Bolt orb lightning', () => { prog.bolt++; });
+        one('upWalls', y0 + 128, CB.SHOP.walls, prog.walls, 'Castle walls (Base ' + (CB.BASE.hp + wallsHp()) + ')', () => { prog.walls++; });
+        text(g, 'Gems come from playing: score, new stars, Endless waves', W / 2, y0 + 254, FONT(13, 700), 'rgba(255,255,255,.8)', 'center');
+        footUp(g, ['back', '‹ Back', { fn: go(results ? 'results' : 'menu') }], ['levelsS', 'Levels', { fn: go('levels'), primary: true }]);
+      }
+      function resultsUp(g) {
+        const r = results, y = Math.round(H * 0.13), won = r.won || r.endless;
+        para(g, r.endless ? 'The walls fell at wave ' + r.wave : r.won ? (r.stars === 3 ? 'Perfect!' : 'Victory!') : 'Defeat', W / 2, y, W - 40, FONT(r.endless ? 38 : 58, 900), won ? '#ffd23f' : '#ff8a7a', 'center', 42);
+        text(g, r.endless ? 'Endless' : CB.LEVELS[levelIndex(r.id)].name, W / 2, y + (r.endless ? 84 : 50), FONT(20, 800), '#eef3fb', 'center');
+        if (!r.endless) starRow(g, W / 2, y + 108, r.stars, 32);
+        const rows = [['Score', r.score + (r.newBest ? '  · new best!' : '')], ['Cubes broken', r.kills], ['Best combo', 'x' + r.combo], ['Base left', r.base + ' / ' + r.baseMax], ['Gems earned', '+' + r.gems]], py = y + 160;
+        const why = [r.newStars ? r.newStars + ' new star' + (r.newStars > 1 ? 's' : '') : '', r.gemCubes ? r.gemCubes + ' from gem cubes' : ''].filter(Boolean).join(', ');
+        panel(g, 24, py, W - 48, rows.length * 40 + 16 + (why ? 22 : 0), 0.85);
+        rows.forEach(([k, v], i) => { text(g, k, 44, py + 28 + i * 40, FONT(18, 700), '#c9d3e6'); text(g, String(v), W - 44, py + 28 + i * 40, FONT(19, 900), i === 4 ? '#c9b8ff' : '#ffffff', 'right'); });
+        if (why) text(g, why, W - 44, py + 16 + rows.length * 40, FONT(14, 700), '#c9b8ff', 'right');
+        if (r.unlocked) para(g, 'Unlocked: ' + r.unlocked, W / 2, py + 268, W - 50, FONT(17, 900), '#bff0a0', 'center', 22);
+        const i = levelIndex(r.id), nx = !r.endless && CB.LEVELS[i + 1], can = r.won && nx && unlocked(i + 1), w = (W - 58) / 2, by = H - 206;
+        button(g, 'next', 24, by, W - 48, 70, nx ? 'Next level ›' : 'All done!', { size: 24, fn: () => startMatch(nx.id), off: !can, primary: can });
+        button(g, 'retry', 24, by + 80, W - 48, 54, 'Retry', { fn: () => startMatch(r.id), primary: !can });
+        button(g, 'shopR', 24, by + 144, w, 50, 'Shop', { fn: go('shop') });
+        button(g, 'levelsR', 34 + w, by + 144, w, 50, r.endless ? 'Menu' : 'Levels', { fn: go(r.endless ? 'menu' : 'levels') });
+      }
+      function campUp(g) {
+        headUp(g, 'Campaign', 74); coinBadge(g, W / 2 - 84, 10);
+        text(g, 'Treasury: ' + CB.Camp.treasury(camp).toFixed(1) + ' coins a second, also while away', W / 2, 106, FONT(14, 700), '#eef3fb', 'center');
+        text(g, 'Best wave ' + camp.best, W / 2, 126, FONT(14, 700), '#eef3fb', 'center');
+        button(g, 'siege', 14, 142, W - 28, 72, '⚔ Siege: wave ' + camp.wave, { primary: true, size: 24, sub: 'If the walls fall: back to wave ' + CB.Camp.checkpoint(camp.wave) + ', coins kept', fn: startCampaign });
+        const tw = (W - 44) / 3;
+        [['up', 'Upgrades'], ['balls', 'Balls'], ['tree', 'Skin tree']].forEach(([id, label], i) => button(g, 'ct' + id, 14 + i * (tw + 8), 224, tw, 46, label, { primary: campTab === id && id !== 'tree', size: 17, fn: () => { if (id === 'tree') { state = 'tree'; hover = null; } else campTab = id; } }));
+        if (campTab === 'up') { const step = Math.min(76, (H - 76 - 282) / CB.CAMP.upOrder.length), ph = step - 6; CB.CAMP.upOrder.forEach((id, i) => {
+          const U = CB.CAMP.up[id], lv = CB.Camp.level(camp, id), cost = CB.Camp.upCost(id, lv), y = 282 + i * step;
+          panel(g, 14, y, W - 28, ph, 0.85);
+          text(g, U.name, 28, y + ph / 2 - 11, FONT(17, 900), '#ffffff'); text(g, U.info + (id === 'helpers' ? ' (' + CB.Camp.helpers(camp) + '/' + CB.CAMP.helperSpots.length + ')' : ''), 28, y + ph / 2 + 13, FONT(13, 700), '#c9d3e6');
+          text(g, 'Lv ' + lv + (lv >= U.max ? ' (max)' : ''), W - 150, y + ph / 2 - 11, FONT(14, 800), '#ffd23f', 'right');
+          button(g, 'up' + id, W - 136, y + 7, 114, ph - 14, cost == null ? 'MAX' : cost + ' c', { off: cost == null || camp.coins < cost, fn: () => campBuy(() => CB.Camp.buyUp(camp, id)) });
+        }); }
+        if (campTab === 'balls') { const cw = (W - 38) / 2, step = Math.min(132, (H - 76 - 282) / Math.ceil(CB.CAMP.ballOrder.length / 2)), ph = step - 8; CB.CAMP.ballOrder.forEach((k, i) => {
+          const B = CB.CAMP.balls[k], have = camp.balls.includes(k), x = 14 + (i % 2) * (cw + 10), y = 282 + Math.floor(i / 2) * step;
+          panel(g, x, y, cw, ph, 0.85); ammoIcon(g, k, x + 36, y + ph * 0.32, 20);
+          text(g, CB.AMMO[k].name, x + 68, y + ph * 0.32 - 10, FONT(17, 900), '#ffffff'); text(g, B.reload > 1 ? 'reload ×' + B.reload : 'quick reload', x + 68, y + ph * 0.32 + 12, FONT(13, 700), '#c9d3e6');
+          button(g, 'ball' + k, x + 10, y + ph - 48, cw - 20, 40, have ? 'Owned' : B.cost + ' coins', { off: have || camp.coins < B.cost, fn: () => campBuy(() => CB.Camp.buyBall(camp, k)) });
+        }); }
+        footUp(g, ['campBack', '‹ Back', { fn: go('menu') }]);
+      }
+      // one branch at a time, so every look is big enough for a thumb
+      function treeUp(g) {
+        const T = CB.CAMP.tree, L = {}, kids = (p) => Object.keys(T).filter((k) => T[k].parent === p), tw = (W - 44) / 3, dy = Math.min(138, (H - 76 - 272) / 3.6);
+        headUp(g, 'Skin tree', 74); coinBadge(g, W / 2 - 84, 10);
+        para(g, 'Crests come from every 5th Campaign wave. Tap a look to buy it, or one you own to wear it.', W / 2, 106, W - 50, FONT(14, 700), '#eef3fb', 'center', 19);
+        Object.entries(TREE_COLS).forEach(([slot, c], i) => button(g, 'tt' + slot, 14 + i * (tw + 8), 152, tw, 48, c.name, { size: 17, primary: treeSlot === slot, fn: () => { treeSlot = slot; hover = null; } }));
+        const place = (id, x, d) => { L[id] = { x, y: 250 + d * dy }; const ch = kids(id); ch.forEach((c, i) => place(c, ch.length > 1 ? x + (i - (ch.length - 1) / 2) * W * 0.5 : x, d + 1)); };
+        place(CB.CAMP.roots[treeSlot], W / 2, 0);
+        for (const id of Object.keys(L)) if (T[id].parent) { const a = L[T[id].parent], b = L[id], own = camp.skins.includes(id); g.strokeStyle = own ? '#ffd23f' : 'rgba(255,255,255,.35)'; g.lineWidth = own ? 5 : 3; g.beginPath(); g.moveTo(a.x, a.y + 76); g.lineTo(b.x, b.y - 32); g.stroke(); }
+        for (const id of Object.keys(L)) {
+          const S = T[id], p = L[id], own = camp.skins.includes(id), wear = camp.eq[S.slot] === id, can = CB.Camp.canBuySkin(camp, id), open = own || !S.parent || camp.skins.includes(S.parent);
+          g.globalAlpha = open ? 1 : 0.45;
+          g.fillStyle = 'rgba(20,24,34,.85)'; g.beginPath(); g.arc(p.x, p.y, 32, 0, 6.283); g.fill();
+          if (S.rainbow) for (let k = 0; k < 6; k++) { g.fillStyle = 'hsl(' + (k * 60 + t * 90) % 360 + ',85%,60%)'; g.beginPath(); g.moveTo(p.x, p.y); g.arc(p.x, p.y, 24, (k / 6) * 6.283, ((k + 1) / 6) * 6.283); g.fill(); }
+          else { g.fillStyle = skinColor(S); if (S.pixel) g.fillRect(p.x - 16, p.y - 16, 32, 32); else { g.beginPath(); g.arc(p.x, p.y, 24, 0, 6.283); g.fill(); } if (S.dark && S.slot === 'cat') { g.fillStyle = S.dark; g.fillRect(p.x - 23, p.y + 4, 46, 9); } }
+          g.lineWidth = wear ? 5 : 3; g.strokeStyle = wear ? '#ffd23f' : can ? '#7fd3ff' : own ? '#ffffff' : 'rgba(255,255,255,.4)'; g.beginPath(); g.arc(p.x, p.y, 32, 0, 6.283); g.stroke();
+          text(g, S.name, p.x, p.y + 46, FONT(16, 800), '#ffffff', 'center');
+          text(g, wear ? 'Wearing' : own ? 'Owned · tap to wear' : '◆ ' + S.cost, p.x, p.y + 65, FONT(14, 800), wear ? '#ffd23f' : own ? '#c9d3e6' : can ? '#7fd3ff' : 'rgba(255,255,255,.6)', 'center');
+          g.globalAlpha = 1;
+          hits.push({ id: 'sk' + id, x: p.x - 60, y: p.y - 34, w: 120, h: 108, fn: () => { if (own) { CB.Camp.equip(camp, id); saveCamp(); applySkins(); ctx.audio.tone({ freq: 620, type: 'triangle', dur: 0.06, vol: 0.06 }); } else if (campBuy(() => CB.Camp.buySkin(camp, id)).ok) ctx.achieve('camp-skin'); } });
+        }
+        footUp(g, ['treeBack', '‹ Back', { fn: go('camp') }]);
+      }
+      function shopOverlayUp(g) {
+        g.fillStyle = 'rgba(14,16,24,.7)'; g.fillRect(0, 0, W, H);
+        const list = shopList(), row = 84, ph = 82 + list.length * row + 34, py = Math.max(10, (H - ph - 70) / 2);
+        panel(g, 10, py, W - 20, ph, 0.94); g.lineWidth = 2; g.strokeStyle = 'rgba(255,210,63,.55)'; g.stroke();
+        text(g, 'Ball shop', 26, py + 28, FONT(26, 900), '#ffffff'); text(g, 'The battle waits for you', 26, py + 56, FONT(14, 700), '#c9d3e6');
+        if (m.campaign) coinBadge(g, W - 192, py + 14); else gemBadge(g, W - 144, py + 14);
+        list.forEach((k, i) => {
+          const A = CB.AMMO[k], y = py + 76 + i * row;
+          rr(g, 20, y, W - 40, row - 6, 9); g.fillStyle = 'rgba(255,255,255,.06)'; g.fill();
+          ammoIcon(g, k, 46, y + 26, 17);
+          text(g, A.name + (m.campaign ? '' : '  ×' + CB.ammoLeft(m, k)), 74, y + 17, FONT(17, 900), '#ffffff');
+          para(g, A.info || '', 74, y + 38, W - 250, FONT(12, 700), '#c9d3e6', 'left', 15);
+          const bx = W - 164, own = m.campaign && camp.balls.includes(k);
+          if (own) text(g, 'Owned', W - 96, y + 38, FONT(17, 900), '#bff0a0', 'center');
+          else if (m.campaign) button(g, 'sb_' + k, bx, y + 14, 134, 50, 'Buy · ' + CB.CAMP.balls[k].cost, { fn: () => shopBuy(k), off: camp.coins < CB.CAMP.balls[k].cost, size: 16 });
+          else if (onSale(k)) button(g, 'sb_' + k, bx, y + 14, 134, 50, '+' + CB.SHOP.ammo[k].pack + ' · ' + CB.SHOP.ammo[k].price, { fn: () => shopBuy(k), off: prog.gems < CB.SHOP.ammo[k].price });
+          else para(g, 'Clear ' + CB.LEVELS[levelIndex(CB.SHOP.ammo[k].after)].name + ' first', W - 96, y + 28, 134, FONT(13, 800), 'rgba(255,255,255,.55)', 'center', 18);
+        });
+        text(g, m.campaign ? 'Balls are yours to keep, and never run out here' : 'Gems: from score, new stars and Endless waves', W / 2, py + ph - 18, FONT(13, 700), '#c9d3e6', 'center');
+        button(g, 'shopClose', 10, py + ph + 10, W - 20, 56, 'Back to battle', { fn: closeShop, primary: true, size: 20 });
+      }
+      function hudUp(g) {
+        // waves on top, then what you have (left) and the base (right)
+        panel(g, 12, 8, W - 24, 52);
+        const waves = m.endless ? null : [...new Set(m.level.waves.map((w2) => w2.at))], wave = waves ? Math.max(1, waves.filter((a) => a <= m.t).length) : Math.max(1, m.wave);
+        text(g, 'Wave ' + wave + ' / ' + (waves ? waves.length : '∞'), 28, 25, FONT(17, 800), '#ffffff');
+        text(g, m.endless && m.restT != null && m.wave ? 'Next wave soon…' : 'Cubes left: ' + CB.remaining(m), W - 28, 25, FONT(17, 800), '#ffffff', 'right');
+        if (waves) waves.forEach((a, i) => { g.fillStyle = a <= m.t ? '#8f7cf0' : '#5d6070'; g.beginPath(); g.arc(waves.length > 1 ? 32 + (i * (W - 64)) / (waves.length - 1) : W / 2, 46, 6, 0, 6.283); g.fill(); });
+        else text(g, m.campaign ? 'Best wave ' + camp.best + ' · next crest at wave ' + (camp.crestWave + CB.CAMP.crestEvery) : prog.endless.wave ? 'Best: wave ' + prog.endless.wave : 'Hold out as long as you can', W / 2, 46, FONT(13, 700), '#c9d3e6', 'center');
+        panel(g, 12, 66, 150, 50);
+        text(g, m.campaign ? 'COINS' : 'SCORE', 24, 80, FONT(12, 800), '#c9d3e6'); text(g, String(m.campaign ? camp.coins : m.score), 24, 101, FONT(22, 900), '#ffd23f');
+        if (m.combo > 1) text(g, 'x' + m.combo + ' combo', 20, 134, FONT(20, 900), '#ffd23f');
+        const bw = W - 24 - 158, x0 = 170, k = m.baseHp / m.baseMax;
+        panel(g, x0, 66, bw, 50); text(g, 'BASE', x0 + 12, 80, FONT(12, 800), '#c9d3e6'); text(g, m.baseHp + ' / ' + m.baseMax, x0 + bw - 12, 80, FONT(14, 900), '#ffffff', 'right');
+        rr(g, x0 + 12, 92, bw - 24, 16, 8); g.fillStyle = '#2d3a22'; g.fill();
+        rr(g, x0 + 12, 92, Math.max(16, (bw - 24) * k), 16, 8); g.fillStyle = k > 0.5 ? '#5cbf3a' : k > 0.25 ? '#e0a910' : '#e24b4a'; g.fill();
+        // the balls, right under your thumb
+        const BL = barList(), n = Math.max(6, BL.length), cw = (W - 24) / n, y = H - 88;
+        panel(g, 6, y - 6, W - 12, 88);
+        BL.forEach((b, i) => {
+          const x = 14 + i * cw, w = cw - 5, on = b === sel, left = CB.ammoLeft(m, b), none = left <= 0;
+          rr(g, x, y, w, 76, 9); g.fillStyle = on ? 'rgba(255,210,63,.22)' : 'rgba(255,255,255,.07)'; g.fill();
+          if (on) { g.lineWidth = 3; g.strokeStyle = '#ffd23f'; g.stroke(); }
+          g.globalAlpha = none ? 0.35 : 1; ammoIcon(g, b, x + w / 2, y + 30, 20); g.globalAlpha = 1;
+          text(g, left === Infinity ? '∞' : none && canShop(b) ? 'BUY' : '×' + left, x + w / 2, y + 63, FONT(16, 900), none ? 'rgba(255,255,255,.6)' : '#ffffff', 'center');
+          hits.push({ id: 'ammo' + i, x, y, w, h: 76, fn: () => (none && canShop(b) ? openShop() : pick(b)), tip: CB.AMMO[b].name });
+        });
+        // turn left, shop, fast, turn right
+        const by = y - 62, mid = W - 24 - 2 * 80 - 24, sw = Math.round(mid * 0.55);
+        button(g, 'turnL', 12, by, 80, 50, '◀', { size: 26, fn: () => {} }); button(g, 'turnR', W - 92, by, 80, 50, '▶', { size: 26, fn: () => {} });
+        button(g, 'hudShop', 100, by, sw, 50, '🛒 Shop', { fn: openShop }); button(g, 'hudFast', 108 + sw, by, mid - sw, 50, fast ? 'x' + CB.FAST : 'x1', { fn: toggleFast, size: 20, primary: fast });
+        // what the ball you tapped does, for a moment
+        const h = hover && /^ammo/.test(hover.id) ? hover.id : null; if (h !== tipId) { tipId = h; tipT = t; }
+        if (h && t - tipT < 2.5 && !toast && BL[+h.slice(4)]) { const A = CB.AMMO[BL[+h.slice(4)]], f = FONT(14, 700), L = wrapped(g, A.info || '', W - 60, f), ph = 32 + L.length * 18; panel(g, 14, by - 34 - ph, W - 28, ph, 0.92); text(g, A.name, W / 2, by - 34 - ph + 16, FONT(17, 900), '#ffffff', 'center'); L.forEach((l, i) => text(g, l, W / 2, by - 34 - ph + 38 + i * 18, f, '#c9d3e6', 'center')); }
+      }
+
       /* ================= host hooks ================= */
       function onResize() {
+        const w = +ctx.width, h = +ctx.height;
+        if (w > 0 && h > 0 && (w !== W || h !== H)) { W = w; H = h; pull = null; charge = null; hover = null; hits = []; }
         if (!three) return;
         const c = three.renderer.domElement;
         three.renderer.setSize(c.width, c.height, false);
-        three.camera.aspect = c.width / c.height; three.camera.updateProjectionMatrix();
+        three.camera.fov = isUp() ? UPCAM.fov : 58; three.camera.aspect = c.width / c.height; three.camera.updateProjectionMatrix();
       }
       const inMatch = () => state === 'play';
       function back() { shopOpen = false; if (m && m.campaign && !ended) { endCampaign(false); disposeMatch(); m = null; pull = null; charge = null; return; } state = m && m.campaign ? 'camp' : m && m.endless ? 'menu' : 'levels'; ended = false; pull = null; charge = null; disposeMatch(); m = null; }
       function destroy() {
-        state = 'gone';
+        state = 'gone'; W = 960; H = 540;
         ctx.audio.music.stop();
         if (!three) return;
         disposeMatch();
@@ -1222,7 +1420,7 @@
       const padItems = (b) => ((b === 4 || b === 8) && m ? { title: shopOpen ? 'Buy' : 'Ball', items: (shopOpen ? shopList() : barList()).slice(0, 6).map((k, i) => ['ammo' + (i + 1), CB.AMMO[k].name]) } : null);
       // An interrupted pull or charge must not fire on the next update.
       function cancelShot() { pull = null; charge = null; }
-      return { dev: devTools, update, render, onResize, inMatch, back, padSpots, padItems, destroy,
+      return { dev: devTools, update, render, onResize, inMatch, back, tallNow: () => slimW(854, 480), tallRows: () => -1, padSpots, padItems, destroy,
         touchCancel(code) { if (!code || code === '@pull') cancelShot(); }, onPause: cancelShot };
     },
   });

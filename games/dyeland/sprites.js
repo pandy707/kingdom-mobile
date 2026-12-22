@@ -2,7 +2,8 @@
    Units are built from little shapes on a grid, then outlined, lit and given a pale edge, so they stand out on any colour. */
 (function (root) {
 'use strict';
-const DL = root.DL, TAU = Math.PI * 2, C = DL.C, RW = DL.R, S = DL.S, W = 1052, H = 592, OX = 346, X0 = -12, Y0 = 8, BWD = DL.BW, BH = DL.BH;
+const DL = root.DL, TAU = Math.PI * 2, C = DL.C, RW = DL.R, S = DL.S, X0 = -12, Y0 = 8, BWD = DL.BW, BH = DL.BH;
+let W = 1052, H = 592, OX = 346, OY = 0, LL = -152, WD = 664; // (K11-V: a phone held upright gets a slim sheet: the cloth is OY down, and LL and WD are the left edge and the width there is; see size())
 // The cloth is drawn bigger than the rules' 240 x 480: 1.6 times as wide, 1.2 times as high; units are 1.5 times as big. Eyes only.
 const KX = 1.6, KY = 1.2, UZ = 1.5, VW = BWD * KX, VH = BH * KY;
 // What the cloth is drawn through: ground() stretches with the cloth; at(x, y) keeps its shape round a point on it. Whole pixels.
@@ -92,15 +93,16 @@ function decor(g, w, x, y, r, i) {
   if (w === 5) { const c = i % 2 ? ['#5fd6c8', '#b8fff0'] : ['#e67ad0', '#ffd0f4']; rc(g, x - r - 4, y - r - 6, r * 2 + 9, r + 12, 'rgba(160,255,230,.05)'); knob(g, x - 3, y - 4, 8, 14, OUT); knob(g, x - 2, y - 4, 6, 13, '#efe0f4'); for (let j = 0; j < r; j++) { const h = R(Math.sqrt(1 - ((r - j) / r) ** 2) * r) + 2; rc(g, x - h, y - r + j - 2, h * 2 + 1, 1, OUT); if (j) rc(g, x - h + 1, y - r + j - 2, h * 2 - 1, 1, j < r * 0.4 ? mixc(c[0], c[1], 0.5) : c[0]); } rc(g, x - r - 2, y - 2, r * 2 + 5, 2, OUT); rc(g, x - 4, y - r + 3, 3, 3, c[1]); rc(g, x + 3, y - r + 5, 3, 2, c[1]); return; }
   block(g, w, x, y, 0);
 }
-function ground(w) {
-  if (BG[w]) return BG[w]; const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), P = WORLDS[w], r = rng(5 + w); rc(g, 0, 0, W, H, P.g[0]);
+function ground(w, scene) { // (K11-V) scene: always the wide one, for the little pictures in the menus
+  if (scene && H > W) { const o = [W, H, OX, OY]; [W, H, OX, OY] = [1052, 592, 346, 0]; const c = ground('s' + w); [W, H, OX, OY] = o; return c; }
+  if (BG[w]) return BG[w]; const key = w; w = +String(w).replace('s', ''); const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), P = WORLDS[w], r = rng(5 + w); rc(g, 0, 0, W, H, P.g[0]);
   // big soft patches first, then small detail, so the ground has depth
   for (let i = 0; i < 70; i++) { const x = r() * W, y = r() * H, a = 24 + r() * 60, k = P.g[1 + (i & 1)]; for (let j = 0; j < a / 2; j += 2) { const h = R(Math.sqrt(1 - (j / (a / 4) - 1) ** 2) * a / 2 / 2) * 2; rc(g, R((x - h) / 2) * 2, R((y + j) / 2) * 2, h * 2, 2, mixc(P.g[0], k, 0.35)); } }
   if (w === 1) for (let y = 0; y < H; y += 8) for (let x = -8; x < W; x += 12) { const X = x + (y / 8 % 2) * 6, k = P.g[r() < 0.5 ? 0 : 1]; rc(g, X, y, 11, 7, k); rc(g, X, y, 11, 1, mixc(k, '#ffffff', 0.1)); rc(g, X, y + 7, 12, 1, P.g[2]); }
   else for (let i = 0; i < 5200; i++) { const x = r() * W, y = r() * H; if (w === 0) { rc(g, x, y, 1, 3, P.g[i % 2 + 1]); rc(g, x + 2, y + 1, 1, 2, P.g[i % 2 + 1]); } else if (w === 5) { rc(g, x, y, 2, 1, P.g[i % 2 + 1]); if (i % 60 === 0) rc(g, x, y, 1, 1, '#8affe0'); } else rc(g, x, y, (w === 3 ? 3 : 5) + r() * 9, 1, P.g[i % 2 + 1]); }
   for (let i = 0; i < 520; i++) { const x = r() * (W - 4) | 0, y = r() * (H - 4) | 0, k = r(); if (w === 0 && k < 0.6) { const f = ['#fff3d0', '#ff9db5', '#ffd95e'][i % 3]; rc(g, x - 1, y, 3, 1, f); rc(g, x, y - 1, 1, 3, f); rc(g, x, y, 1, 1, '#e8872f'); rc(g, x, y + 2, 1, 2, P.g[2]); } if ((w === 2 || w === 4) && k < 0.3) { rc(g, x, y, 3, 2, mixc(P.g[2], '#4a2a1a', 0.2)); rc(g, x, y, 2, 1, '#fff0cc'); } if (w === 3 && k < 0.25) { rc(g, x - 1, y, 3, 1, '#ffffff'); rc(g, x, y - 1, 1, 3, '#ffffff'); } }
   for (let i = 0; i < 34; i++) { const left = i & 1, x = left ? 18 + r() * 340 : W - 18 - r() * 340, y = 40 + (i >> 1) * 33 + r() * 16; decor(g, w, x | 0, y | 0, 9 + r() * 9 | 0, i); }
-  g.translate(OX, 0);
+  g.translate(OX, OY);
   // the loom frame
   const BWD = VW, BH = VH;
   rc(g, X0 - 5, Y0 - 3, BWD + 14, BH + 14, 'rgba(20,10,30,.38)'); rc(g, X0 - 8, Y0 - 8, BWD + 16, BH + 16, OUT); rc(g, X0 - 7, Y0 - 7, BWD + 14, BH + 14, '#9c6840'); rc(g, X0 - 7, Y0 - 7, BWD + 14, 2, '#e3b780'); rc(g, X0 - 7, Y0 - 7, 2, BH + 14, '#c38c58'); rc(g, X0 + BWD + 4, Y0, 3, BH, '#7d5032');
@@ -109,7 +111,7 @@ function ground(w) {
   for (const [x, y] of [[X0 - 11, Y0 - 11], [X0 + BWD + 1, Y0 - 11], [X0 - 11, Y0 + BH + 1], [X0 + BWD + 1, Y0 + BH + 1]]) { knob(g, x, y, 11, 11, OUT); knob(g, x + 1, y + 1, 9, 9, '#f0c468'); rc(g, x + 3, y + 2, 4, 2, '#fff0c0'); }
   // your counter on the right, with the cards on it
   const stall = (t, x, y, ww, h) => { const K = P.t[t]; rc(g, x + 3, y + 4, ww, h, 'rgba(20,8,30,.35)'); rc(g, x, y, ww, h, OUT); rc(g, x + 1, y + 10, ww - 2, h - 11, '#7d5032'); rc(g, x + 1, y + 13, ww - 2, 2, '#9c6840'); for (let a = 20; a < h; a += 16) rc(g, x + 1, y + a, ww - 2, 1, '#5f3a25'); for (let a = 0; a < ww - 2; a += 18) { const b = Math.min(18, ww - 2 - a), k = (a / 18) % 2 ? '#fff3dc' : K[0]; rc(g, x + 1 + a, y + 1, b, 9, k); rc(g, x + 1 + a, y + 1, b, 2, mixc(k, '#ffffff', 0.4)); rc(g, x + 2 + a, y + 10, Math.max(1, b - 2), 2, mixc(k, '#2a1440', 0.2)); rc(g, x + 4 + a, y + 12, Math.max(1, b - 6), 1, OUT); } };
-  stall(0, 456, 4, 146, 584); return BG[w] = c;
+  if (H > W) stall(0, LL - 4, VH + 19, WD + 8, H - OY - VH - 19); else stall(0, 456, 4, 146, 584); return BG[key] = c;
 }
 function tile(g, P, Z, q, x, y, wave) {
   if (q.hole > Z.T) { rc(g, x, y, S, S, '#2a1f33'); rc(g, x + 1, y + 1, S - 2, 2, '#3d2f4a'); rc(g, x + 2, y + S - 2, 2, 1, '#e4d9c0'); rc(g, x + S - 3, y + 1, 1, 2, '#e4d9c0'); return; } // (K7-K) a hole a Hole Moth ate
@@ -178,7 +180,7 @@ function effects(g, P, Z, air) {
   }
 }
 function draw(g, Z, t, o) {
-  o = o || {}; const w = Z.w, P = WORLDS[w], u = P.ui; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(ground(w), 0, 0); ambient(g, w, t); g.translate(OX, 0);
+  o = o || {}; const w = Z.w, P = WORLDS[w], u = P.ui; g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(ground(w), 0, 0); ambient(g, w, t); g.translate(OX, OY);
   const real = g; g.save(); g.beginPath(); g.rect(X0, Y0, o.plain ? BWD : VW, o.plain ? BH : VH); g.clip(); g.translate(X0, Y0); g = view(real, o.plain); const wv = Z.over > 0 && Z.full ? Z.over * 210 : -99;
   cloth(real, g, P, Z, wv, !!o.plain);
   if (Z.tideT >= 0) for (const s of [-1, 1]) { const y = BH / 2 + s * Z.tideT * 100; for (let x = 0; x < BWD; x += 4) { const yy = R(y + Math.sin(x / 17 + t * 5) * 4); rc(g, x, yy - 9, 4, 18, 'rgba(80,190,215,.45)'); rc(g, x, yy + s * 8, 4, 3, '#f4ffff'); rc(g, x, yy + s * 3, 4, 1, '#a8e8f0'); } }
@@ -227,6 +229,7 @@ function draw(g, Z, t, o) {
   for (const f of Z.fx) { g.at(f.x, f.y); const K = P.t[f.t], s = f.a < 0.35 ? 4 : 3; rc(g, f.x - 1, f.y - 1, s + 2, s + 2, OUT); rc(g, f.x, f.y, s, s, K[0]); rc(g, f.x, f.y, 2, 1, K[2]); }
   effects(g, P, Z, true); g = real; g.restore(); if (o.plain) return;
   const s = Z.share(), q = Math.max(0, Math.ceil(Z.clock / (Z.pace || DL.PACE) - 1e-6)), hot = Z.clock <= Z.hot, K = P.t[0], V = Z.vat[0], fast = hot || Z.sudden;
+  if (H > W) return hudTall(g, Z, t, o, { s, q, hot, K, V, fast, u, P, w });
   // left: clock and score
   g.save(); g.translate(-74, 0); pane(g, -190, 8, 234, 46, u, hot && (t * 2 | 0) % 2); tx(g, (q / 60 | 0) + ':' + String(q % 60).padStart(2, '0'), -73, 31, hot ? '#ff9a6a' : '#fff3c8', 'center', 30);
   pane(g, -190, 62, 234, 88, u); tx(g, R(s * 100) + '%', -178, 84, P.t[0][2], 'left', 30); tx(g, 100 - R(s * 100) + '%', 32, 84, P.t[1][2], 'right', 30); const bx = -180, bw = 214, sx = bx + R(bw * clamp(s, 0.05, 0.95)); for (let x = 0; x < bw; x++) { const a = x < bw * s ? 0 : 1, C2 = P.t[a], k = (((x + (a ? -1 : 1) * R(t * 8)) / 5 | 0) % 2 + 2) % 2; rc(g, bx + x, 112, 1, 22, C2[k]); rc(g, bx + x, 112, 1, 3, C2[2]); rc(g, bx + x, 131, 1, 3, mixc(C2[1], '#24103a', 0.25)); }
@@ -239,7 +242,25 @@ function draw(g, Z, t, o) {
   const n = Z.hands[0][4]; pane(g, 467, 488, 124, 94, u); knob(g, 471, 492, 116, 62, '#e6d4a8'); put(g, n, 0, 0, w, 529, 528, false, 0, 1.5); tx(g, 'NEXT', 529, 568, '#fff3c8', 'center', 16);
   if (o.note) { const ww = BWF.pixelTextWidth(o.note, 16, g) + 22; pane(g, 180 - ww / 2, 440, ww, 34, u, true); tx(g, o.note, 180, 456, '#fff3c8', 'center', 16); }
 }
-const CARD = (i) => ({ x: 467, y: 36 + i * 112, w: 124, h: 106 });
+// (K11-V) held upright: the clock and the score above the cloth; the vat, lying down, and your cards under it
+function hudTall(g, Z, t, o, d) {
+  const { s, q, hot, K, V, fast, u, P, w } = d, y0 = -OY + 4;
+  pane(g, LL, y0, 84, 36, u, hot && (t * 2 | 0) % 2); tx(g, (q / 60 | 0) + ':' + String(q % 60).padStart(2, '0'), LL + 42, y0 + 18, hot ? '#ff9a6a' : '#fff3c8', 'center', 30);
+  const bx = LL + 92, bw = WD - 96, sx = bx + R(bw * clamp(s, 0.05, 0.95)); pane(g, bx - 4, y0, bw + 8, 36, u); for (let x = 0; x < bw; x++) { const a = x < bw * s ? 0 : 1, C2 = P.t[a], k = (((x + (a ? -1 : 1) * R(t * 8)) / 5 | 0) % 2 + 2) % 2; rc(g, bx + x, y0 + 4, 1, 28, C2[k]); rc(g, bx + x, y0 + 4, 1, 3, C2[2]); }
+  rc(g, sx - 3, y0 + 1, 7, 34, OUT); rc(g, sx - 2, y0 + 2, 5, 32, '#f6e8cf'); tx(g, R(s * 100) + '%', bx + 8, y0 + 18, '#fff', 'left', 30); tx(g, 100 - R(s * 100) + '%', bx + bw - 8, y0 + 18, '#fff', 'right', 30);
+  if (!o.watch) {
+    const vy = VH + 23, vx = LL + 38, vw = WD - 40; pane(g, LL, vy - 1, WD, 26, u, V >= 10 && (t * 4 | 0) % 2); rc(g, vx, vy + 3, vw, 18, '#33263e'); const f = R(vw * V / 10); for (let y = 0; y < 18; y++) rc(g, vx, vy + 3 + y, Math.max(0, f + R(Math.sin(y / 3 + t * (fast ? 9 : 4)) * 1.5)), 1, y < 4 ? K[2] : y > 14 ? K[1] : K[0]);
+    for (let i = 1; i < 10; i++) rc(g, vx + R(vw * i / 10), vy + 3, 2, i % 5 ? 7 : 18, OUT); if (o.sel) { const x = vx + R(vw * Math.min(10, U[o.sel][1]) / 10); rc(g, x - 1, vy, 4, 24, '#ffffff'); } tx(g, String(V | 0), LL + 19, vy + 12, '#fff3c8', 'center', 30);
+    for (let i = 0; i < 4; i++) { const k = Z.hands[0][i], b = CARD(i), on = o.sel === k, can = U[k][1] <= V; cardArt(g, k, b.x, b.y - (on ? 9 : 0), b.w, b.h, w, t, { on, can, part: clamp(V / U[k][1], 0, 1) }); }
+    const N = CARD(4), n = Z.hands[0][4]; pane(g, N.x, N.y, N.w, N.h - 42, u); tx(g, 'NEXT', N.x + N.w / 2, N.y + 9, '#fff3c8', 'center', 8); g.save(); g.beginPath(); g.rect(N.x + 2, N.y + 14, N.w - 4, N.h - 58); g.clip(); put(g, n, 0, 0, w, N.x + N.w / 2, N.y + (N.h - 42) / 2 + 9, false, 0, 1); g.restore();
+    const I = INFO(); pane(g, I.x, I.y, I.w, I.h, u, true); tx(g, 'INFO', I.x + I.w / 2, I.y + I.h / 2 - 1, '#b8f08a', 'center', 16);
+  }
+  if (o.note) { const ww = Math.min(WD, BWF.pixelTextWidth(o.note, 16, g) + 22); pane(g, 180 - ww / 2, 470, ww, 34, u, true); tx(g, o.note, 180, 486, '#fff3c8', 'center', 16); }
+}
+const CARD = (i) => { if (H <= W) return { x: 467, y: 36 + i * 112, w: 124, h: 106 }; const st = Math.floor((WD - 62) / 4), y = VH + 58; return { x: LL + 2 + i * st, y, w: i > 3 ? 58 : st - 5, h: Math.min(120, H - OY - y - 6) }; };
+const INFO = () => { const b = CARD(4); return { x: b.x, y: b.y + b.h - 38, w: b.w, h: 38 }; }; // (upright: a look at a card)
+// (K11-V) the size of the sheet. Upright the cloth keeps its size: the clock goes above it and the cards under it.
+function size(w, h) { const tall = h > w; W = tall ? w : 1052; H = tall ? h : 592; OX = tall ? R(W / 2 - 180) : 346; OY = tall ? 82 : 0; LL = tall ? 190 - R(W / 2) : -152; WD = tall ? W - 20 : 664; for (const k in BG) delete BG[k]; Object.assign(DL.art, { W, H, OX, OY, LL, WD }); }
 // One unit card. Cards you can't pay for are grey from the top down to how much you have.
 function cardArt(g, k, x, y, ww, h, w, t, o) {
   o = o || {}; x = R(x); y = R(y); const P = WORLDS[w], u = P.ui, K = P.t[0], can = o.can !== false, big = ww >= 84, ah = h - (big ? 30 : 22), z = ah >= 56 && ww >= 84 ? 1.5 : 1; pane(g, x, y, ww, h, u, o.on); rc(g, x + 4, y + 4, ww - 8, ah, OUT);
@@ -269,5 +290,5 @@ function teamColors(list) {
   const ok = list && list.length > 1 && list.slice(0, 2).every((c) => /^#[0-9a-f]{6}$/i.test(c)) ? list.slice(0, 2) : null, key = ok ? ok.join() : ''; if (key === cbKey) return; cbKey = key;
   WORLDS.forEach((P, w) => { P.t = ok ? ok.map((c) => [c, mixc(c, '#1a1030', 0.3), mixc(c, '#ffffff', 0.45), mixc(c, '#1a1030', 0.1)]) : DL.WORLDS[w].t.map((k) => k.slice()); shades(P); }); for (const k in SC) delete SC[k]; FL.clear(); for (const k in BG) delete BG[k]; LGEN++; // (K7-F: the cloth layers are drawn again)
 }
-DL.art = { W, H, OX, X0, Y0, KX, KY, VW, VH, view, WORLDS, CARD, cardArt, ambient, draw, ground, put, pane, tx, rc, knob, mixc, teamColors, OPT };
+DL.art = { size, INFO, OY, LL, WD, W, H, OX, X0, Y0, KX, KY, VW, VH, view, WORLDS, CARD, cardArt, ambient, draw, ground, put, pane, tx, rc, knob, mixc, teamColors, OPT };
 })(globalThis);

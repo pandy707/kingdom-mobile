@@ -506,7 +506,7 @@
         const ready = plans.size > 0 || !!abil;
         const abBtn = (kind, i, x, y, w, h, long) => {
           const A = PS.ABILITIES[kind], wait = g.cool[g.turn][kind] || 0, on = PS.canUse(g, kind), picked = armed === kind || (abil && abil.kind === kind);
-          button(gx, x, y, w, h, kl('ability' + (i + 1), true) + ' ' + (long ? A.name : A.name.split(' ')[0]), picked ? '#e8930c' : '#6b4fa0', () => arm(kind),
+          button(gx, x, y, w, h, (KP.touch && KP.touch.active && KP.touch.active() ? '' : kl('ability' + (i + 1), true) + ' ') + (long ? A.name : A.name.split(' ')[0]), picked ? '#e8930c' : '#6b4fa0', () => arm(kind),
             long ? (wait ? 'ready in ' + wait + (wait === 1 ? ' turn' : ' turns') : A.target === 'enemy' ? 'on an enemy disc' : 'on your disc') : null, !!(on || picked));
         };
         if (tl()) { // (K11-T) under the pitch, big enough for a thumb

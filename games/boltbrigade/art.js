@@ -3,7 +3,8 @@
 (function () {
   'use strict';
   const BB = window.BB, TAU = Math.PI * 2, A = BB.art = {};
-  const W = 960, H = 600, HOR = 170, S = Math.sin, C = Math.cos;
+  const S = Math.sin, C = Math.cos;
+  let W = 960, H = 600, HOR = 170, HW0 = 20, HW1 = 330; // (K11-V: a phone held upright gets a tall road, see A.size)
   A.W = W; A.H = H; A.HOR = HOR; A.VIEW = 48; A.BACK = 3; // paces from the bottom of the screen to the horizon; paces behind the squad that show
   A.SER = 'Georgia, "Palatino Linotype", serif'; A.UI = '"Segoe UI", system-ui, sans-serif';
   A.rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
@@ -14,28 +15,30 @@
   const { rr, ell, vg, poly, txt } = A;
 
   // the road in perspective
+  // (K11-V) the picture's size, and where the horizon is. No size: the usual wide one. Upright the road is as wide as the picture.
+  A.size = (w, h, hor) => { const tall = h > w; W = w || 960; H = h || 600; HOR = tall ? Math.round(hor || H * 0.27) : 170; HW0 = tall ? 14 : 20; HW1 = tall ? W * 0.43 - 14 : 330; A.W = W; A.H = H; A.HOR = HOR; };
   const sOf = (z) => 1 / (1 + z * 6), S1 = sOf(1), k = (z) => (sOf(z) - S1) / (1 - S1);
   A.zOf = (dd) => (dd + A.BACK) / A.VIEW;                // paces ahead of the squad -> z
   A.yOf = (z) => HOR + (H - HOR) * k(z);
-  A.hwOf = (z) => 20 + 330 * k(z);                      // half the road's width in pixels
+  A.hwOf = (z) => HW0 + HW1 * k(z);                    // half the road's width in pixels
   A.xOf = (lx, z) => W / 2 + lx * A.hwOf(z);
-  A.sc = (z) => sOf(z) * 2;                              // how big a figure is
+  A.sc = (z) => sOf(z) * (H > W ? 2.5 : 2); // how big a figure is
   A.laneOf = (px, z) => (px - W / 2) / A.hwOf(z);        // a screen x back to the road
 
   /* ---------- the causeway ---------- */
   A.sky = (g, t) => {
     g.fillStyle = vg(g, 0, HOR, '#2c1f4f', '#8e3f6e', '#f39a4c'); g.fillRect(0, 0, W, HOR + 2);
-    const sun = g.createRadialGradient(640, HOR - 16, 4, 640, HOR - 16, 120); sun.addColorStop(0, 'rgba(255,236,170,.95)'); sun.addColorStop(1, 'rgba(255,150,80,0)'); g.fillStyle = sun; g.fillRect(500, HOR - 140, 280, 140);
-    ell(g, '#ffe7a6', 640, HOR - 12, 26);
+    const sx = W * 2 / 3, sun = g.createRadialGradient(sx, HOR - 16, 4, sx, HOR - 16, 120); sun.addColorStop(0, 'rgba(255,236,170,.95)'); sun.addColorStop(1, 'rgba(255,150,80,0)'); g.fillStyle = sun; g.fillRect(sx - 140, HOR - 140, 280, 140);
+    ell(g, '#ffe7a6', sx, HOR - 12, 26);
     g.fillStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 5; i++) { const x = ((i * 233 + t * 6) % (W + 200)) - 100; rr(g, x, 34 + i * 17, 120, 10, 5); g.fill(); }
     // far hills and towers (scenery)
     g.fillStyle = '#4a2f4f'; g.beginPath(); g.moveTo(0, HOR); for (let x = 0; x <= W; x += 40) g.lineTo(x, HOR - 18 - 12 * S(x * 0.013) - 8 * S(x * 0.031)); g.lineTo(W, HOR); g.fill();
-    g.fillStyle = '#3a2a3e'; for (let i = 0; i < 9; i++) { const x = 40 + i * 104 + (i % 2) * 20, h = 12 + (i * 37 % 15); if (Math.abs(x - 480) < 60) continue; g.fillRect(x, HOR - h, 30, h); g.fillRect(x + 4, HOR - h - 6, 7, 6); g.fillRect(x + 19, HOR - h - 6, 7, 6); }
+    g.fillStyle = '#3a2a3e'; for (let i = 0; i < 9; i++) { const x = 40 + i * 104 + (i % 2) * 20, h = 12 + (i * 37 % 15); if (Math.abs(x - W / 2) < 60) continue; g.fillRect(x, HOR - h, 30, h); g.fillRect(x + 4, HOR - h - 6, 7, 6); g.fillRect(x + 19, HOR - h - 6, 7, 6); }
   };
   A.causeway = (g, t, off) => { // off: paces walked (moves the stones)
     g.fillStyle = vg(g, HOR, H, '#3c5b6c', '#17303f'); g.fillRect(0, HOR, W, H - HOR);
     g.strokeStyle = 'rgba(255,190,120,.22)'; g.lineWidth = 1.5;
-    for (let i = 0; i < 16; i++) { const y = HOR + 6 + i * i * 1.7, o = (t * 24 + i * 57) % 140; for (let x = -140 + o; x < W; x += 140) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 26 + i * 2, y); g.stroke(); } }
+    for (let i = 0; i < 16; i++) { const y = HOR + 6 + i * i * 1.7 * (H - HOR) / 430, o = (t * 24 + i * 57) % 140; for (let x = -140 + o; x < W; x += 140) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 26 + i * 2, y); g.stroke(); } }
     const z0 = 0, z1 = 1;
     poly(g, '#6d5c4c', A.xOf(-1.14, z0), H, A.xOf(1.14, z0), H, A.xOf(1.14, z1), HOR, A.xOf(-1.14, z1), HOR);
     poly(g, '#c9b89d', A.xOf(-1, z0), H, A.xOf(1, z0), H, A.xOf(1, z1), HOR, A.xOf(-1, z1), HOR);

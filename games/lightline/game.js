@@ -100,12 +100,20 @@
         return mode === 'off' ? LL.RIDERS.map((r) => r.c) : ctx.palette().team.slice(0, 4);
       };
 
+      // (K11-W) where the arena is on the picture. Upright it has its own shape and fits between the riders' bar and the boost bar.
+      const isUp = () => W < 900, TOPUP = 28, LOWUP = 20;
+      const area = () => {
+        const aw = LL.GRID.w * C, ah = LL.GRID.h * C; if (!isUp()) { const k = Math.min(W / aw, H / ah); return { x: (W - aw * k) / 2, y: (H - ah * k) / 2, kx: k, ky: k }; }
+        const h = H - TOPUP - LOWUP, k = Math.min(W / aw, h / ah), ky = W / aw - k < 0.03 && h / ah - k < 0.03 ? h / ah : k; return { x: (W - aw * k) / 2, y: TOPUP + (h - ah * ky) / 2, kx: k, ky };
+      };
+      const shape = () => { if (isUp()) LL.setGrid(LL.UP.w, Math.max(LL.UP.min, Math.min(LL.UP.max, Math.floor((H - TOPUP - LOWUP) / (W / LL.UP.w))))); else LL.setGrid(); };
+      const newMatch = () => { shape(); bg = null; m = LL.createMatch({ seed: (Date.now() % 1e9) | 0, difficulty: LL.DIFFICULTY_LIST[diffIdx], opponents: opps, border: KP.settings.get('gameplay.llBorder') }); };
+
       function startMatch(i) {
         diffIdx = i;
         const id = LL.DIFFICULTY_LIST[i];
         ctx.save.set('difficulty', id);
-        m = LL.createMatch({ seed: (Date.now() % 1e9) | 0, difficulty: id, opponents: opps, border: KP.settings.get('gameplay.llBorder') });
-        menu = false; t = 0;
+        newMatch(); menu = false; t = 0;
         ctx.audio.music.play(TRACK);
         ctx.say('Ride! Leave walls of light, and make the others crash into them.', { speaker: 'Announcer' });
       }
@@ -181,8 +189,14 @@
       }
 
       /* ---------- the arena background (redrawn when the arena changes) ---------- */
+      // (K11-W) on a phone: the glowing floor the arena stands on, to every edge of the screen
+      function floor(g) {
+        const B = ctx.bleed, x0 = -B.l, y0 = -B.t, x1 = W + B.r, y1 = H + B.b, q = 48;
+        const k = g.createLinearGradient(0, y0, 0, y1); k.addColorStop(0, '#0d3550'); k.addColorStop(0.45, '#0a2236'); k.addColorStop(1, '#10486a'); g.fillStyle = k; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+        g.fillStyle = 'rgba(70,200,255,.22)'; for (let x = W / 2 % q - q * Math.ceil((B.l + q) / q); x < x1; x += q) g.fillRect(x, y0, 1.5, y1 - y0); for (let y = y1; y > y0; y -= q) g.fillRect(x0, y, x1 - x0, 1.5);
+      }
       function makeBg() {
-        const c = document.createElement('canvas'); c.width = W; c.height = H;
+        const W = LL.GRID.w * C, H = LL.GRID.h * C, c = document.createElement('canvas'); c.width = W; c.height = H; // (the arena's own size)
         const b = c.getContext('2d');
         b.fillStyle = '#04050c'; b.fillRect(0, 0, W, H);
         for (let x = 0; x <= LL.GRID.w; x++) { b.fillStyle = x % 5 ? 'rgba(40,150,200,.10)' : 'rgba(40,170,220,.24)'; b.fillRect(x * C, 0, 1, H); }
@@ -320,10 +334,13 @@
       function render() {
         const g = ctx.g;
         if (!bg || (m && bgRound !== m.round)) { bg = makeBg(); bgRound = m ? m.round : -1; }
-        g.save();
+        g.save(); const R = area(); if (ctx.bleed && (ctx.bleed.t || ctx.bleed.l || ctx.bleed.b)) floor(g); else { g.fillStyle = '#04050c'; g.fillRect(0, 0, W, H); }
+        if (menu) g.drawImage(bg, 0, 0, W, H); // (only a pattern behind the start screen)
+        g.translate(R.x, R.y); g.scale(R.kx, R.ky);
         if (shake > 0) g.translate((Math.random() - 0.5) * 8 * shake, (Math.random() - 0.5) * 8 * shake);
-        g.drawImage(bg, 0, 0);
+        if (!menu) g.drawImage(bg, 0, 0);
         if (m) {
+          const W = LL.GRID.w * C, H = LL.GRID.h * C;
           const cl = cols();
           g.lineJoin = 'miter'; g.lineCap = 'square';
           for (const b of m.bikes) {
@@ -365,10 +382,11 @@
         }
         g.restore();
         if (menu) { drawMenu(g); return; }
-        drawHUD(g);
+        if (!isUp()) { drawHUD(g, W, H); return; }
+        g.save(); g.scale(1.5, 1.5); drawHUD(g, W / 1.5, H / 1.5, true); g.restore(); // (bigger words on a narrow picture)
       }
 
-      function drawHUD(g) {
+      function drawHUD(g, W, H, up) {
         const cl = cols(), op = KP.settings.data().gameplay.hudOpacity / 100;
         // (K5-D) UI hidden: only the countdown, and for a moment a note saying how to bring it back
         if (hudHidden) {
@@ -379,8 +397,8 @@
         g.save(); g.globalAlpha = op;
         // top-left: round and arena
         const TOP = LL.HUD.top, mid = 2 + TOP / 2; // (K5-Z: thin bars at the very edges)
-        rrect(g, 4, 2, 138, TOP, 4); g.fillStyle = 'rgba(4,8,16,.6)'; g.fill();
-        text(g, 'ROUND ' + m.round + ' · ' + m.arena.name.toUpperCase(), 10, mid, FONT(9), '#a9dfea');
+        const low = up ? TOP + 5 : 0; rrect(g, 4, 2 + low, 138, TOP, 4); g.fillStyle = 'rgba(4,8,16,.6)'; g.fill();
+        text(g, 'ROUND ' + m.round + ' · ' + m.arena.name.toUpperCase(), 10, mid + low, FONT(9), '#a9dfea');
         // top-middle: the riders and their round wins (first to N)
         const cw = 88, x0 = W / 2 - (cw * m.bikes.length + 4 * (m.bikes.length - 1)) / 2;
         m.bikes.forEach((b, i) => {
@@ -393,7 +411,7 @@
           text(g, dots, x + cw - 5, mid, FONT(8, 700), b.alive ? cl[i] : '#56606a', 'right');
         });
         // bottom: your boost bar
-        const me = m.bikes[0], bw = 200, bh = LL.HUD.bar, bx = W / 2 - bw / 2, by = H - bh - 5;
+        const me = m.bikes[0], bw = 200, bh = LL.HUD.bar, bx = up ? 46 : W / 2 - bw / 2, by = H - bh - 5;
         rrect(g, bx - 42, by - 3, bw + 48, bh + 6, 4); g.fillStyle = 'rgba(4,8,16,.6)'; g.fill();
         text(g, 'BOOST', bx - 37, by + bh / 2, FONT(9), '#a9dfea');
         g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(bx, by, bw, bh);
@@ -415,7 +433,8 @@
           const n = Math.ceil(m.stateT);
           g.save(); if (glow()) { g.shadowColor = '#27e8ff'; g.shadowBlur = 24; }
           text(g, n > 3 ? 'ROUND ' + m.round : String(n), W / 2, H / 2 - 10, FONT(n > 3 ? 46 : 72, 900), '#e9fdff', 'center'); g.restore();
-          if (KP.settings.data().gameplay.hints && m.round === 1) text(g, kf('Steer with {up+left+down+right} or [[pad:the mouse buttons|{turnLeft} / {turnRight}]] · hold {boost} to boost · don’t hit any wall · ') + keyOf('hideHud') + ' hides the UI', W / 2, H / 2 + 46, FONT(14, 700), '#a9dfea', 'center');
+          if (KP.settings.data().gameplay.hints && m.round === 1 && up) { text(g, 'Steer with the stick or the Turn buttons.', W / 2, H / 2 + 46, FONT(14, 700), '#a9dfea', 'center'); text(g, 'Hold Boost to go faster. Don’t hit any wall!', W / 2, H / 2 + 66, FONT(14, 700), '#a9dfea', 'center'); }
+          else if (KP.settings.data().gameplay.hints && m.round === 1) text(g, kf('Steer with {up+left+down+right} or [[pad:the mouse buttons|{turnLeft} / {turnRight}]] · hold {boost} to boost · don’t hit any wall · ') + keyOf('hideHud') + ' hides the UI', W / 2, H / 2 + 46, FONT(14, 700), '#a9dfea', 'center');
         }
         for (const bn of banners) {
           g.save(); g.globalAlpha = Math.min(1, bn.t * 4, (bn.life - bn.t) * 3);
@@ -449,8 +468,9 @@
         return out;
       };
       const touchNames = () => ({ boost: spectating() ? 'Faster' : 'Boost' });
-      return { dev: devTools, update, render, inMatch, back, padSpots, touchIdle, touchNames, onPause() {}, tallNow: () => (menu ? slimW(850, 480) : false),
-        onResize() { if (ctx.width > 0 && ctx.height > 0) { W = ctx.width; H = ctx.height; bg = null; } }, destroy() { ctx.audio.music.stop(); W = 960; H = 540; } };
+      return { dev: devTools, update, render, inMatch, back, padSpots, touchIdle, touchNames, onPause() {}, tallNow: () => (menu ? slimW(850, 480) : LL.UP.w * C),
+        onResize() { if (ctx.width > 0 && ctx.height > 0) { W = ctx.width; H = ctx.height; bg = null; if (m && !menu && m.round === 1 && m.state === 'count') newMatch(); } }, // (K11-W: a match that has not begun takes the new shape; one that has keeps its arena)
+        destroy() { ctx.audio.music.stop(); W = 960; H = 540; LL.setGrid(); } };
     },
   });
 })();

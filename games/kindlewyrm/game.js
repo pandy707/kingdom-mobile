@@ -82,7 +82,7 @@
         S = KW.makeRun(o.mode === 'level' ? { level: o.level } : { seed, from: o.mode === 'climb' ? o.from | 0 : 0 });
         mode = 'play'; path = trail(S); px = S.x; py = S.y; parts = []; pops = []; hot = new Map(); hold = 0.9; endT = 0; kinds = new Set(); saved = false; res = null; shake = 0; sign = null; flash = 0; fade = 0; oldArea = S.area; steer = ''; mx = inp.mouse.x; // (it goes straight on until you steer)
         ctx.audio.play('open');
-        if (o.mode === 'climb' && !P.best()) ctx.say(kf('Gather embers, then spend them on ice. Steer with {left+right}, or hold {press} and drag.'), { speaker: 'Old Lamplighter' });
+        if (o.mode === 'climb' && !P.best()) ctx.say('Gather embers, then spend them on ice. ' + (KP.touch && KP.touch.active && KP.touch.active() ? 'Hold and drag to steer.' : kf('Steer with {left+right}, or hold {press} and drag.')), { speaker: 'Old Lamplighter' });
       }
       const trail = (s) => Array.from({ length: 300 }, (_, i) => ({ x: s.x, y: s.y - i * 3 }));
       const follow = (p, s) => { if (Math.hypot(s.x - p[0].x, s.y - p[0].y) > 1.5) { p.unshift({ x: s.x, y: s.y }); if (p.length > 420) p.length = 420; } };

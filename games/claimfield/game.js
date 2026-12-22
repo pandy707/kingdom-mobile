@@ -871,11 +871,13 @@
         return w;
       }
       function backdrop(g, side) {
+        if (touchOn()) { const k = g.createLinearGradient(0, 0, W, 0); k.addColorStop(0, side ? 'rgba(10,26,14,.82)' : 'rgba(10,24,14,.7)'); k.addColorStop(1, side ? 'rgba(10,26,14,.35)' : 'rgba(10,24,14,.7)'); g.fillStyle = k; g.fillRect(0, 0, W, H); return; } // (K11-W: on a phone this goes on to the edges of the screen, so it is never near black)
         if (side) { const gr = g.createLinearGradient(0, 0, W, 0); gr.addColorStop(0, 'rgba(6,10,6,.94)'); gr.addColorStop(0.45, 'rgba(6,10,6,.78)'); gr.addColorStop(1, 'rgba(6,10,6,.35)'); g.fillStyle = gr; g.fillRect(0, 0, W, H); }
         else { g.fillStyle = 'rgba(6,10,6,.78)'; g.fillRect(0, 0, W, H); }
         const v = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.6)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
       }
       function footer(g, hints) {
+        if (touchOn()) return; // (K11-W: no keys on a phone)
         const gr = g.createLinearGradient(0, H - 34, 0, H); gr.addColorStop(0, 'rgba(0,0,0,.35)'); gr.addColorStop(1, 'rgba(0,0,0,.75)'); g.fillStyle = gr; g.fillRect(0, H - 34, W, 34);
         g.fillStyle = 'rgba(232,194,106,.35)'; g.fillRect(0, H - 34, W, 1);
         let x = 24;

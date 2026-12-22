@@ -42,13 +42,13 @@
   function newRound(m) {
     const G = LL.GRID;
     m.round++;
-    m.arena = LL.ARENAS[(m.round - 1) % LL.ARENAS.length];
+    m.arena = LL.arenaNow(LL.ARENAS[(m.round - 1) % LL.ARENAS.length]); const SP = LL.spawnsNow(); // (K11-W)
     m.grid = new Int8Array(G.w * G.h);
     for (const [bx, by, bw, bh] of m.arena.blocks) for (let y = by; y < by + bh; y++) for (let x = bx; x < bx + bw; x++) m.grid[y * G.w + x] = BLOCK;
     m.state = 'count'; m.stateT = LL.ROUND.countdown; m.roundT = 0; m.acc = 0; m.tick = 0; m.sudden = false; m.roundWinner = null; m.borderGone = false;
     // (fewer riders start spread out: 2 face each other from opposite sides)
     m.bikes = LL.RIDERS.slice(0, m.n).map((r, i) => {
-      const [x, y, d] = LL.SPAWNS[(Math.floor((i * LL.SPAWNS.length) / m.n) + m.round - 1) % LL.SPAWNS.length];
+      const [x, y, d] = SP[(Math.floor((i * SP.length) / m.n) + m.round - 1) % SP.length];
       m.grid[y * G.w + x] = i + 1;
       return { i, name: r.name, human: i === 0 && !m.botsOnly, x, y, px: x, py: y, d, alive: true, fade: 1,
         pts: [[x, y]], queue: [], boost: LL.BOOST.full, boosting: false, mv: 0, deadAt: 0, think: 0 };
@@ -78,8 +78,8 @@
 
   /* ---------- bots ---------- */
   // How many free cells can be reached from (x, y), counting up to `cap`. More room = safer.
-  const seen = new Int32Array(LL.GRID.w * LL.GRID.h); let stamp = 0;
-  const queue = new Int32Array(LL.GRID.w * LL.GRID.h);
+  const seen = new Int32Array(6000); let stamp = 0;
+  const queue = new Int32Array(6000); // (room for the tallest upright arena)
   function room(m, x, y, cap) {
     const G = LL.GRID;
     if (!LL.free(m, x, y)) return 0;

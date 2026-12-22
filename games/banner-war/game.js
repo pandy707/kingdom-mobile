@@ -261,7 +261,11 @@
       let prog = loadProgress(ctx.save);
       // Zoom: z screen pixels per world pixel. The visible world area is vw x vh.
       let z = prog.zoom, vw = W / z, vh = H / z;
-      const setWorldSize = () => { vw = W / z; vh = H / z; world.width = Math.ceil(vw); world.height = Math.ceil(vh); };
+      let padL = 0, padT = 0, soil = '#15110e'; // (K11-W: on a phone the field goes on to every edge of the screen: this much more to the left and at the top)
+      const setWorldSize = () => {
+        const B = ctx.bleed || { l: 0, t: 0, r: 0, b: 0 }; vw = W / z; vh = H / z; padL = Math.ceil(B.l / z); padT = Math.ceil(B.t / z);
+        world.width = Math.ceil(vw) + padL + Math.ceil(B.r / z); world.height = Math.ceil(vh) + padT + Math.ceil(B.b / z); wg.setTransform(1, 0, 0, 1, padL, padT);
+      };
       setWorldSize();
       let speed = 1, lastClick = null, hintTop = H;
       let mode = 'campaign';
@@ -448,6 +452,7 @@
         s = custom ? BW.createBattle({ custom, seed: (Date.now() % 1e9) | 0 }) : BW.createBattle({ mapId: map0.id, difficulty: prog.difficulty, unlocked: unlockedUnits(prog), enchants: prog.beaten.includes(BW.ENCHANT_UNLOCK), seed: (Date.now() % 1e9) | 0 });
         const map = s.map;
         terrain = BW.buildTerrain(map);
+        try { const o = document.createElement('canvas'); o.width = o.height = 1; const q = o.getContext('2d'); q.drawImage(terrain, 0, 0, 24, 24, 0, 0, 1, 1); const p = q.getImageData(0, 0, 1, 1).data; soil = 'rgb(' + p[0] + ',' + p[1] + ',' + p[2] + ')'; } catch (e) { soil = '#15110e'; } // (the ground past the map's edge)
         const k = s.teams.blue.keep;
         cam.x = k.x - vw * 0.3; cam.y = k.y - vh / 2;
         clampCam();
@@ -1013,7 +1018,7 @@
 
       function drawWorld() {
         const cx = Math.round(cam.x), cy = Math.round(cam.y);
-        wg.fillStyle = '#15110e'; wg.fillRect(0, 0, world.width, world.height);
+        wg.fillStyle = padL + padT > 0 || world.height > vh + 1 ? soil : '#15110e'; wg.fillRect(-padL, -padT, world.width, world.height);
         wg.drawImage(terrain, -cx, -cy);
         wg.save(); wg.translate(-cx, -cy);
 
@@ -1529,7 +1534,7 @@
         drawWorld();
         // (K5-S) night: darkness, with light around your keep and your troops; it lifts as the sun comes up
         g.imageSmoothingEnabled = false;
-        g.drawImage(world, 0, 0, world.width * z, world.height * z);
+        g.drawImage(world, -padL * z, -padT * z, world.width * z, world.height * z);
         if (s.map.night && !s.custom) {
           const dark = 0.42 * Math.min(1, s.timeLeft / 25), k = s.teams.blue.keep;
           g.save(); g.fillStyle = 'rgba(12,16,52,' + dark.toFixed(3) + ')'; g.fillRect(0, 0, W, H); g.restore();

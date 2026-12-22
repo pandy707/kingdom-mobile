@@ -4,6 +4,21 @@
 (function (KP) {
   'use strict';
   KP.UPDATES = [
+    { id: 'K11-W', date: '2026-12-21', title: 'Phones: every game fills the whole screen, upright and sideways', items: [
+      ['hub', 'On a phone, games now go to every edge of the screen, round the notch too. No more black bars, upright or sideways.'],
+      ['moonblade', 'Moonblade now has its own upright picture: the title, map, armory and fights all fill the phone.'],
+      ['lightline', 'Lightline has a tall arena when you hold the phone upright. You start at the bottom.'],
+      ['galaxyships', 'Galaxy Ships has stars and space all the way round the picture on a phone.'],
+      ['honeycut', 'Honeycut has its tablecloth, and Banner War its battlefield, right to the edges of a phone.'],
+    ] },
+    { id: 'K11-V', date: '2026-12-21', title: 'Phones: Bolt Brigade, Reef Keepers, Creasefall, Dye Land and Catabolt made for upright', items: [
+      ['boltbrigade', 'Upright on a phone, the road fills the screen and your knights are drawn bigger. The Muster has wide buttons.'],
+      ['reefkeepers', 'Upright, the reef stands on end: the sludge comes down from the top and your cards sit under your thumb.'],
+      ['creasefall', 'Upright, the book, the pages and the fight fill the screen. A button shows both books at once.'],
+      ['dyeland', 'Upright, the cloth fills the screen with four big cards under it. The road, deck, quilt and replays are laid out tall.'],
+      ['catabolt', 'Upright, the courtyard fills the screen: tap where the orb should land, hold an arrow to turn, and tap the big balls to switch. Every menu is laid out tall.'],
+      ['kindlewyrm', 'On a phone, the first hint now just says to hold and drag to steer.'],
+      ['hub', 'On a phone, the How to play button on a game card no longer covers the words.'] ] },
     { id: 'K11-U', date: '2026-12-21', title: 'Phones: Kindlewyrm, Brickslide, Sandjar and Underkeep made for upright', items: [
       ['kindlewyrm', 'Upright on a phone, the pass fills the screen, with one wide Charm button under it. The menu, the 30 beacons and the result are laid out tall, with big buttons.'],
       ['brickslide', 'Upright, the yard, the 30 levels a page and the result fill the screen, with wide Undo, Restart and Map buttons.'],

@@ -33,9 +33,13 @@
   }
   // the table: a checked cloth, drawn once
   function cloth() {
-    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-    g.fillStyle = '#f6ecd6'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(214,120,70,.20)'; for (let x = 0; x < W; x += 80) g.fillRect(x, 0, 40, H); for (let y = 0; y < H; y += 80) g.fillRect(0, y, W, 40);
-    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; for (let x = 0; x < W; x += 8) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    const o = pads(), l = o.l, u = o.t, c = document.createElement('canvas'), w2 = W + o.l + o.r, h2 = H + o.t + o.b; c.width = w2; c.height = h2; const g = c.getContext('2d'); g.translate(l % 80, u % 80); // (K11-W: to every edge of the screen)
+    return sew(c, g, w2, h2);
+  }
+  let pads = () => ({ l: 0, t: 0, r: 0, b: 0 }); // (the room round the picture, whole pixels)
+  function sew(c, g, W, H) {
+    g.fillStyle = '#f6ecd6'; g.fillRect(-80, -80, W + 80, H + 80); g.fillStyle = 'rgba(214,120,70,.20)'; for (let x = -80; x < W; x += 80) g.fillRect(x, -80, 40, H + 80); for (let y = -80; y < H; y += 80) g.fillRect(-80, y, W + 80, 40);
+    g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; for (let x = -80; x < W; x += 8) { g.beginPath(); g.moveTo(x, -80); g.lineTo(x, H); g.stroke(); }
     return c;
   }
   function comb(g) { g.beginPath(); const s = 17; for (let j = 0, y = B.y - 340; y < B.y + 340; j++, y += s * 1.5) for (let x = B.x - 420 + (j % 2) * s * 0.866; x < B.x + 420; x += s * 1.732) for (let i = 0; i < 3; i++) { const a = i * 1.0472 + 0.5236, b = a + 1.0472; g.moveTo(x + Math.cos(a) * s, y + Math.sin(a) * s); g.lineTo(x + Math.cos(b) * s, y + Math.sin(b) * s); } g.stroke(); }
@@ -108,7 +112,8 @@
 
     create(ctx) {
       const inp = ctx.input, P = HC.makeProgress(ctx.save), tone = (f, d, type, v, o) => ctx.audio.tone(Object.assign({ freq: f, dur: d || 0.08, type: type || 'triangle', vol: v || 0.06 }, o));
-      let bg = cloth(), V = { x: 0, y: 0, k: 1 }; // (V: where the table with the cake is drawn, and how big. Upright it is under the score.)
+      const spread = () => { const B = ctx.bleed || {}, f = (v) => Math.ceil(v || 0); pads = () => ({ l: f(B.l), t: f(B.t), r: f(B.r), b: f(B.b) }); at0 = pads(); return cloth(); }; let at0 = { l: 0, t: 0 };
+      let bg = spread(), V = { x: 0, y: 0, k: 1 }; // (V: where the table with the cake is drawn, and how big. Upright it is under the score.)
       const tl = () => H > W, TOP = 170, world = (m) => ({ x: (m.x - V.x) / V.k, y: (m.y - V.y) / V.k, inside: m.inside, wheel: m.wheel });
       function view() { if (!tl()) { V = { x: 0, y: 0, k: 1 }; return; } const k = Math.min((W - 8) / 730, (H - TOP - 6) / 580); V = { x: W / 2 - B.x * k, y: TOP + (H - TOP) / 2 - (B.y + 14) * k, k }; }
       let mode = 'menu', t = 0, at = 0, btns = [], Z = null, run = null, lvl = 0, res = null, saved = false, hold = 0, endT = 0, lost = false;
@@ -225,23 +230,23 @@
       let demo = null;
       function drawMenu() {
         const up = tl(), o = up ? Math.max(0, Math.round((H - 800) / 2)) : 0;
-        g.drawImage(bg, 0, 0); if (!demo) demo = HC.makeCake({ shape: 'round', bees: 'bwqd', goal: 0, seed: 11 });
+        g.drawImage(bg, -at0.l, -at0.t); if (!demo) demo = HC.makeCake({ shape: 'round', bees: 'bwqd', goal: 0, seed: 11 });
         g.save(); if (up) { g.translate(W / 2, o + 352); g.scale(0.66, 0.66); g.translate(-B.x, -B.y - 20); } else g.translate(60, 10); g.fillStyle = '#fffdf6'; g.beginPath(); g.ellipse(B.x, B.y + 26, 300, 285, 0, 0, TAU); g.fill(); g.strokeStyle = '#d8c8a6'; g.lineWidth = 4; g.stroke(); for (const p of demo.pieces) piece(g, p, false, low()); for (const b of demo.bees) bee(g, b, t, calm()); g.restore();
         if (up) { g.textAlign = 'center'; tx(g, 'Honeycut', W / 2, o + 64, 78, '#fff6e2', 'center', 900); g.lineWidth = 8; g.strokeStyle = '#fff6e2'; g.strokeText('Honeycut', W / 2, o + 64); tx(g, 'Honeycut', W / 2, o + 64, 78, '#b5560f', 'center', 900); tx(g, 'Share the cake. Mind the bees.', W / 2, o + 122, 22, INK, 'center', 400); drawBtns(); return; }
         tx(g, 'Honeycut', 62, 120, 78, '#fff6e2', 'left', 900); g.lineWidth = 8; g.strokeStyle = '#fff6e2'; g.strokeText('Honeycut', 62, 120); tx(g, 'Honeycut', 62, 120, 78, '#b5560f', 'left', 900); tx(g, 'Share the cake. Mind the bees.', 66, 184, 21, INK, 'left', 400); drawBtns();
         tx(g, kf('[[pad:{up+down+left+right} and {cut}, or the mouse|Stick or d-pad, and {place}]]'), 62, 560, 14, SOFT, 'left', 400);
       }
       function levelsTall() {
-        g.drawImage(bg, 0, 0); panel(8, 8, W - 20, H - 24); tx(g, 'Levels', 26, 44, 34, '#b5560f'); star(g, W - 134, 42, 14, true); tx(g, P.total() + ' / 120', W - 112, 43, 22, INK); drawBtns();
+        g.drawImage(bg, -at0.l, -at0.t); panel(8, 8, W - 20, H - 24); tx(g, 'Levels', 26, 44, 34, '#b5560f'); star(g, W - 134, 42, 14, true); tx(g, P.total() + ' / 120', W - 112, 43, 22, INK); drawBtns();
         const b = btns[at] && btns[at].level && !btns[at].off ? btns[at] : btns[P.next() - 1], y = H - 138;
         if (msgT > 0) tx(g, msg, W / 2, y + 22, 20, RED, 'center'); else if (b && b.level) { const L = HC.LEVELS[b.level - 1]; tx(g, L.n + '. ' + L.name, 26, y + 6, 21, INK); tx(g, 'Leave ' + L.goal + '% or less · par ' + HC.PAR[L.n - 1] + ' cuts' + (L.stale ? ' · stale' : ''), 26, y + 36, 17, SOFT, 'left', 400); }
       }
       function beesTall() {
-        g.drawImage(bg, 0, 0); panel(8, 8, W - 20, H - 24); tx(g, 'The bees', 26, 44, 34, '#b5560f'); const s = Math.min(122, (H - 170) / 6);
+        g.drawImage(bg, -at0.l, -at0.t); panel(8, 8, W - 20, H - 24); tx(g, 'The bees', 26, 44, 34, '#b5560f'); const s = Math.min(122, (H - 170) / 6);
         Object.keys(HC.BEES).forEach((k, i) => { const K = HC.BEES[k], y = 76 + i * s; g.fillStyle = '#fdeecb'; rr(g, 24, y, W - 52, s - 10, 12); g.fill(); bee(g, { kind: k, r: K.r * 1.5, x: 88, y: y + s / 2, a: 0, ph: i, nap: 0 }, t, calm()); tx(g, K.name, 156, y + s / 2 - 22, 25, INK); tx(g, K.tip, 156, y + s / 2 + 12, 19, SOFT, 'left', 400); }); drawBtns();
       }
-      function drawLevels() { if (tl()) { levelsTall(); return; } g.drawImage(bg, 0, 0); panel(40, 22, W - 80, 560); tx(g, 'Levels', 66, 62, 36, '#b5560f'); star(g, W - 170, 60, 14, true); tx(g, P.total() + ' / 120', W - 146, 61, 22, INK); drawBtns(); const b = btns[at]; if (b && b.level && !b.off) { const L = HC.LEVELS[b.level - 1]; tx(g, L.n + '. ' + L.name, 210, 550, 20, INK); tx(g, 'Leave ' + L.goal + '% or less · par ' + HC.PAR[L.n - 1] + ' cuts' + (L.stale ? ' · stale' : ''), 210, 572, 14, SOFT, 'left', 400); [...L.bees].forEach((c, i) => { const k = HC.KEYS[c]; bee(g, { kind: k, r: Math.min(15, HC.BEES[k].r * 0.8 + 2), x: 640 + i * 44, y: 556, a: 0, ph: i, nap: 0 }, t, calm()); }); } else if (msgT > 0) tx(g, msg, 210, 560, 18, RED); }
-      function drawBees() { if (tl()) { beesTall(); return; } g.drawImage(bg, 0, 0); panel(40, 22, W - 80, 560); tx(g, 'The bees', 66, 62, 36, '#b5560f'); Object.keys(HC.BEES).forEach((k, i) => { const K = HC.BEES[k], x = 66 + (i % 2) * 420, y = 112 + Math.floor(i / 2) * 138; g.fillStyle = '#fdeecb'; rr(g, x, y, 404, 122, 12); g.fill(); bee(g, { kind: k, r: K.r * 1.5, x: x + 70, y: y + 64, a: 0, ph: i, nap: 0 }, t, calm()); tx(g, K.name, x + 140, y + 44, 25, INK); tx(g, K.tip, x + 140, y + 80, 17, SOFT, 'left', 400); }); drawBtns(); }
+      function drawLevels() { if (tl()) { levelsTall(); return; } g.drawImage(bg, -at0.l, -at0.t); panel(40, 22, W - 80, 560); tx(g, 'Levels', 66, 62, 36, '#b5560f'); star(g, W - 170, 60, 14, true); tx(g, P.total() + ' / 120', W - 146, 61, 22, INK); drawBtns(); const b = btns[at]; if (b && b.level && !b.off) { const L = HC.LEVELS[b.level - 1]; tx(g, L.n + '. ' + L.name, 210, 550, 20, INK); tx(g, 'Leave ' + L.goal + '% or less · par ' + HC.PAR[L.n - 1] + ' cuts' + (L.stale ? ' · stale' : ''), 210, 572, 14, SOFT, 'left', 400); [...L.bees].forEach((c, i) => { const k = HC.KEYS[c]; bee(g, { kind: k, r: Math.min(15, HC.BEES[k].r * 0.8 + 2), x: 640 + i * 44, y: 556, a: 0, ph: i, nap: 0 }, t, calm()); }); } else if (msgT > 0) tx(g, msg, 210, 560, 18, RED); }
+      function drawBees() { if (tl()) { beesTall(); return; } g.drawImage(bg, -at0.l, -at0.t); panel(40, 22, W - 80, 560); tx(g, 'The bees', 66, 62, 36, '#b5560f'); Object.keys(HC.BEES).forEach((k, i) => { const K = HC.BEES[k], x = 66 + (i % 2) * 420, y = 112 + Math.floor(i / 2) * 138; g.fillStyle = '#fdeecb'; rr(g, x, y, 404, 122, 12); g.fill(); bee(g, { kind: k, r: K.r * 1.5, x: x + 70, y: y + 64, a: 0, ph: i, nap: 0 }, t, calm()); tx(g, K.name, x + 140, y + 44, 25, INK); tx(g, K.tip, x + 140, y + 80, 17, SOFT, 'left', 400); }); drawBtns(); }
       function infoTall() { // (K11-T) upright: the same facts, over the table
         const L = HC.LEVELS[lvl - 1], kn = L ? HC.KNIVES - Z.hits : run.knives, need = 100 - Z.goal, x = 26, y = 78, w = W - 52, h = 38;
         panel(8, 8, W - 20, TOP - 24); tx(g, L ? 'Level ' + L.n : 'Endless', 26, 34, 26, '#b5560f'); tx(g, L ? L.name : 'Cake ' + run.n, 26, 61, 18, INK, 'left', 400);
@@ -254,7 +259,7 @@
         if (msgT > 0) { g.globalAlpha = Math.min(1, msgT * 3); g.font = F(19); const mw = g.measureText(msg).width + 36; g.fillStyle = 'rgba(60,30,10,.86)'; rr(g, W / 2 - mw / 2, H - 46, mw, 38, 18); g.fill(); tx(g, msg, W / 2, H - 26, 19, CREAM, 'center'); g.globalAlpha = 1; }
       }
       function drawPlay() {
-        g.drawImage(bg, 0, 0); g.save(); if (tl()) { g.translate(V.x, V.y); g.scale(V.k, V.k); } if (shake) g.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+        g.drawImage(bg, -at0.l, -at0.t); g.save(); if (tl()) { g.translate(V.x, V.y); g.scale(V.k, V.k); } if (shake) g.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
         const pop = hold > 0 && !calm() ? 1 - Math.pow(cl(hold / 0.6, 0, 1), 3) * 0.12 : 1; g.translate(B.x, B.y); g.scale(pop, pop); g.translate(-B.x, -B.y);
         g.fillStyle = '#fffdf6'; g.strokeStyle = '#d8c8a6'; g.lineWidth = 4; g.beginPath(); g.ellipse(B.x, B.y + 14, 362, 284, 0, 0, TAU); g.fill(); g.stroke(); g.lineWidth = 1.5; g.beginPath(); g.ellipse(B.x, B.y + 14, 342, 266, 0, 0, TAU); g.stroke();
         for (const f of flying) { const k = f.t / 0.7; g.globalAlpha = 1 - k; g.save(); g.translate(f.dx * k * k * 160, f.dy * k * k * 160 - Math.sin(k * 3.14) * 20); piece(g, f.P, f.stale, true); g.restore(); } g.globalAlpha = 1;
@@ -287,8 +292,9 @@
         render() { g = ctx.g; g.globalAlpha = 1; g.setLineDash([]); if (mode === 'menu') drawMenu(); else if (mode === 'levels') drawLevels(); else if (mode === 'bees') drawBees(); else if (mode === 'result') drawResult(); else drawPlay(); },
         touchIdle: () => (mode === 'play' && lvl ? [] : ['again']), // (K11-I: phone buttons that can't do anything now fade out)
         touchCancel(code) { if (drag && (!code || code === '@place')) { ang = drag.ang; drag = null; } },
+        tallRows: () => (mode === 'play' && (KP.settings.data().touch || {}).alternate && KP.settings.data().touch.alternate.honeycut ? null : -4), // (K11-W: only Restart under the cake, or the Knife stick when it is picked)
         tallNow: () => (mode === 'play' ? 500 : slimW(880, 500)),
-        onResize() { if (!(ctx.width > 0 && ctx.height > 0)) return; W = ctx.width; H = ctx.height; bg = cloth(); view(); layout(); const m = world(inp.mouse); mx = m.x; my = m.y; },
+        onResize() { if (!(ctx.width > 0 && ctx.height > 0)) return; W = ctx.width; H = ctx.height; bg = spread(); view(); layout(); const m = world(inp.mouse); mx = m.x; my = m.y; },
         inMatch: () => mode === 'play', back() { const m = lvl ? 'levels' : 'menu'; go(m); }, onPause() { drag = null; }, onResume() { if (mode === 'play') hold = Math.max(hold, 0.4); },
         padSpots: () => (mode === 'play' ? null : btns.map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h }))),
         dev: () => (mode === 'play' ? [

@@ -325,6 +325,37 @@ function field() {
   for (let x = 0; x < W; x += 6) { P(g, x, 1, '#c8a870'); P(g, x + 1, 2, '#c8a870'); P(g, x + 2, 1, '#a08050'); }
   fieldPic = c; return c;
 }
+// (K11-V) the same reef stood on end, for a phone held upright: the sludge comes in at the top, the coral castle is at the
+// bottom. B: x, y (the top left square), cw, ch (a square), foot (where the panel under it starts)
+let tallPic = null, tallKey = '';
+function tallField(W, H, B) {
+  const key = [W, H, B.x, B.y, B.cw, B.ch, B.foot].join(); if (tallPic && tallKey === key) return tallPic;
+  const [c, g] = mk(W, H), rnd = rng(5), w = B.cw * 5, h = B.ch * 9, x0 = B.x, y0 = B.y;
+  vgrad(g, 0, 0, W, H, ['#1a64a0', '#124a80']);
+  for (let x = 0; x < W; x += 3) for (const y of [y0 + 30, y0 + 74, y0 + 128]) P(g, x + (y % 3), y + Math.round(Math.sin(x * .3) * 2), '#2a78b0');
+  R(g, 0, 0, W, y0, '#3a4020'); blob(g, W / 2, y0 - 4, W / 2, 14, 'rgba(160,190,60,.25)', .6);
+  for (let i = 0; i < 5; i++) { const x = x0 + i * B.cw + B.cw / 2 - 7; R(g, x, y0 - 15, 14, 14, '#2a1a0e'); R(g, x + 1, y0 - 14, 12, 12, C.rustD); R(g, x + 1, y0 - 11, 12, 1, '#2a1a0e'); R(g, x + 1, y0 - 6, 12, 1, '#2a1a0e'); R(g, x + 3, y0 - 3, 7, 3, C.ooze); }
+  for (let i = 0; i < 40; i++) P(g, rnd() * W, y0 - 16 + rnd() * 15, C.sludgeL);
+  for (let r = 0; r < 5; r++) for (let k = 0; k < 9; k++) R(g, x0 + r * B.cw, y0 + k * B.ch, B.cw, B.ch, (r + k) % 2 ? '#e0c68a' : C.sand);
+  for (let i = 0; i < 160; i++) P(g, x0 + rnd() * w, y0 + rnd() * h, C.sandD);
+  for (let r = 1; r < 5; r++) R(g, x0 + r * B.cw, y0, 1, h, 'rgba(120,90,40,.3)');
+  R(g, x0 - 1, y0, 1, h, C.sandD); R(g, x0 + w, y0, 1, h, C.sandD);
+  rays(g, 0, W - 30, y0 + h, rnd);
+  const y1 = y0 + h; R(g, 0, y1, W, B.foot - y1, C.sandD); for (let i = 0; i < 40; i++) P(g, rnd() * W, y1 + rnd() * 6, '#b0925a');
+  R(g, 0, y1 + 7, W, B.foot - y1 - 7, C.coralD); R(g, 0, y1 + 8, W, B.foot - y1 - 8, C.coral); for (let i = 0; i < 60; i++) P(g, rnd() * W, y1 + 9 + rnd() * (B.foot - y1 - 10), C.coralL);
+  R(g, 0, B.foot, W, H - B.foot, '#173a5c'); for (let y = B.foot + 6; y < H; y += 7) R(g, 0, y, W, 1, '#12304e'); R(g, 0, B.foot, W, 1, OL);
+  for (let x = 0; x < W; x += 6) { P(g, x, B.foot + 1, '#c8a870'); P(g, x + 1, B.foot + 2, '#c8a870'); P(g, x + 2, B.foot + 1, '#a08050'); }
+  tallPic = c; tallKey = key; return c;
+}
+// the title picture, taller: its middle, with the sand going on below it
+let tallTitle = null;
+function titleTall(W, H) {
+  if (tallTitle && tallTitle.width === W && tallTitle.height === H) return tallTitle;
+  const [c, g] = mk(W, H), rnd = rng(11), x0 = Math.round(160 - W / 2); g.drawImage(title(), -x0, 0);
+  for (let y = 178; y < H; y += 10) for (let x = -((x0 % 20) + 20) % 20; x < W; x += 20) R(g, x, y, 20, 10, (((x + x0) / 20 + (y - 128) / 10 | 0) % 2) ? '#e0c68a' : C.sand);
+  for (let i = 0; i < 90; i++) P(g, rnd() * W, 180 + rnd() * (H - 180), C.sandD);
+  tallTitle = c; return c;
+}
 // the pearl shell (top left) and the net button picture
 function shell(g, pal) {
   pal = pal || LOOK.pearl.pick;
@@ -335,5 +366,5 @@ function shell(g, pal) {
 function net(g, x, y) { ring(g, x + 9, y + 8, 5, '#e8e0c8'); for (let i = -3; i <= 3; i += 2) { R(g, x + 9 + i, y + 4, 1, 8, 'rgba(232,224,200,.6)'); R(g, x + 5, y + 8 + i, 8, 1, 'rgba(232,224,200,.6)'); } for (let i = 0; i < 6; i++) P(g, x + 13 + i, y + 12 + i, '#8a5a34'); }
 
 RK.art = { OL, C, S, R, P, ellipse, disc, ring, poly, blob, vgrad, rng, mk, put, flash, sprite: build, say, panel, tw, text, textMid, bigText,
-  pearl, LOOK, skin, bubbles, stingRings, rays, title, field, shell, net, bay };
+  pearl, LOOK, skin, bubbles, stingRings, rays, title, titleTall, field, tallField, shell, net, bay };
 })(globalThis);

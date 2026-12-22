@@ -2,7 +2,10 @@
    Rules: sim.js. Numbers: data.js. Levels: levels.js. Drawings: art.js. */
 (function () {
   'use strict';
-  const BB = window.BB, A = BB.art, ID = 'boltbrigade', W = 960, H = 600;
+  const BB = window.BB, A = BB.art, ID = 'boltbrigade';
+  let W = 960, H = 600; // (K11-V: taller than wide when a phone is held upright)
+  const slimW = (h, min) => Math.max(min, Math.round(h / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))); // (how wide to draw so a page h high fits)
+  const onTouch = () => !!(KP.touch && KP.touch.active && KP.touch.active());
   const { rr, txt, poly } = A, kf = (s) => KP.input.fill(s, ID), cl = (v, a, b) => Math.max(a, Math.min(b, v));
   const INK = '#3b2a1a', CREAM = '#efe0bf', EDGE = '#7a5a32', RED = '#8b1e1e', SOFT = '#6e5638', NAVY = '#1c3470';
   // (K6-W) big numbers stay short: 12,345 then 123.5K, 4.50M, 7.25B, 1.20T, then 3.4e15; and the sign for a squad past every number
@@ -40,7 +43,7 @@
       ],
       tips: ['A small ghost number under an arch says how many knights you will have (it counts a banner you carry).', 'At the gatehouse, aim at one stack at a time: a broken one lets the squad through for free.', 'Shoot the hay bales with a prize before you reach them.', 'Behind a bale or an arch, imps are safe from your bolts: they stop at the first thing they hit.', 'Your best distance on each level shows on the bar at the top.'],
     },
-    width: W, height: H, hideHostTitle: true,
+    width: 960, height: 600, hideHostTitle: true,
     icon: { rows: ['...YY...', '..YYYY..', '..BBBB..', '.BBYYBB.', '.BBYYBB.', '..BBBB..', '..K..K..', '..K..K..'], palette: { Y: '#f4c542', B: '#2f5fb8', K: '#3b2f2a' } },
     achievements: [
       { id: 'first', name: 'Over the Moat', desc: 'Reach the gatehouse on a level.' },
@@ -69,6 +72,7 @@
 
     create(ctx) {
       const inp = ctx.input, P = BB.makeProgress(ctx.save), calm = () => !!ctx.reduceMotion, low = () => ctx.quality === 'low';
+      const tl = () => H > W;
       let mode = 'muster', over = null, t = 0, btns = [], at = 0, mx = -1, my = -1, g = ctx.g;
       let lvl = P.next(), R = null, res = null, endT = 0, keys = false, wipe = null, pops = [], puffs = [], booms = [], news = [], shake = 0, fireT = 0, fireN = 0, purseT = 0, seed = 1, said = {};
       const opts = () => P.data().opts;
@@ -94,7 +98,7 @@
         abandon();
         lvl = cl(n, 1, maxOpen()); rematch = lvl; seed = (seed * 7 + lvl * 131 + 17) >>> 0;
         R = BB.makeRun(BB.LEVELS[lvl - 1], P.data().up, seed); mode = 'play'; over = null; res = null; endT = 0; pops = []; puffs = []; booms = []; layout();
-        if (lvl === 1 && !met('drag')) sarge(kf('[[pad:Hold {slide} and the squad goes where you point. Or use {left+right}.|Slide the squad with {left+right}.]] They shoot by themselves.'));
+        if (lvl === 1 && !met('drag')) sarge(onTouch() ? 'Hold your finger on the road and slide it: the squad follows. They shoot by themselves.' : kf('[[pad:Hold {slide} and the squad goes where you point. Or use {left+right}.|Slide the squad with {left+right}.]] They shoot by themselves.'));
       }
       function toMuster() { abandon(); mode = 'muster'; over = null; R = null; res = null; lvl = Math.min(lvl, maxOpen()); layout(); }
       function finish() {
@@ -107,15 +111,32 @@
       // (K6-O) the Muster's two sides are drawn smaller, each from its own corner (the user found them cramped). A button in a
       // group keeps its own drawing size (lx, ly, lw, lh); x, y, w, h are where it really is on the screen, for the mouse and pad.
       const GRP = { L: { a: [14, 14], to: [14, 14], s: 0.76 }, R: { a: [948, 86], to: [946, 66], s: 0.7 } };
+      const boxOn = () => { GRP.C = { a: [480, 300], to: [W / 2, H / 2], s: Math.min(1.5, (W - 36) / 360) }; return 'C'; }; // (K11-V: upright, the boxes are drawn bigger, in the middle)
       const grpT = (k) => { const G = GRP[k]; g.translate(G.to[0], G.to[1]); g.scale(G.s, G.s); g.translate(-G.a[0], -G.a[1]); };
       const btn = (o) => { if (o.grp) { const G = GRP[o.grp]; Object.assign(o, { lx: o.x, ly: o.y, lw: o.w, lh: o.h, x: G.to[0] + (o.x - G.a[0]) * G.s, y: G.to[1] + (o.y - G.a[1]) * G.s, w: o.w * G.s, h: o.h * G.s }); } btns.push(o); };
+      // (K11-V) held upright: the level at the top, the four things to buy and a wide March at the bottom, the squad between them
+      const ROW = 92, rowY = (i) => H - 494 + i * (ROW + 6);
+      function musterTall() {
+        const q = (id) => { const p = P.price(id); return { price: p, off: p == null || p > P.data().crowns }; };
+        if (lvl > 1) btn({ x: 28, y: 84, w: 64, h: 76, arrow: -1, fn: () => { lvl--; tone(520, 0.04); layout(); } });
+        if (lvl < maxOpen()) btn({ x: W - 92, y: 84, w: 64, h: 76, arrow: 1, fn: () => { lvl++; tone(620, 0.04); layout(); } });
+        BB.UP_IDS.slice(0, 3).forEach((id, i) => {
+          btn(Object.assign({ x: W - 268, y: rowY(i) + 14, w: 158, h: ROW - 28, up: id, fn: () => buy(id) }, q(id)));
+          btn(Object.assign({ x: W - 102, y: rowY(i) + 14, w: 78, h: ROW - 28, label: 'Max', up: id, max: true, fn: () => buy(id, true) }, q(id)));
+        });
+        btn(Object.assign({ x: 16, y: rowY(3), w: W - 32, h: 84, label: '+1 Knight', up: 'knight', fn: () => buy('knight') }, q('knight')));
+        btn({ x: 16, y: H - 106, w: W - 32, h: 90, label: 'March!', big: true, fn: () => go(() => begin(lvl)) });
+        btn({ x: W - 66, y: 20, w: 46, h: 46, gear: true, fn: () => { over = 'set'; at = 0; layout(); } });
+      }
       function layout() {
         btns = [];
+        const grp = tl() && over ? boxOn() : undefined;
         if (over === 'set') {
-          const row = (y, label, key) => btn({ x: 330, y, w: 300, h: 48, label: label + ': ' + (opts()[key] ? 'On' : 'Off'), fn: () => { P.setOpt(key, !opts()[key]); if (key === 'music') music(); tone(660, 0.05); layout(); } });
+          const row = (y, label, key) => btn({ grp, x: 330, y, w: 300, h: 48, label: label + ': ' + (opts()[key] ? 'On' : 'Off'), fn: () => { P.setOpt(key, !opts()[key]); if (key === 'music') music(); tone(660, 0.05); layout(); } });
           row(190, 'Sound', 'sound'); row(250, 'Music', 'music'); row(310, 'Follow the pointer', 'follow');
-          btn({ x: 380, y: 400, w: 200, h: 50, label: 'Close', main: true, fn: () => { over = null; layout(); } });
-        } else if (mode === 'muster') {
+          btn({ grp, x: 380, y: 400, w: 200, h: 50, label: 'Close', main: true, fn: () => { over = null; layout(); } });
+        } else if (mode === 'muster' && tl()) musterTall();
+        else if (mode === 'muster') {
           if (lvl > 1) btn({ grp: 'L', x: 24, y: 118, w: 40, h: 64, arrow: -1, fn: () => { lvl--; tone(520, 0.04); layout(); } });
           if (lvl < maxOpen()) btn({ grp: 'L', x: 256, y: 118, w: 40, h: 64, arrow: 1, fn: () => { lvl++; tone(620, 0.04); layout(); } });
           btn({ grp: 'L', x: 24, y: 262, w: 272, h: 70, label: 'March!', big: true, fn: () => go(() => begin(lvl)) });
@@ -129,9 +150,9 @@
           btn({ x: 896, y: 14, w: 46, h: 46, gear: true, fn: () => { over = 'set'; at = 0; layout(); } });
         } else if (over === 'card') {
           const won = R && R.over === 'win', last = lvl >= BB.LEVELS.length;
-          if (won && !last) btn({ x: 340, y: 360, w: 280, h: 56, label: 'Next level', big: true, fn: () => go(() => begin(lvl + 1)) });
-          btn({ x: 340, y: won && !last ? 428 : 360, w: 134, h: 46, label: 'Again', fn: () => go(() => begin(lvl)) });
-          btn({ x: 486, y: won && !last ? 428 : 360, w: 134, h: 46, label: 'Muster', fn: () => go(toMuster) });
+          if (won && !last) btn({ grp, x: 340, y: 360, w: 280, h: 56, label: 'Next level', big: true, fn: () => go(() => begin(lvl + 1)) });
+          btn({ grp, x: 340, y: won && !last ? 428 : 360, w: 134, h: 46, label: 'Again', fn: () => go(() => begin(lvl)) });
+          btn({ grp, x: 486, y: won && !last ? 428 : 360, w: 134, h: 46, label: 'Muster', fn: () => go(toMuster) });
         }
         at = cl(at, 0, Math.max(0, btns.length - 1));
       }
@@ -224,9 +245,11 @@
           g.fillStyle = 'rgba(0,0,0,.35)'; rr(g, b.x, b.y + 4, b.w, b.h, 12); g.fill();
           g.fillStyle = hot ? '#fff6d8' : top[0]; rr(g, b.x, b.y, b.w, b.h, 12); g.fill(); g.strokeStyle = hot ? '#fff' : top[2]; g.lineWidth = hot ? 4 : 3; g.stroke();
           const cx = b.x + b.w / 2, cy = b.y + b.h / 2, light = b.up === 'knight' && !hot;
+          if (b.up === 'knight' && tl()) { A.knight(g, b.x + 44, b.y + b.h - 14, 1.4, t, 0); txt(g, '+1 Knight', b.x + 88, cy - 13, 26, light ? '#fff' : INK, { w: 900, a: 'left' }); txt(g, 'you start with ' + BB.stats(P.data().up).start, b.x + 88, cy + 17, 17, light ? '#dfe7ff' : SOFT, { w: 700, a: 'left' }); if (b.price == null) txt(g, 'All bought', b.x + b.w - 24, cy, 20, light ? '#e8eeff' : SOFT, { w: 800, a: 'right' }); else { const w = fmt(b.price); txt(g, w, b.x + b.w - 24, cy, 24, light ? '#ffe7a6' : INK, { w: 900, a: 'right' }); A.crown(g, b.x + b.w - 44 - w.length * 14, cy, 12); } g.globalAlpha = 1; return; }
           if (b.up === 'knight') { A.knight(g, b.x + 34, b.y + b.h - 10, 1.05, t, 0); txt(g, '+1 Knight', b.x + 140, cy - 10, 20, light ? '#fff' : INK, { w: 900 }); if (b.price == null) txt(g, 'all bought', b.x + 140, cy + 14, 13, light ? '#e8eeff' : SOFT, { w: 700 }); else { A.crown(g, b.x + 110, cy + 14, 7); txt(g, fmt(b.price), b.x + 122, cy + 14, 15, light ? '#ffe7a6' : INK, { w: 800, a: 'left' }); } txt(g, 'start: ' + BB.stats(P.data().up).start, b.x + b.w - 12, b.y + 14, 11, light ? '#dfe7ff' : SOFT, { w: 700, a: 'right' }); g.globalAlpha = 1; return; }
+          if (b.up && !b.max && tl()) { if (b.price == null) txt(g, 'All bought', cx, cy, 20, INK, { w: 800 }); else { txt(g, 'Buy', cx, cy - 13, 20, INK, { w: 900 }); const w = fmt(b.price); A.crown(g, cx - w.length * 5.5 - 6, cy + 14, 9); txt(g, w, cx + 8, cy + 14, 19, INK, { w: 800 }); } g.globalAlpha = 1; return; }
           if (b.up && !b.max) { if (b.price == null) txt(g, 'All bought', cx, cy, 16, INK, { w: 800 }); else { txt(g, 'Buy', b.x + 34, cy, 16, INK, { w: 900 }); A.crown(g, b.x + 76, cy, 8); txt(g, fmt(b.price), b.x + 90, cy, 16, INK, { w: 800, a: 'left' }); } g.globalAlpha = 1; return; }
-          txt(g, b.label, cx, cy + 1, b.big ? 28 : 18, INK, { w: 900, f: b.big ? A.SER : A.UI });
+          txt(g, b.label, cx, cy + 1, (b.big ? 28 : 18) * (tl() && !b.grp ? 1.3 : 1), INK, { w: 900, f: b.big ? A.SER : A.UI });
           g.globalAlpha = 1;
         }
       }
@@ -237,7 +260,7 @@
         if (R && run) txt(g, '+' + fmt(run) + ' this run', x + 160, y + 56, 13, '#fff', { w: 800, a: 'right', st: 'rgba(40,26,14,.8)', lw: 4 });
       }
       function bar() {
-        const p = R ? BB.pct(R) : 0, best = P.best(lvl) / 100, x = 300, y = 16, w = 340;
+        const p = R ? BB.pct(R) : 0, best = P.best(lvl) / 100, x = tl() ? 20 : 300, y = tl() ? 76 : 16, w = tl() ? W - 78 : 340;
         g.fillStyle = 'rgba(30,20,10,.6)'; rr(g, x, y, w, 22, 11); g.fill(); g.fillStyle = '#f4c542'; if (p > 0.01) { rr(g, x + 3, y + 3, (w - 6) * p, 16, 8); g.fill(); }
         if (best > 0 && best < 1) { const bx = x + 3 + (w - 6) * best; g.fillStyle = '#fff'; g.fillRect(bx - 1.5, y - 4, 3, 30); txt(g, 'best', bx, y + 36, 10, '#fff', { w: 800, st: 'rgba(0,0,0,.6)', lw: 3 }); }
         txt(g, Math.floor(p * 100 + 1e-9) + '%', x + w / 2, y + 11, 13, '#fff', { w: 900, st: 'rgba(40,20,10,.85)', lw: 4 });
@@ -297,7 +320,30 @@
         for (const p of puffs) { g.globalAlpha = 1 - p.t / 0.8; g.fillStyle = p.c; g.fillRect(p.x - 3, p.y - 3, 6, 6); } g.globalAlpha = 1;
         for (const p of pops) { g.globalAlpha = 1 - p.t; txt(g, p.s, p.x, p.y - p.t * 40, p.big ? 24 : 15, p.bad ? '#ff8a7a' : '#ffe7a6', { w: 900, st: 'rgba(40,20,10,.85)', lw: 4 }); } g.globalAlpha = 1;
       }
+      function drawMusterTall() {
+        drawWorld();
+        const D = P.data(), L = BB.LEVELS[lvl - 1], st = BB.stats(D.up), cx = W / 2;
+        panel(14, 12, W - 28, 226, 16);
+        txt(g, 'Bolt Brigade', cx, 46, 38, RED, { w: 700, f: A.SER });
+        g.fillStyle = 'rgba(122,90,50,.12)'; rr(g, 102, 78, W - 204, 90, 10); g.fill();
+        txt(g, 'Level ' + lvl, cx, 100, 30, INK, { w: 900, f: A.SER }); txt(g, L.name, cx, 128, 18, SOFT, { w: 700 });
+        txt(g, P.won(lvl) ? 'won · most stacks ' + P.stacks(lvl) + ' of ' + BB.GATE.rows * BB.GATE.xs.length : P.best(lvl) ? 'best ' + P.best(lvl) + '%' : 'not marched yet', cx, 152, 16, P.won(lvl) ? '#2f7a32' : SOFT, { w: 800 });
+        if (news[0] !== lvl) news = [lvl, BB.fresh(lvl).map((k) => BB.NEW[k].name).join(', ')];
+        if (news[1]) txt(g, 'New here: ' + news[1], cx, 184, 17, RED, { w: 900 });
+        { const s = fmt(D.crowns) + ' crowns'; txt(g, s, cx + 14, 214, 24, INK, { w: 900 }); const w = g.measureText(s).width; A.crown(g, cx - w / 2 - 4, 213, 12); }
+        g.fillStyle = A.vg(g, H - 508, H, '#6d5c4c', '#3b2a1a'); g.fillRect(0, H - 508, W, 508); g.fillStyle = 'rgba(255,240,200,.25)'; g.fillRect(0, H - 508, W, 3);
+        BB.UP_IDS.slice(0, 3).forEach((id, i) => {
+          const y = rowY(i), U = BB.UPS[id], pips = D.up[id], col = ['#4f8a3a', '#2f56b8', '#b8862a'][i];
+          g.fillStyle = 'rgba(0,0,0,.35)'; rr(g, 16, y + 4, W - 32, ROW, 12); g.fill(); g.fillStyle = col; rr(g, 16, y, W - 32, ROW, 12); g.fill();
+          A.bannerIcon(g, id, 54, y + 46); txt(g, U.name, 92, y + 24, 23, '#fff', { w: 900, a: 'left' });
+          txt(g, id === 'fire' ? st.fire.toFixed(2) + ' bolts a second' : id === 'dmg' ? 'hits for ' + st.dmg.toFixed(2) : '+' + Math.round((st.tithe - 1) * 100) + '% crowns', 92, y + 49, 17, '#fff', { w: 700, a: 'left' });
+          txt(g, 'Rank ' + (Math.floor(pips / 5) + 1), 92, y + 73, 15, '#f3e6c8', { w: 800, a: 'left' });
+          for (let k = 0; k < 5; k++) { g.fillStyle = k < pips % 5 || pips >= U.max ? '#f4c542' : 'rgba(0,0,0,.35)'; g.fillRect(160 + k * 21, y + 69, 17, 8); }
+        });
+        if (!over) drawBtns();
+      }
       function drawMuster() {
+        if (tl()) { drawMusterTall(); return; }
         drawWorld();
         const D = P.data(), L = BB.LEVELS[lvl - 1], st = BB.stats(D.up);
         g.save(); grpT('L');
@@ -330,11 +376,11 @@
       }
       function drawPlay() {
         drawWorld(); bar(); purse(W - 196, 14);
-        if (!R.over && R.t < 2.5 && !calm()) { g.globalAlpha = Math.min(1, (2.5 - R.t) / 0.6); txt(g, kf('[[pad:Hold {slide} and point|{left+right}]]'), W / 2, 560, 20, '#fff', { w: 800, st: 'rgba(0,0,0,.55)', lw: 5 }); g.globalAlpha = 1; }
+        if (!R.over && R.t < 2.5 && !calm()) { g.globalAlpha = Math.min(1, (2.5 - R.t) / 0.6); txt(g, onTouch() ? 'Hold and slide your finger' : kf('[[pad:Hold {slide} and point|{left+right}]]'), W / 2, tl() ? H - 90 : 560, tl() ? 28 : 20, '#fff', { w: 800, st: 'rgba(0,0,0,.55)', lw: 5 }); g.globalAlpha = 1; }
         if (over === 'card') drawCard(); else if (over === 'set') drawSet();
       }
       function drawCard() {
-        g.fillStyle = 'rgba(20,12,6,.55)'; g.fillRect(0, 0, W, H);
+        g.fillStyle = 'rgba(20,12,6,.55)'; g.fillRect(0, 0, W, H); g.save(); if (tl()) grpT('C');
         const won = R.over === 'win', last = lvl >= BB.LEVELS.length, all = BB.GATE.rows * BB.GATE.xs.length;
         panel(300, 120, 360, won && !last ? 380 : 320, 16);
         txt(g, won ? (R.stacks >= all ? 'Gate broken!' : 'Gatehouse reached!') : 'The squad has fallen', 480, 162, won ? 32 : 28, RED, { w: 700, f: A.SER }); txt(g, 'Level ' + lvl + ' · ' + BB.LEVELS[lvl - 1].name, 480, 196, 14, SOFT, { w: 700 });
@@ -344,14 +390,16 @@
           txt(g, 'gate +' + R.flag + (R.left ? ' · ' + fmt(R.n) + ' knight' + (R.n === 1 ? '' : 's') + ' left +' + R.left : ''), 480, 304, 13, SOFT, { w: 700 });
         } else txt(g, 'You got ' + (res ? res.pct : 0) + '% of the way · best ' + (res ? res.best : 0) + '%', 480, 290, 14, INK, { w: 700 });
         txt(g, won ? (last ? 'That was the last level. The causeway is yours!' : res && res.first ? 'Level ' + (lvl + 1) + ' is open.' : '') : 'Crowns are kept. Spend them at the Muster.', 480, won ? 330 : 318, 13, won ? '#2f7a32' : SOFT, { w: 800 });
-        drawBtns();
+        g.restore(); drawBtns();
       }
-      function drawSet() { g.fillStyle = 'rgba(20,12,6,.55)'; g.fillRect(0, 0, W, H); panel(300, 120, 360, 360, 16); txt(g, 'Settings', 480, 152, 26, INK, { w: 900, f: A.SER }); drawBtns(); }
+      function drawSet() { g.fillStyle = 'rgba(20,12,6,.55)'; g.fillRect(0, 0, W, H); g.save(); if (tl()) grpT('C'); panel(300, 120, 360, 360, 16); txt(g, 'Settings', 480, 152, 26, INK, { w: 900, f: A.SER }); g.restore(); drawBtns(); }
       function drawWipe() {
-        if (!wipe) return; const p = wipe.t / BB.TIME.wipe, r = (p < 0.5 ? 1 - p * 2 : (p - 0.5) * 2) * 620;
+        if (!wipe) return; const p = wipe.t / BB.TIME.wipe, r = (p < 0.5 ? 1 - p * 2 : (p - 0.5) * 2) * (tl() ? Math.hypot(W, H) * 0.6 : 620);
         g.fillStyle = '#140c06'; g.beginPath(); g.rect(0, 0, W, H); g.arc(W / 2, H / 2 + 60, Math.max(0, r), 0, Math.PI * 2, true); g.fill();
       }
 
+      // (K11-V) at the Muster the road ends where the things to buy begin
+      function sizeRoad() { if (!tl()) A.size(960, 600); else if (mode === 'play') A.size(W, H); else A.size(W, H - 400, 236); }
       layout(); music();
       if (rematch) begin(rematch);
       return {
@@ -365,9 +413,11 @@
           if (inp.wasPressed('left') && lvl > 1) { lvl--; layout(); } else if (inp.wasPressed('right') && lvl < maxOpen()) { lvl++; layout(); }
           if (updButtons()) return;
           // drag on the road to march
-          const mo = inp.mouse; if (inp.wasPressed('slide') && mo.inside && mo.x > 260 && mo.x < 730 && mo.y > 200) go(() => begin(lvl));
+          const mo = inp.mouse; if (inp.wasPressed('slide') && mo.inside && (tl() ? mo.y > 244 && mo.y < H - 512 : mo.x > 260 && mo.x < 730 && mo.y > 200)) go(() => begin(lvl));
         },
-        render() { g = ctx.g; g.globalAlpha = 1; if (mode === 'play') drawPlay(); else { drawMuster(); if (over === 'set') drawSet(); } drawWipe(); },
+        render() { g = ctx.g; sizeRoad(); g.globalAlpha = 1; if (mode === 'play') drawPlay(); else { drawMuster(); if (over === 'set') drawSet(); } drawWipe(); },
+        tallNow: () => (mode === 'play' ? 640 : slimW(1040, 560)), tallRows: () => -1, // (K11-V)
+        onResize() { if (!(ctx.width > 0 && ctx.height > 0)) return; W = ctx.width; H = ctx.height; sizeRoad(); layout(); },
         inMatch: () => mode === 'play' && R && !R.over && !over,
         touchIdle: () => (mode === 'play' && R && !R.over && !over ? [] : ['again']), // (K11-I: phone buttons that can't do anything now fade out)
         back() { if (over === 'set') { over = null; layout(); } else if (mode === 'play') go(toMuster); },
@@ -375,7 +425,7 @@
         dev: () => (mode === 'play' && R && !R.over ? [{ label: 'Reach the gate', info: 'jumps to the gatehouse', fn: () => { R.d = Math.max(R.d, R.L.len - 0.05); return 'Nearly there'; } }, { label: '+50 knights', fn: () => { R.n = Math.min(BB.MAX, R.n + 50); return fmt(R.n) + ' knights'; } }, { label: 'x10 knights', info: 'no limit now', fn: () => { R.n = Math.min(BB.MAX, R.n * 10); return fmt(R.n) + ' knights'; } }]
           : [{ label: 'Give 1000 crowns', fn: () => { P.give(1000); layout(); return 'Rich'; } }]),
         get test() { return { get R() { return R; }, get mode() { return mode; }, get over() { return over; }, get btns() { return btns; }, get res() { return res; }, get lvl() { return lvl; }, get wipe() { return wipe; }, begin, toMuster, P, layout }; },
-        destroy() { abandon(); ctx.audio.music.stop(); },
+        destroy() { abandon(); ctx.audio.music.stop(); W = 960; H = 600; A.size(960, 600); },
       };
     },
   });

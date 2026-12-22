@@ -2,10 +2,12 @@
    data.js. Drawings: art.js. */
 (function () {
   'use strict';
-  const C = window.CRF, A = C.art, ID = 'creasefall', W = 960, H = 540, U = C.UNITS, F = C.FIELD;
+  const C = window.CRF, A = C.art, ID = 'creasefall', U = C.UNITS, F = C.FIELD;
+  let W = 960, H = 540; // (K11-V: taller than wide when a phone is held upright)
+  const slimW = (h, min) => Math.max(min, Math.round(h / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))); // (how wide to draw so a page h high fits)
   const { cl, rr, poly, ell, vg, txt, unit, seal, TEAM, CRM, INK, SER } = A;
   const BX = 60, BY = 92, BW = 840, BH = 404, FY = 150; // the book on the desk (wide view), and where the field starts in it
-  const TALL = { x: 480, y0: 386, y1: 48, w0: 330, w1: 272, z0: 0.88, z1: 0.72, fy: 498, fw0: 368, fw1: 300, fz: 1.12 }; // f: while they fight (no pages to show, so the book comes closer); // the tall view: your edge (0) is at the bottom and near, the rival's (1) at the top and further off
+  const TALLW = { x: 480, y0: 386, y1: 48, w0: 330, w1: 272, z0: 0.88, z1: 0.72, fy: 498, fw0: 368, fw1: 300, fz: 1.12 }; // f: while they fight (no pages to show, so the book comes closer); // the tall view: your edge (0) is at the bottom and near, the rival's (1) at the top and further off
   const KIND = [0, 3, 4, 1], SOFT = '#6e5638', CREAM = '#f8e8cf', GOLD = '#ffe7a6', RED = '#8e2438';
   const kl = (a, s) => KP.input.label(a, ID, s), kf = (s) => KP.input.fill(s, ID), short = (u, n) => { const w = U[u].name.split(' ')[1].replace(/s$/, ''); return n > 1 ? w + (/x$/.test(w) ? 'es' : 's') : w; };
   let rematch = null; KP.on('game:exit', () => { rematch = null; });
@@ -36,7 +38,7 @@
       ],
       tips: ['Guards and Smiths in front, Archers at the back.', 'Griffins fly straight for Archers and Monks.', 'A Level Up is worth more the more copies you have.', 'Save your Rally for when the lines meet.', 'Nothing you win makes a troop stronger. Both books always start even, each with one Level Up.'],
     },
-    width: W, height: H, hideHostTitle: true, subtitleBottom: '26%',
+    width: 960, height: 540, hideHostTitle: true, subtitleBottom: '26%',
     icon: { rows: ['TTTT.CCCC', 'TWWWTWWWC', 'TWGWTWRWC', 'TGGWTWRRC', 'TWGWTWRWC', 'TWWWTWWWC', 'TTTTTCCCC'], palette: { T: '#125f62', C: '#a53a2c', W: '#fbf1dc', G: '#1f8f8a', R: '#e2664a' } },
     achievements: [
       { id: 'first', name: 'Once Upon a Time', desc: 'Win a match.' },
@@ -74,8 +76,10 @@
       function ended() { if (M.phase === 'end') { endT = 0; const w = M.last.win; if (w === 0 && M.fight.called[0]) ctx.achieve('rally'); ctx.say(w < 0 ? '[Both books are spent]' : w ? '[One of your seals cracks]' : '[A rival seal cracks]', { kind: 'sound', duration: 1500 }); } }
       const timed = () => save.get('timer', true) !== false, tell = (s) => { msg = s; msgT = 1.8; };
       // (K5-Y) two views of the same field. V: a place of the rules on the sheet, and how big things are there
-      const tall = () => save.get('view', 'tall') !== 'wide', mix = A.mix;
-      const V = (x, y) => { if (!tall()) return [BX + x, FY + y, 1]; const k = x / F.w; return [TALL.x + (y / F.h - 0.5) * mix(mix(TALL.w0, TALL.fw0, grow), mix(TALL.w1, TALL.fw1, grow), k), mix(mix(TALL.y0, TALL.fy, grow), TALL.y1, k), mix(TALL.z0, TALL.z1, k) * mix(1, TALL.fz, grow)]; };
+      const up = () => H > W, tall = () => up() || save.get('view', 'tall') !== 'wide', mix = A.mix;
+      let both = false; // (K11-V) upright: looking at both books (a button on the picture)
+      const VU = () => ({ x: W / 2, y0: H - 414, y1: 166, w0: Math.min(W - 40, 560), w1: Math.min(W - 40, 560) * 0.87, z0: 1.32, z1: 1.14, fy: H - 414, fw0: Math.min(W - 40, 560), fw1: Math.min(W - 40, 560) * 0.87, fz: 1 });
+      const V = (x, y) => { if (!tall()) return [BX + x, FY + y, 1]; const k = x / F.w, TALL = up() ? VU() : TALLW; return [TALL.x + (y / F.h - 0.5) * mix(mix(TALL.w0, TALL.fw0, grow), mix(TALL.w1, TALL.fw1, grow), k), mix(mix(TALL.y0, TALL.fy, grow), TALL.y1, k), mix(TALL.z0, TALL.z1, k) * mix(1, TALL.fz, grow)]; };
       const setView = () => { save.set('view', tall() ? 'wide' : 'tall'); parts = []; drag = false; tone(600, 0.05); tell(tall() ? 'Tall view' : 'Wide view'); };
       const calm = () => ctx.reduceMotion, now = () => (calm() ? 1 : t);
 
@@ -83,7 +87,7 @@
       function begin(o) { // { stop } on the road, or { level }
         const S = o.stop != null ? C.CHAPTERS[o.stop] : null, seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0; opt = rematch = o;
         M = C.makeMatch({ seed, ...((d) => ({ decks: [P.deck(), d], ups: C.ups(P.deck(), save.get('up', null), d, seed) }))(S ? S.deck : C.rivalDeck(seed, P.deck().length)), spread: S ? S.spread : seed % 4 }); bot = C.makeBot(M, 1, S ? S.level : o.level, seed + 3);
-        mode = 'match'; sel = null; clock = C.TIME; intro = 1.7; rival = []; parts = []; grow = 0; endT = 0; res = null; wasErr = false; at = 0; hand = null; msgT = 0; ctx.audio.play('open');
+        mode = 'match'; sel = null; both = false; clock = C.TIME; intro = 1.7; rival = []; parts = []; grow = 0; endT = 0; res = null; wasErr = false; at = 0; hand = null; msgT = 0; ctx.audio.play('open');
         if (!P.total() && !save.get('taught')) { save.set('taught', true); ctx.say('Choose a page, then tell your troops where to stand.', { speaker: 'The Binder' }); }
       }
       const rivalName = () => (opt.stop != null ? C.CHAPTERS[opt.stop].name : opt.level[0].toUpperCase() + opt.level.slice(1) + ' rival');
@@ -107,7 +111,7 @@
           const q = V(e.x, e.y), x = q[0], y = q[1] - 22 * q[2];
           if (e.type === 'hit') { bits(1, x, y, [TEAM[e.k][Math.random() < 0.5 ? 0 : 2]]); if (t > heard) { heard = t + 0.07; tone(180 + Math.random() * 60, 0.05, 'triangle', 0.035); } }
           if (e.type === 'fold') { bits(7, x, y, [TEAM[e.k][0], CRM, TEAM[e.k][2]]); ctx.audio.noise({ dur: 0.1, vol: 0.06, filter: 2200 }); }
-          if (e.type === 'ring') parts.push({ ring: e.r * (tall() ? 0.42 : 1), x, y: y + 22 * q[2], a: 0.4 }); if (e.type === 'heal' && parts.length < 160) parts.push({ heal: 1, x, y, a: 0.7 });
+          if (e.type === 'ring') parts.push({ ring: e.r * (up() ? 0.7 : tall() ? 0.42 : 1), x, y: y + 22 * q[2], a: 0.4 }); if (e.type === 'heal' && parts.length < 160) parts.push({ heal: 1, x, y, a: 0.7 });
           if (e.type === 'bind') { parts.push({ word: 'Chained', x, y: y - 20, a: 0.8 }); tone(380, 0.1, 'sine', 0.04); } if (e.type === 'dodge') parts.push({ word: 'Block', x, y: y - 16, a: 0.7 }); if (e.type === 'mark') parts.push({ word: 'Bookmark', x, y: y - 16, a: 0.9 }); if (e.type === 'antler') parts.push({ word: '+courage', x, y: y - 34, a: 0.7 });
         }
         M.fight.events.length = 0; if (M.fight.u.some((a) => a.k === 0 && a.antlers >= U.stag.antlers)) ctx.achieve('forest'); ctx.progress('forest', Math.max(0, ...M.fight.u.map((a) => (a.k === 0 ? a.antlers || 0 : 0))));
@@ -121,7 +125,7 @@
       function rally() { if (M.rally(0)) tone(700, 0.05); }
       function turnOver() { if (M.phase !== 'draft' || intro > 0 || !M.swap(0)) { tone(150, 0.1, 'square', 0.04); return; } sel = null; at = 0; drag = false; hand = M.hands[0]; ctx.audio.noise({ dur: 0.16, vol: 0.08, filter: 2400 }); tone(520, 0.08); layout(); }
       function updMatch(dt) {
-        if (inp.wasPressed('view')) { setView(); layout(); }
+        if (inp.wasPressed('view') && !up()) { setView(); layout(); }
         { const to = M.phase === 'draft' ? 0 : 1; grow = calm() ? to : grow + cl(to - grow, -dt * 2.4, dt * 2.4); }
         for (const r of rival) r.t += dt; rival = rival.filter((r) => r.t < 2.6); for (const p of parts) { p.a -= dt; if (p.vx && !p.dust) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 240 * dt; p.r += dt * 6; } } parts = parts.filter((p) => p.a > 0);
         if (M.errata(0)) wasErr = true;
@@ -129,6 +133,7 @@
         if (intro > 0) { intro -= dt * pace; if (M.phase === 'draft' && (inp.wasPressed('press') || inp.wasPressed('ok'))) intro = 0; return; }
         if (M.phase === 'draft') {
           if (inp.isDown('peek')) return;
+          if (both) { layout(); if (inp.wasPressed('press') || inp.wasPressed('ok') || inp.wasPressed('cancel')) { both = false; layout(); } return; }
           if (timed()) { const was = Math.ceil(clock); clock -= dt; if (clock < 5 && Math.ceil(clock) < was && clock > 0) tone(600, 0.04, 'sine', 0.03); if (clock <= 0) { const i = sel != null ? sel : Math.max(0, M.hands[0].findIndex((c) => c.type === 'unit')), c = M.hands[0][i]; tell('Time! A page was chosen for you'); choose(i, c.type === 'unit' ? U[c.u].line : null); return; } }
           if (inp.wasPressed('swap')) { turnOver(); return; }
           if (M.hands[0] !== hand) { hand = M.hands[0]; sel = null; }
@@ -149,9 +154,30 @@
 
       /* ---------- buttons ---------- */
       const button = (x, y, w, h, fn, o) => btns.push(Object.assign({ x, y, w, h, fn }, o));
-      function go(m) { if (m !== 'result') { M = null; rematch = null; } mode = m; at = 0; swap = null; deck = P.deck(); msgT = 0; layout(); if (m === 'bind') { const i = btns.findIndex((b) => b.stop === P.next()); at = Math.max(0, i); } }
+      function go(m) { if (m !== 'result') { M = null; rematch = null; } mode = m; at = 0; swap = null; both = false; deck = P.deck(); msgT = 0; layout(); if (m === 'bind') { const i = btns.findIndex((b) => b.stop === P.next()); at = Math.max(0, i); } }
+      // (K11-V) held upright: every button of a match on the picture, under the book
+      function layoutUp() {
+        const y = H - 80, w = (W - 60) / 3, q = (i, n, fn, o) => button(20 + i * (w + 10), y, w * n + (n - 1) * 10, 66, fn, Object.assign({ fs: 21 }, o));
+        if (intro > 0) return;
+        if (M.phase === 'draft' && both) { q(0, 3, () => { both = false; layout(); }, { label: 'Back to your pages' }); return; }
+        if (M.phase === 'draft') {
+          const hold = M.hands[0], n = hold.length, cw = (W - 40 - (n - 1) * 10) / n;
+          if (sel != null) C.LINES.forEach((l, i) => { const a = V(C.LINE_X[l] + 53, 0), b = V(C.LINE_X[l] - 53, 0); button(b[0] - 4, a[1] + 1, V(C.LINE_X[l], F.h)[0] - b[0] + 8, b[1] - a[1] - 2, () => choose(sel, l), { line: l, i }); });
+          hold.forEach((c, i) => button(20 + i * (cw + 10), H - 304, cw, 212, () => pick(i), { card: c, i, n }));
+          if (sel != null) q(0, 1, () => { sel = null; at = 0; drag = false; tone(392, 0.06); layout(); }, { label: 'Take it back', util: 1 });
+          else if (M.swaps[0] > 0) q(0, 1, turnOver, { swap: 1, label: 'New pages', util: 1 });
+          q(1, 1, () => { both = true; sel = null; drag = false; layout(); }, { label: 'Both books', util: 1 }); q(2, 1, setPace, { label: 'Speed ' + pace + '×', util: 1 });
+        } else if (M.phase === 'fight') {
+          if (!M.fight.called[0]) button(20, H - 304, W - 40, 130, rally, { rally: 1 });
+          button(20, y - 14, W / 2 - 25, 80, setPace, { util: 1, label: 'Speed ' + pace + '×', fs: 24 }); button(W / 2 + 5, y - 14, W / 2 - 25, 80, skipFight, { util: 1, label: 'Skip ▸▸', fs: 24 });
+        }
+      }
+      // ...and the buttons of a menu one under the other
+      function stack(y0, h, gap) { let y = y0; const w = Math.min(W - 60, 540); for (const b of btns) { b.x = W / 2 - w / 2; b.w = w; b.y = y; b.h = b.note || b.big ? h : Math.round(h * 0.78); b.fs = 28; y += b.h + gap; } }
+      const BO = () => (up() ? { ox: (W - 620) / 2, px: 20, py: 536, pw: W - 40, ph: H - 78 - 536, ty: 562, r0: 586, st: (H - 78 - 586 - 4) / 7, z: 1.16 } : { ox: 0, px: 628, py: 26, pw: 296, ph: 478, ty: 66, r0: 101, st: 52, z: 1 }); // where the parts of Units go
       function layout() {
         btns = [];
+        if (up() && mode === 'match') { layoutUp(); if (at >= btns.length) at = 0; return; }
         if (mode === 'menu') { button(340, 214, 280, 56, () => go('bind'), { label: 'Units', note: P.total() ? P.total() + ' of 21 pages won' : 'your squad and the road', big: 1 }); button(340, 278, 280, 56, () => go('quick'), { label: 'Quick match', note: 'any rival, any pages' }); button(340, 386, 280, 36, setView, { label: 'View: ' + (tall() ? 'tall (you at the bottom)' : 'wide (you on the left)') }); button(340, 342, 280, 36, () => { save.set('timer', !timed()); tone(600, 0.05); }, { label: 'Choosing time: ' + (timed() ? C.TIME + ' seconds' : 'no limit') }); }
         if (mode === 'quick') { C.LEVELS.forEach((l, i) => button(340, 190 + i * 66, 280, 56, () => { level = l; save.set('level', l); begin({ level: l }); }, { label: l[0].toUpperCase() + l.slice(1), note: ['chooses by whim', 'builds a sound book', 'tries every page in its head'][i], big: l === level })); button(340, 396, 280, 40, () => go('menu'), { label: 'Back' }); }
         if (mode === 'bind') {
@@ -173,6 +199,12 @@
           else C.LINES.forEach((l, i) => button(BX + C.LINE_X[l] - 52, BY + 34, 104, BH - 60, () => choose(sel, l), { line: l, i }));
         }
         if (mode === 'result') { const more = M.win === 0 && res && res.chapter && opt.stop + 1 < C.CHAPTERS.length; button(260, 440, 210, 48, () => begin(more ? { stop: opt.stop + 1 } : opt), { label: more ? 'Next chapter' : opt.stop != null ? (M.win === 0 ? (P.pages()[opt.stop] < C.PAGES ? 'Next page' : 'Play again') : 'Try again') : 'Play again', big: 1 }); button(490, 440, 210, 48, () => go(opt.stop != null ? 'bind' : 'menu'), { label: opt.stop != null ? 'Units' : 'Menu' }); }
+        if (up()) {
+          if (mode === 'menu') { btns = btns.filter((b) => !/^View/.test(b.label)); stack(H - 384, 96, 14); }
+          if (mode === 'quick') stack(H - 460, 96, 14);
+          if (mode === 'result') stack(H - 270, 96, 16);
+          if (mode === 'bind') { const o = BO(); for (const b of btns) { if (b.stop != null) { b.x = o.px + 12; b.w = o.pw - 24; b.y = o.r0 + b.stop * o.st; b.h = o.st - 4; } else if (b.label) { b.x = 20; b.y = H - 68; b.w = W - 40; b.h = 58; b.fs = 26; } else b.x += o.ox; } }
+        }
         if (at >= btns.length) at = 0;
       }
       function move(dx, dy) { const a = btns[at]; if (!a) return; const cx = a.x + a.w / 2, cy = a.y + a.h / 2; let best = -1, bv = 1e9; btns.forEach((b, i) => { if (i === at) return; const ex = b.x + b.w / 2 - cx, ey = b.y + b.h / 2 - cy, f = ex * dx + ey * dy, s = Math.abs(ex * dy) + Math.abs(ey * dx); if (f > 8 && f + s * 2 < bv) { bv = f + s * 2; best = i; } }); if (best >= 0) { at = best; tone(660, 0.04, 'sine', 0.03); } }
@@ -184,11 +216,13 @@
       }
 
       /* ---------- drawing ---------- */
-      const wood = document.createElement('canvas'); wood.width = W * 2; wood.height = H * 2; { const c = wood.getContext('2d'); c.scale(2, 2); A.desk(c, W, H); }
+      const wood = document.createElement('canvas'); function sand() { wood.width = W * 2; wood.height = H * 2; const c = wood.getContext('2d'); c.scale(2, 2); A.desk(c, W, H); } sand();
       const desk = () => g.drawImage(wood, 0, 0, W, H), shadow = (x, y, w, h, r) => { g.fillStyle = 'rgba(0,0,0,.35)'; rr(g, x + 5, y + 7, w, h, r); g.fill(); };
       const tops = () => { for (let i = 0; i < C.SEALS; i++) { seal(g, 40 + i * 36, 34, 14, 0, i >= M.seals[0]); seal(g, W - 130 - i * 36, 34, 14, 1, i >= M.seals[1]); } }; // (clear of the Pause button)
-      function title(y) { const w = [78, 58, 60, 58, 54, 60, 48, 58, 44, 44]; 'Creasefall'.split('').forEach((c, i) => { const x = 199 + w.slice(0, i).reduce((a, b) => a + b, 0) + w[i] / 2; g.save(); g.translate(x, y + (i % 2 ? 7 : -3)); g.rotate((i % 2 ? 1 : -1) * 0.035); txt(g, c, 4, 8, 104, 'rgba(0,0,0,.45)', { f: SER }); txt(g, c, 0, 0, 104, CRM, { f: SER, st: CRM, lw: 12 }); txt(g, c, 0, 0, 104, TEAM[i < 5 ? 0 : 1][0], { f: SER }); g.restore(); }); }
-      function plain(b, on) { shadow(b.x - 3, b.y - 3, b.w, b.h, 8); g.fillStyle = b.big ? vg(g, b.y, b.y + b.h, '#ffe9a6', '#f0bf52') : on ? '#fff8e8' : CRM; rr(g, b.x, b.y, b.w, b.h, 8); g.fill(); g.strokeStyle = on ? RED : '#c9ae7c'; g.lineWidth = on ? 3.5 : 1.5; g.stroke(); if (b.note) { txt(g, b.label, b.x + b.w / 2, b.y + 21, 21, INK, { f: SER }); txt(g, b.note, b.x + b.w / 2, b.y + 42, 13, SOFT, { w: 600 }); } else txt(g, b.label, b.x + b.w / 2, b.y + b.h / 2, b.h > 44 ? 20 : 17, INK, { f: SER }); }
+      function title(y) { const w = [78, 58, 60, 58, 54, 60, 48, 58, 44, 44]; 'Creasefall'.split('').forEach((c, i) => { const x = W / 2 - 281 + w.slice(0, i).reduce((a, b) => a + b, 0) + w[i] / 2; g.save(); g.translate(x, y + (i % 2 ? 7 : -3)); g.rotate((i % 2 ? 1 : -1) * 0.035); txt(g, c, 4, 8, 104, 'rgba(0,0,0,.45)', { f: SER }); txt(g, c, 0, 0, 104, CRM, { f: SER, st: CRM, lw: 12 }); txt(g, c, 0, 0, 104, TEAM[i < 5 ? 0 : 1][0], { f: SER }); g.restore(); }); }
+      // words made smaller when they would not fit
+      function fit(str, x, y, px, col, max, o) { g.font = ((o && o.w) || 700) + ' ' + px + 'px ' + ((o && o.f) || '"Segoe UI", system-ui, sans-serif'); const w = g.measureText(str).width; txt(g, str, x, y, w > max ? px * max / w : px, col, o); }
+      function plain(b, on) { shadow(b.x - 3, b.y - 3, b.w, b.h, 8); g.fillStyle = b.big ? vg(g, b.y, b.y + b.h, '#ffe9a6', '#f0bf52') : on ? '#fff8e8' : CRM; rr(g, b.x, b.y, b.w, b.h, 8); g.fill(); g.strokeStyle = on ? RED : '#c9ae7c'; g.lineWidth = on ? 3.5 : 1.5; g.stroke(); if (b.fs) { const cx = b.x + b.w / 2, cy = b.y + b.h / 2; fit(b.label, cx, cy - (b.note ? 15 : 0), b.fs, INK, b.w - 16, { f: SER }); if (b.note) fit(b.note, cx, cy + 20, 19, SOFT, b.w - 16, { w: 600 }); return; } if (b.note) { txt(g, b.label, b.x + b.w / 2, b.y + 21, 21, INK, { f: SER }); txt(g, b.note, b.x + b.w / 2, b.y + 42, 13, SOFT, { w: 600 }); } else txt(g, b.label, b.x + b.w / 2, b.y + b.h / 2, b.h > 44 ? 20 : 17, INK, { f: SER }); }
       function drawCard(b, on) {
         const c = b.card, w = b.w, h = b.h, gold = c.type === 'fold' || c.gilt; g.save(); g.translate(b.x + w / 2, b.y + h / 2 - (on ? 14 : 0)); g.rotate((b.i - (b.n - 1) / 2) * 0.04);
         g.fillStyle = 'rgba(20,8,20,.45)'; rr(g, -w / 2 + 5, -h / 2 + 9, w, h, 5); g.fill(); poly(g, gold ? '#fff3cf' : c.type === 'note' ? '#f1ecdf' : CRM, -w / 2, -h / 2, w / 2 - 24, -h / 2, w / 2, -h / 2 + 24, w / 2, h / 2, -w / 2, h / 2); poly(g, gold ? '#e8b63a' : '#e6d3ad', w / 2 - 24, -h / 2, w / 2 - 24, -h / 2 + 24, w / 2, -h / 2 + 24); if (on) { g.strokeStyle = RED; g.lineWidth = 4; g.strokeRect(-w / 2, -h / 2, w, h); }
@@ -205,6 +239,7 @@
       function spreadName() { const s = C.SPREADS[M.spread()]; txt(g, 'Round ' + M.round + ': ' + s.name, W / 2, 24, 22, CREAM, { f: SER }); txt(g, s.rule, W / 2, 52, 14, GOLD, { w: 600 }); }
       function drawMatch() {
         if (M.phase === 'end' && endT > 1.2) return drawSeals();
+        if (up()) return drawUp();
         if (tall()) return drawTall();
         desk(); A.book(g, BX, BY, BW, BH, KIND[M.spread()], now()); tops(); spreadName();
         if (M.phase === 'draft') {
@@ -253,6 +288,49 @@
       function drawRally(b) { const k = calm() ? 0.5 : 0.5 + 0.5 * Math.sin(t * 5); g.fillStyle = 'rgba(0,0,0,.35)'; rr(g, b.x + 3, b.y + 5, b.w, b.h, 10); g.fill(); g.fillStyle = vg(g, b.y, b.y + b.h, '#ffe9a6', '#f0a832'); rr(g, b.x, b.y, b.w, b.h, 10); g.fill(); g.strokeStyle = RED; g.lineWidth = 2 + k * 1.6; g.stroke(); const big = b.h > 44; txt(g, 'Rally!', b.x + (big ? b.w / 2 : 70), b.y + (big ? 23 : b.h / 2), big ? 26 : 22, RED, { f: SER }); txt(g, big ? kl('rally') + ' · harder and faster for ' + C.RALLY.time + ' s' : kl('rally') + ' · ' + C.RALLY.time + ' seconds', b.x + (big ? b.w / 2 : 152), b.y + (big ? 46 : b.h / 2), big ? 12.5 : 13, INK, { w: 700 }); }
       // the tall view: your end of the book at the bottom, the rival's at the top, your pages along the bottom edge
       const side = (x, y, w, h) => { g.fillStyle = 'rgba(28,14,30,.62)'; rr(g, x, y, w, h, 12); g.fill(); g.strokeStyle = 'rgba(232,182,58,.4)'; g.lineWidth = 1.4; g.stroke(); };
+      const drawLines = () => {
+          btns.forEach((b, i) => { if (b.line) { const a = V(C.LINE_X[b.line] - 53, 0), c = V(C.LINE_X[b.line] + 53, 0), w0 = V(C.LINE_X[b.line] - 53, F.h)[0], w1 = V(C.LINE_X[b.line] + 53, F.h)[0], on = i === at; g.beginPath(); g.moveTo(a[0], a[1] - 2); g.lineTo(w0, a[1] - 2); g.lineTo(w1, c[1] + 2); g.lineTo(c[0], c[1] + 2); g.closePath(); g.fillStyle = on ? 'rgba(255,214,110,.6)' : 'rgba(255,250,230,.3)'; g.fill(); g.strokeStyle = on ? RED : 'rgba(110,86,56,.6)'; g.lineWidth = on ? 2.5 : 1.3; g.stroke(); if (on && M.hands[0][sel]) { const c2 = M.hands[0][sel], n = Math.min(6, c2.n), list = C.stand(Array.from({ length: n }, () => ({ u: c2.u, line: b.line })), 0); list.forEach((p) => { const q = V(p.x, p.y); unit(g, c2.u, 0, q[0], q[1] + 12, size(c2.u, M.folds[0][c2.u]) * q[2], { a: 0.75 }); }); } txt(g, b.line[0].toUpperCase() + b.line.slice(1), a[0] + (up() ? 50 : 34), (a[1] + c[1]) / 2, up() ? 24 : 15, INK, { f: SER, st: 'rgba(255,250,232,.85)', lw: 4 }); if (!up()) txt(g, kl(['lineB', 'lineM', 'lineF'][b.i], true), w0 - 20, (a[1] + c[1]) / 2, 14, RED, { w: 800, st: 'rgba(255,250,232,.85)', lw: 4 });  } });
+      };
+      // (K11-V) held upright: the rival at the top, the book standing up, your troops and seals under it, then your pages
+      function drawUp() {
+        const draft = M.phase === 'draft', sp = C.SPREADS[M.spread()], Z = M.fight, mid = W / 2, cap = (s2) => s2[0].toUpperCase() + s2.slice(1); desk(); A.tallBook(g, V, F, KIND[M.spread()], now());
+        const chips = (k, y) => { const n = M.decks[k].length, w = 92; M.decks[k].forEach((u, i) => { const x = W - 20 - (n - i) * (w + 6) + 6, q = Z && !draft ? Z.u.filter((a) => a.k === k && a.u === u && a.hp > 0).length : (k ? (M.before ? M.before.army[1] : []) : M.army[0]).filter((a) => a.u === u).length, up2 = M.folds[k][u]; g.fillStyle = up2 ? 'rgba(255,214,110,.32)' : 'rgba(28,14,30,.62)'; rr(g, x, y, w, 50, 8); g.fill(); unit(g, u, k, x + 28, y + 46, 0.5, { flip: k, gold: up2, a: q ? 1 : 0.35 }); txt(g, q, x + 72, y + 27, 26, q ? (k ? TEAM[1][2] : CRM) : '#9c8c98', { f: SER }); }); };
+        g.fillStyle = 'rgba(28,14,30,.62)'; g.fillRect(0, 0, W, 78); fit('Round ' + M.round + ': ' + cap(sp.name), mid, 26, 27, CRM, W - 40, { f: SER }); fit(sp.rule, mid, 57, 19, GOLD, W - 30, { w: 600 });
+        fit(rivalName(), 20, 98, 21, TEAM[1][2], 168, { a: 'left', f: SER }); for (let i = 0; i < C.SEALS; i++) { seal(g, 34 + i * 34, 128, 13, 1, i >= M.seals[1]); seal(g, 34 + i * 34, H - 350, 13, 0, i >= M.seals[0]); }
+        chips(1, 90); chips(0, H - 376); txt(g, 'Your book', 20, H - 378, 20, TEAM[0][2], { a: 'left', f: SER });
+        if (draft) { army(1); army(0); } else drawFight();
+        if (draft && both) { drawPeekUp(); btns.forEach((b, i) => plain(b, i === at)); return; }
+        if (draft && intro <= 0) {
+          drawLines(); btns.forEach((b, i) => { if (b.card) upCard(b, i === at, sel === b.i); });
+          if (timed()) A.ribbonBar(g, 20, H - 400, W - 40, cl(clock / C.TIME, 0, 1));
+          if (drag && sel != null && M.hands[0][sel] && inp.mouse.y < H - 310) unit(g, M.hands[0][sel].u, 0, inp.mouse.x, inp.mouse.y + 20, 0.9, { a: 0.9 });
+          txt(g, sel != null ? 'Where do they stand? Tap a line.' : 'Choose a page: ' + Math.min(C.PICKS, M.pick[0] + 1) + ' of ' + C.PICKS, mid, 190, 23, CRM, { f: SER, st: 'rgba(28,14,30,.9)', lw: 7 });
+        }
+        btns.forEach((b) => { if (b.util) plain({ ...b, label: b.swap ? b.label + ' (' + M.swaps[0] + ')' : b.label }, false); });
+        if (M.phase === 'fight') {
+          btns.forEach((b) => { if (b.rally) { const k = calm() ? 0.5 : 0.5 + 0.5 * Math.sin(t * 5); shadow(b.x, b.y, b.w, b.h, 14); g.fillStyle = vg(g, b.y, b.y + b.h, '#ffe9a6', '#f0a832'); rr(g, b.x, b.y, b.w, b.h, 14); g.fill(); g.strokeStyle = RED; g.lineWidth = 3 + k * 2; g.stroke(); txt(g, 'Rally!', mid, b.y + 50, 46, RED, { f: SER }); txt(g, 'harder and faster for ' + C.RALLY.time + ' seconds, once a fight', mid, b.y + 98, 20, INK, { w: 700 }); } });
+          if (Z.rally[0] > 0) txt(g, 'Rally! ' + Z.rally[0].toFixed(1), mid, H - 240, 44, '#ffce4f', { f: SER }); else if (Z.called[0]) txt(g, 'Rally is spent', mid, H - 240, 22, '#b9a6b4', { w: 600 });
+          if (Z.t > C.FRAY.from) txt(g, 'The paper frays', mid, 190, 22, '#ffb199', { w: 800, st: 'rgba(28,14,30,.9)', lw: 6 });
+          Z.notes.forEach((L, k) => L.forEach((n2, i) => { const x = 22 + i * 48, y = k ? 168 : H - 440; g.fillStyle = CRM; rr(g, x, y, 42, 36, 5); g.fill(); drawNote(n2, x + 21, y + 18, 0.28); }));
+        }
+        const band = (a, b2) => { g.fillStyle = 'rgba(28,14,30,.72)'; g.fillRect(0, H / 2 - 190, W, 120); fit(a, mid, H / 2 - (b2 ? 145 : 130), 46, CRM, W - 40, { f: SER }); if (b2) fit(b2, mid, H / 2 - 98, 21, GOLD, W - 30, { w: 600 }); };
+        if (intro > 0) band(draft ? (M.round > 1 && (M.round - 1) % 2 === 0 ? 'The page turns' : 'Round ' + M.round) : 'Hands off!', draft ? (M.errata(0) ? 'Errata: four pages to choose from' : M.round === C.GILT.from ? 'Gilt pages join the book' : M.round === 1 ? 'You against ' + rivalName() : sp.rule) : 'Call your Rally when it counts');
+        if (M.phase === 'end') { const w = M.last.win; band(w < 0 ? 'Both books are spent' : w ? rivalName() + ' takes the page' : 'You take the page'); }
+        rival.forEach((r, i) => { g.globalAlpha = cl((2.6 - r.t) * 2, 0, 1); const y = 214 + i * 42; g.font = '700 21px "Segoe UI", system-ui, sans-serif'; const w = g.measureText(r.s).width + 34; g.fillStyle = TEAM[1][1]; rr(g, mid - w / 2, y, w, 36, 18); g.fill(); txt(g, r.s, mid, y + 18, 21, '#fff3e2'); g.globalAlpha = 1; });
+      }
+      function drawPeekUp() {
+        g.fillStyle = 'rgba(28,14,30,.93)'; g.fillRect(0, 0, W, H); const st = Math.floor((H - 100) / 2), rh = Math.floor((st - 60) / C.DECK);
+        for (const k of [1, 0]) { const y0 = k ? 10 : 10 + st; txt(g, (k ? rivalName() : 'Your book') + (M.notes[k].length && !k ? ' · ' + M.notes[0].map((n) => C.NOTES[n].name).join(', ') : ''), W / 2, y0 + 22, 28, k ? TEAM[1][2] : CRM, { f: SER });
+          M.decks[k].forEach((u, i) => { const y = y0 + 46 + i * rh, n = M.army[k].filter((a) => a.u === u).length, f = M.folds[k][u]; g.fillStyle = f ? '#ffefbd' : CRM; rr(g, 20, y, W - 40, rh - 8, 8); g.fill(); unit(g, u, k, 70, y + rh - 16, 0.66, { gold: f, a: n ? 1 : 0.35 }); fit(U[u].name, 130, y + rh * 0.24, 24, INK, W - 240, { a: 'left', f: SER }); fit(f ? U[u].trick : U[u].tip, 130, y + rh * 0.5, 18, SOFT, W - 240, { a: 'left', w: 600 }); txt(g, C.LINES.map((l) => [l, M.army[k].filter((a) => a.u === u && a.line === l).length]).filter((q) => q[1]).map((q) => q[1] + ' ' + q[0]).join(', ') || 'none yet', 130, y + rh * 0.73, 18, RED, { a: 'left', w: 700 }); txt(g, n, W - 40, y + rh * 0.45, 40, TEAM[k][0], { a: 'right', f: SER }); }); }
+      }
+      function upCard(b, on, held) {
+        const c = b.card, w = b.w, h = b.h, gold = c.type === 'fold' || c.gilt, many = b.n > 3; g.save(); g.translate(b.x, b.y - (held ? 14 : 0)); g.fillStyle = 'rgba(20,8,20,.45)'; rr(g, 4, 7, w, h, 6); g.fill(); poly(g, gold ? '#fff3cf' : c.type === 'note' ? '#f1ecdf' : CRM, 0, 0, w - 20, 0, w, 20, w, h, 0, h); poly(g, gold ? '#e8b63a' : '#e6d3ad', w - 20, 0, w - 20, 20, w, 20);
+        g.fillStyle = gold ? vg(g, 8, 96, '#ffe9a6', '#f5c75a') : c.type === 'note' ? '#dfe3ea' : vg(g, 8, 96, '#e3f0e4', '#c9e2d9'); g.fillRect(8, 24, w - 16, 78); if (held) { g.strokeStyle = RED; g.lineWidth = 5; g.strokeRect(0, 0, w, h); }
+        txt(g, c.type === 'fold' ? 'LEVEL UP' : c.type === 'note' ? 'THIS ROUND' : c.gilt ? 'GILT' : U[c.u].job.toUpperCase(), 9, 13, 13, '#8a5a3a', { a: 'left', w: 800 });
+        g.save(); g.beginPath(); g.rect(8, 6, w - 16, 96); g.clip(); if (c.type === 'unit') { const n = Math.min(5, c.n), gap = Math.min(46, (w - 60) / Math.max(1, n - 1)); for (let i = 0; i < n; i++) unit(g, c.u, 0, w / 2 + (i - (n - 1) / 2) * gap, 98 - (i % 2 ? 8 : 0), (n > 3 ? 0.56 : n > 1 ? 0.7 : 0.84) * (many ? 0.85 : 1)); } else if (c.type === 'fold') unit(g, c.u, 0, w / 2, 99, 0.84, { gold: true }); else drawNote(c.note, w / 2, 63, 0.66); g.restore();
+        fit(c.type === 'unit' ? c.n + ' ' + short(c.u, c.n) : c.type === 'fold' ? short(c.u, 2) + ' grow' : C.NOTES[c.note].name, w / 2, 118, 22, INK, w - 12, { f: SER });
+        const tip = c.type === 'unit' ? U[c.u].tip : c.type === 'fold' ? U[c.u].trick : C.NOTES[c.note].tip.join(' '); lines(tip, many ? 16 : 21).slice(0, 4).forEach((s2, i) => fit(s2, w / 2, 141 + i * 19, many ? 15 : 16.5, SOFT, w - 10, { w: 600 })); g.restore();
+      }
       function drawTall() {
         const draft = M.phase === 'draft', peek = draft && inp.isDown('peek'), sp = C.SPREADS[M.spread()], Z = M.fight; desk(); A.tallBook(g, V, F, KIND[M.spread()], now());
         side(26, 20, 230, 376); txt(g, rivalName(), 141, 48, 21, TEAM[1][2], { f: SER }); for (let i = 0; i < C.SEALS; i++) { seal(g, 84 + i * 38, 84, 15, 1, i >= M.seals[1]); seal(g, 84 + i * 38, 366, 15, 0, i >= M.seals[0]); }
@@ -262,7 +340,7 @@
         M.decks[1].forEach((u, i) => { const y = 112 + i * 50, n = Z && !draft ? Z.u.filter((a) => a.k === 1 && a.u === u && a.hp > 0).length : (M.before ? M.before.army[1] : []).filter((a) => a.u === u).length, up = M.folds[1][u]; g.fillStyle = up ? 'rgba(255,214,110,.28)' : 'rgba(255,245,225,.1)'; rr(g, 814, y - 20, 112, 44, 7); g.fill(); unit(g, u, 1, 900, y + 20, 0.44, { flip: 1, gold: up, a: n ? 1 : 0.35 }); txt(g, n, 832, y + 2, 22, n ? TEAM[1][2] : '#9c8c98', { a: 'left', f: SER }); });
         if (draft) { army(1); army(0); } else drawFight();
         if (draft && intro <= 0 && !peek) {
-          btns.forEach((b, i) => { if (b.line) { const a = V(C.LINE_X[b.line] - 53, 0), c = V(C.LINE_X[b.line] + 53, 0), w0 = V(C.LINE_X[b.line] - 53, F.h)[0], w1 = V(C.LINE_X[b.line] + 53, F.h)[0], on = i === at; g.beginPath(); g.moveTo(a[0], a[1] - 2); g.lineTo(w0, a[1] - 2); g.lineTo(w1, c[1] + 2); g.lineTo(c[0], c[1] + 2); g.closePath(); g.fillStyle = on ? 'rgba(255,214,110,.6)' : 'rgba(255,250,230,.3)'; g.fill(); g.strokeStyle = on ? RED : 'rgba(110,86,56,.6)'; g.lineWidth = on ? 2.5 : 1.3; g.stroke(); if (on && M.hands[0][sel]) { const c2 = M.hands[0][sel], n = Math.min(6, c2.n), list = C.stand(Array.from({ length: n }, () => ({ u: c2.u, line: b.line })), 0); list.forEach((p) => { const q = V(p.x, p.y); unit(g, c2.u, 0, q[0], q[1] + 12, size(c2.u, M.folds[0][c2.u]) * q[2], { a: 0.75 }); }); } txt(g, b.line[0].toUpperCase() + b.line.slice(1), a[0] + 34, (a[1] + c[1]) / 2, 15, INK, { f: SER, st: 'rgba(255,250,232,.85)', lw: 4 }); txt(g, kl(['lineB', 'lineM', 'lineF'][b.i], true), w0 - 20, (a[1] + c[1]) / 2, 14, RED, { w: 800, st: 'rgba(255,250,232,.85)', lw: 4 });  } });
+          drawLines();
           btns.forEach((b, i) => { if (b.card) tallCard(b, i === at, sel === b.i); if (b.swap) drawSwap(b, i === at); }); if (timed()) A.ribbonBar(g, 330, 413, 300, cl(clock / C.TIME, 0, 1));
           if (drag && sel != null && M.hands[0][sel] && inp.mouse.y < 424) unit(g, M.hands[0][sel].u, 0, inp.mouse.x, inp.mouse.y + 20, 0.6, { a: 0.9 });
           if (sel != null) txt(g, 'Where do they stand?', W / 2, 34, 18, CRM, { f: SER, st: 'rgba(28,14,30,.9)', lw: 6 });
@@ -292,29 +370,40 @@
         if (M.phase === 'end') { const w = M.last.win; g.fillStyle = 'rgba(28,14,30,.62)'; g.fillRect(0, 250, W, 90); txt(g, w < 0 ? 'Both books are spent' : w ? rivalName() + ' takes the page' : 'You take the page', W / 2, 296, 42, CRM, { f: SER }); }
       }
       function drawSeals() {
-        desk(); const w = M.last.win, p = calm() ? (endT > 1.9 ? 1 : 0) : cl((endT - 1.9) * 2, 0, 1); for (const k of [0, 1]) { const x = k ? 510 : 80; g.fillStyle = 'rgba(0,0,0,.4)'; rr(g, x + 8, 70, 370, 400, 14); g.fill(); g.fillStyle = vg(g, 56, 460, TEAM[k][0], TEAM[k][1]); rr(g, x, 56, 370, 400, 14); g.fill(); g.save(); g.clip(); g.globalAlpha = 0.5; A.pat2(g, k, x); g.restore(); g.strokeStyle = '#e8b63a'; g.lineWidth = 3; rr(g, x + 16, 72, 338, 368, 8); g.stroke(); g.lineWidth = 1; rr(g, x + 23, 79, 324, 354, 6); g.stroke(); txt(g, k ? rivalName() : 'Your Book', x + 185, 118, 26, GOLD, { f: SER }); const u = M.decks[k][0]; unit(g, u, k, x + 185, 322, u === 'stag' || u === 'heron' || u === 'moth' ? 1.5 : 1.75, { flip: k, r: calm() || k === 1 - w ? 0 : Math.sin(t * 3) * 0.04, gold: M.folds[k][u] }); for (let i = 0; i < C.SEALS; i++) { const now2 = w >= 0 && k === 1 - w && i === M.seals[k], br = i >= M.seals[k]; seal(g, x + 74 + i * 74, 382, 29, k, br && (!now2 || p > 0), now2 ? p : 1); if (now2 && p > 0 && p < 1) for (let j = 0; j < 12; j++) { const a = j / 12 * 6.283; ell(g, TEAM[k][1], x + 74 + i * 74 + Math.cos(a) * p * 70, 382 + Math.sin(a) * p * 60, 4 * (1 - p)); } } }
+        desk(); const tallS = up(), sz = tallS ? Math.min(1.1, (H - 200) / 2 / 416) : 1, w = M.last.win, p = calm() ? (endT > 1.9 ? 1 : 0) : cl((endT - 1.9) * 2, 0, 1); for (const k of [0, 1]) { const x = k ? 510 : 80; g.save(); if (tallS) { g.translate(W / 2 - (x + 185) * sz, (k ? 70 : 70 + 416 * sz) - 56 * sz); g.scale(sz, sz); } g.fillStyle = 'rgba(0,0,0,.4)'; rr(g, x + 8, 70, 370, 400, 14); g.fill(); g.fillStyle = vg(g, 56, 460, TEAM[k][0], TEAM[k][1]); rr(g, x, 56, 370, 400, 14); g.fill(); g.save(); g.clip(); g.globalAlpha = 0.5; A.pat2(g, k, x); g.restore(); g.strokeStyle = '#e8b63a'; g.lineWidth = 3; rr(g, x + 16, 72, 338, 368, 8); g.stroke(); g.lineWidth = 1; rr(g, x + 23, 79, 324, 354, 6); g.stroke(); txt(g, k ? rivalName() : 'Your Book', x + 185, 118, 26, GOLD, { f: SER }); const u = M.decks[k][0]; unit(g, u, k, x + 185, 322, u === 'stag' || u === 'heron' || u === 'moth' ? 1.5 : 1.75, { flip: k, r: calm() || k === 1 - w ? 0 : Math.sin(t * 3) * 0.04, gold: M.folds[k][u] }); for (let i = 0; i < C.SEALS; i++) { const now2 = w >= 0 && k === 1 - w && i === M.seals[k], br = i >= M.seals[k]; seal(g, x + 74 + i * 74, 382, 29, k, br && (!now2 || p > 0), now2 ? p : 1); if (now2 && p > 0 && p < 1) for (let j = 0; j < 12; j++) { const a = j / 12 * 6.283; ell(g, TEAM[k][1], x + 74 + i * 74 + Math.cos(a) * p * 70, 382 + Math.sin(a) * p * 60, 4 * (1 - p)); } } g.restore(); }
         g.save(); g.translate(W / 2, 28); poly(g, RED, -170, -24, 170, -24, 154, 0, 170, 24, -170, 24, -154, 0); txt(g, w < 0 ? 'Round ' + M.round + ' is a tie' : w ? 'Round ' + M.round + ' is lost' : 'Round ' + M.round + ' is yours', 0, 1, 24, '#fff3d8', { f: SER }); g.restore();
-        { const best = (k) => Object.entries(M.last.done[k]).sort((a, b) => b[1] - a[1])[0], b = best(0); if (b) txt(g, 'Your best: ' + short(b[0], 2) + ', ' + Math.round(b[1]) + ' damage', W / 2, 524, 15, GOLD, { w: 700 }); }
-        const d = M.seals[0] - M.seals[1]; txt(g, !M.seals[0] || !M.seals[1] ? '' : -d >= C.BEHIND ? 'Two seals behind: your next draft gets an Errata page.' : d >= C.BEHIND ? 'Their next draft gets an Errata page.' : w < 0 ? 'No seal breaks.' : M.round % 2 === 0 ? 'Next the page turns.' : 'Everyone stands up again.', W / 2, 498, 18, CREAM, { w: 600 });
+        { const best = (k) => Object.entries(M.last.done[k]).sort((a, b) => b[1] - a[1])[0], b = best(0); if (b) txt(g, 'Your best: ' + short(b[0], 2) + ', ' + Math.round(b[1]) + ' damage', W / 2, H - (tallS ? 26 : 16), tallS ? 21 : 15, GOLD, { w: 700 }); }
+        const d = M.seals[0] - M.seals[1]; txt(g, !M.seals[0] || !M.seals[1] ? '' : -d >= C.BEHIND ? 'Two seals behind: your next draft gets an Errata page.' : d >= C.BEHIND ? 'Their next draft gets an Errata page.' : w < 0 ? 'No seal breaks.' : M.round % 2 === 0 ? 'Next the page turns.' : 'Everyone stands up again.', W / 2, H - (tallS ? 62 : 42), tallS ? 21 : 18, CREAM, { w: 600 });
       }
-      function drawMenu() { desk(); A.glow(g, 480, 330, 340, 'rgba(255,200,110,.22)'); A.book(g, 90, 250, 780, 252, 1, now()); [['moth', 0, 150, 335, 1], ['heron', 0, 232, 372, 1.2], ['bear', 0, 296, 446, 1.35], ['wasp', 0, 140, 450, 0.7], ['wasp', 0, 186, 474, 0.7], ['stag', 1, 750, 372, 1.25], ['moth', 1, 836, 340, 1], ['boar', 1, 672, 446, 1.3], ['fox', 1, 790, 462, 1.05]].forEach((u, i) => unit(g, u[0], u[1], u[2], u[3], u[4], { flip: u[1], up: 0.95 + Math.sin(now() * 1.8 + i) * 0.05, r: Math.sin(now() * 1.5 + i) * 0.025, gold: i === 2 })); title(100); txt(g, 'Fold. Stand. Fight.', W / 2, 184, 25, GOLD, { f: SER }); }
-      function drawQuick() { desk(); A.book(g, 90, 160, 780, 330, 0, now()); [['bear', 0, 200, 430, 1.3], ['heron', 0, 280, 350, 1.1], ['stag', 1, 750, 430, 1.3], ['fox', 1, 680, 330, 1]].forEach((u, i) => unit(g, u[0], u[1], u[2], u[3], u[4], { flip: u[1], r: Math.sin(now() * 1.5 + i) * 0.025 })); txt(g, 'Quick match', W / 2, 78, 46, CRM, { f: SER }); txt(g, 'A random rival with random troops, on a random page', W / 2, 122, 16, GOLD, { w: 600 }); }
+      const cast = (L, y0, k) => L.forEach((u, i) => unit(g, u[0], u[1], W / 2 + (u[2] - 480) * k, y0 + u[3], u[4], { flip: u[1], up: 0.95 + Math.sin(now() * 1.8 + i) * 0.05, r: Math.sin(now() * 1.5 + i) * 0.025, gold: i === 2 }));
+      function drawMenu() {
+        if (up()) { const y = 230, h = H - 384 - 40 - y; desk(); A.glow(g, W / 2, y + h / 2, 360, 'rgba(255,200,110,.22)'); A.book(g, 20, y, W - 40, h, 1, now()); cast([['moth', 0, 150, h * 0.36, 1], ['heron', 0, 290, h * 0.42, 1.25], ['bear', 0, 330, h * 0.86, 1.5], ['wasp', 0, 120, h * 0.72, 0.8], ['wasp', 0, 190, h * 0.84, 0.8], ['stag', 1, 720, h * 0.46, 1.35], ['moth', 1, 850, h * 0.36, 1], ['boar', 1, 620, h * 0.86, 1.4], ['fox', 1, 800, h * 0.88, 1.15]], y, 0.58); title(110); txt(g, 'Fold. Stand. Fight.', W / 2, 194, 30, GOLD, { f: SER }); return; }
+        desk(); A.glow(g, 480, 330, 340, 'rgba(255,200,110,.22)'); A.book(g, 90, 250, 780, 252, 1, now()); [['moth', 0, 150, 335, 1], ['heron', 0, 232, 372, 1.2], ['bear', 0, 296, 446, 1.35], ['wasp', 0, 140, 450, 0.7], ['wasp', 0, 186, 474, 0.7], ['stag', 1, 750, 372, 1.25], ['moth', 1, 836, 340, 1], ['boar', 1, 672, 446, 1.3], ['fox', 1, 790, 462, 1.05]].forEach((u, i) => unit(g, u[0], u[1], u[2], u[3], u[4], { flip: u[1], up: 0.95 + Math.sin(now() * 1.8 + i) * 0.05, r: Math.sin(now() * 1.5 + i) * 0.025, gold: i === 2 })); title(100); txt(g, 'Fold. Stand. Fight.', W / 2, 184, 25, GOLD, { f: SER }); }
+      function drawQuick() {
+        if (up()) { const y = 180, h = H - 460 - 40 - y; desk(); A.book(g, 20, y, W - 40, h, 0, now()); cast([['bear', 0, 230, h * 0.86, 1.5], ['heron', 0, 330, h * 0.5, 1.2], ['stag', 1, 740, h * 0.88, 1.5], ['fox', 1, 640, h * 0.5, 1.1]], y, 0.58); txt(g, 'Quick match', W / 2, 70, 54, CRM, { f: SER }); txt(g, 'A random rival with random troops,', W / 2, 120, 21, GOLD, { w: 600 }); txt(g, 'on a random page', W / 2, 148, 21, GOLD, { w: 600 }); return; }
+        desk(); A.book(g, 90, 160, 780, 330, 0, now()); [['bear', 0, 200, 430, 1.3], ['heron', 0, 280, 350, 1.1], ['stag', 1, 750, 430, 1.3], ['fox', 1, 680, 330, 1]].forEach((u, i) => unit(g, u[0], u[1], u[2], u[3], u[4], { flip: u[1], r: Math.sin(now() * 1.5 + i) * 0.025 })); txt(g, 'Quick match', W / 2, 78, 46, CRM, { f: SER }); txt(g, 'A random rival with random troops, on a random page', W / 2, 122, 16, GOLD, { w: 600 }); }
       function drawBind() {
-        desk(); const b = btns[at], mineUp = P.up(); txt(g, 'Your squad', 40, 34, 24, '#ffe7bd', { a: 'left', f: SER }); txt(g, deck.length + ' of ' + C.DECK + ' places', 578, 36, 14, GOLD, { a: 'right', w: 600 }); g.fillStyle = '#5a3527'; rr(g, 30, 54, 560, 160, 6); g.fill(); g.fillStyle = '#34201d'; g.fillRect(42, 64, 536, 130); g.fillStyle = '#7c4c33'; g.fillRect(30, 192, 560, 22);
-        txt(g, 'Starting Level Up', 40, 246, 19, '#ffe7bd', { a: 'left', f: SER }); txt(g, mineUp ? 'for one of these' : 'bring one of these', 40, 267, 12.5, '#cdb598', { a: 'left', w: 600 }); txt(g, 'More troops', 40, 296, 19, '#ffe7bd', { a: 'left', f: SER });
+        desk(); const o = BO(), z = o.z, b = btns[at], mineUp = P.up(); g.save(); g.translate(o.ox, 0); txt(g, 'Your squad', 40, 34, 24, '#ffe7bd', { a: 'left', f: SER }); txt(g, deck.length + ' of ' + C.DECK + ' places', 578, 36, 14, GOLD, { a: 'right', w: 600 }); g.fillStyle = '#5a3527'; rr(g, 30, 54, 560, 160, 6); g.fill(); g.fillStyle = '#34201d'; g.fillRect(42, 64, 536, 130); g.fillStyle = '#7c4c33'; g.fillRect(30, 192, 560, 22);
+        txt(g, 'Starting Level Up', 40, 246, 19, '#ffe7bd', { a: 'left', f: SER }); txt(g, mineUp ? 'for one of these' : 'bring one of these', 40, 267, 12.5, '#cdb598', { a: 'left', w: 600 }); txt(g, 'More troops', 40, 296, 19, '#ffe7bd', { a: 'left', f: SER }); g.restore();
         btns.forEach((q, i) => {
           const on = i === at, u = q.slot || q.loose;
           if (q.slot === '-') { g.setLineDash([6, 6]); g.strokeStyle = 'rgba(255,231,189,.5)'; g.lineWidth = 2; rr(g, q.x + 3, q.y + 3, 110, 116, 6); g.stroke(); g.setLineDash([]); txt(g, 'Empty', q.x + 58, q.y + 61, 15, '#cdb598', { f: SER }); }
-          else if (q.slot) { const x = q.x, picked = swap && swap.i === q.i; g.fillStyle = picked ? '#ffe9a6' : CRM; rr(g, x, q.y, 116, 122, 4); g.fill(); g.fillStyle = u === mineUp ? '#ffe3a0' : '#cfe5dc'; g.fillRect(x + 7, q.y + 7, 102, 80); g.save(); g.beginPath(); g.rect(x + 2, q.y + 2, 112, 86); g.clip(); unit(g, u, 0, x + 56, q.y + 84, u === 'stag' ? 0.64 : 0.72, { gold: u === mineUp, r: Math.sin(now() * 2 + i) * 0.03 }); g.restore(); txt(g, U[u].n + ' × ' + short(u, U[u].n), x + 58, q.y + 99, 14.5, INK, { f: SER }); txt(g, U[u].job, x + 58, q.y + 114, 11, SOFT, { w: 600 }); }
+          else if (q.slot) { const x = q.x, picked = swap && swap.i === q.i; g.fillStyle = picked ? '#ffe9a6' : CRM; rr(g, x, q.y, 116, 122, 4); g.fill(); g.fillStyle = u === mineUp ? '#ffe3a0' : '#cfe5dc'; g.fillRect(x + 7, q.y + 7, 102, 80); g.save(); g.beginPath(); g.rect(x + 2, q.y + 2, 112, 86); g.clip(); unit(g, u, 0, x + 56, q.y + 84, u === 'stag' ? 0.64 : 0.72, { gold: u === mineUp, r: Math.sin(now() * 2 + i) * 0.03 }); g.restore(); fit(U[u].n + ' × ' + short(u, U[u].n), x + 58, q.y + 99, 14.5 * z, INK, 110, { f: SER }); txt(g, U[u].job, x + 58, q.y + 114, 11 * z, SOFT, { w: 600 }); }
           if (q.up) { const has = deck.includes(q.up), sel2 = q.up === mineUp; g.fillStyle = sel2 ? vg(g, q.y, q.y + q.h, '#ffe9a6', '#f0bf52') : has ? CRM : '#a8967e'; rr(g, q.x, q.y, q.w, q.h, 7); g.fill(); g.strokeStyle = sel2 ? RED : '#c9ae7c'; g.lineWidth = sel2 ? 3 : 1.5; g.stroke(); unit(g, q.up, 0, q.x + 21, q.y + 42, 0.4, { gold: sel2, a: has ? 1 : 0.5 }); txt(g, short(q.up, 2), q.x + 48, q.y + (sel2 ? 17 : 24), 15, INK, { a: 'left', f: SER }); if (sel2) txt(g, 'Level Up', q.x + 48, q.y + 34, 12, RED, { a: 'left', w: 800 }); }
-          if (q.loose) { const lock = !P.units().includes(u); g.fillStyle = 'rgba(0,0,0,.35)'; rr(g, q.x + 4, q.y + 6, q.w, q.h, 4); g.fill(); g.fillStyle = lock ? '#b8a78f' : swap && swap.u === u ? '#ffe9a6' : CRM; rr(g, q.x, q.y, q.w, q.h, 4); g.fill(); g.fillStyle = lock ? '#9c8c78' : '#f4dcc9'; g.fillRect(q.x + 5, q.y + 5, q.w - 10, 92); g.save(); g.beginPath(); g.rect(q.x + 2, q.y + 2, q.w - 4, 98); g.clip(); unit(g, u, 0, q.x + q.w / 2 - 3, q.y + 94, u === 'stag' ? 0.66 : 0.74, { a: lock ? 0.3 : 1 }); g.restore(); txt(g, U[u].n + ' × ' + short(u, U[u].n), q.x + q.w / 2, q.y + 114, 13, INK, { f: SER }); txt(g, lock ? 'Chapter ' + P.where(u) : U[u].job, q.x + q.w / 2, q.y + 136, 12.5, SOFT, { w: 600 }); }
+          if (q.loose) { const lock = !P.units().includes(u); g.fillStyle = 'rgba(0,0,0,.35)'; rr(g, q.x + 4, q.y + 6, q.w, q.h, 4); g.fill(); g.fillStyle = lock ? '#b8a78f' : swap && swap.u === u ? '#ffe9a6' : CRM; rr(g, q.x, q.y, q.w, q.h, 4); g.fill(); g.fillStyle = lock ? '#9c8c78' : '#f4dcc9'; g.fillRect(q.x + 5, q.y + 5, q.w - 10, 92); g.save(); g.beginPath(); g.rect(q.x + 2, q.y + 2, q.w - 4, 98); g.clip(); unit(g, u, 0, q.x + q.w / 2 - 3, q.y + 94, u === 'stag' ? 0.66 : 0.74, { a: lock ? 0.3 : 1 }); g.restore(); fit(U[u].n + ' × ' + short(u, U[u].n), q.x + q.w / 2, q.y + 114, 13 * z, INK, q.w - 4, { f: SER }); fit(lock ? 'Chapter ' + P.where(u) : U[u].job, q.x + q.w / 2, q.y + 136, 12.5 * z, SOFT, q.w - 4, { w: 600 }); }
           if (on && (q.slot || q.loose || q.up)) { g.strokeStyle = GOLD; g.lineWidth = 3.5; rr(g, q.x - 3, q.y - 3, q.w + 6, q.h + 6, 7); g.stroke(); }
         });
-        shadow(631, 29, 296, 478, 6); g.fillStyle = vg(g, 28, 510, '#fbf1d8', '#ecdab2'); rr(g, 628, 26, 296, 478, 6); g.fill(); txt(g, 'Contents', 776, 66, 32, RED, { f: SER }); g.strokeStyle = '#c9ae7c'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(656, 92); g.lineTo(896, 92); g.stroke();
-        const pages = P.pages(); C.CHAPTERS.forEach((c, i) => { const y = 124 + i * 52, q = btns.find((z) => z.stop === i), on = q === b, open = P.open(i), done = pages[i] >= C.PAGES; if (on || (open && !done)) { g.fillStyle = on ? '#f3c65a' : '#f8e2a6'; rr(g, 642, y - 23, 268, 46, 5); g.fill(); if (on) { g.strokeStyle = RED; g.lineWidth = 2.5; g.stroke(); } } txt(g, (i + 1) + '.  ' + c.name, 656, y - 5, 18, open ? INK : '#a08a6a', { a: 'left', f: SER }); txt(g, done ? 'Finished' : open ? pages[i] + ' of ' + C.PAGES + ' pages won · ' + c.level : 'Sealed', 680, y + 13, 12, open ? SOFT : '#96805f', { a: 'left', w: 600 }); if (c.gives && !done && open) { unit(g, c.gives, 0, 884, y + 18, 0.36, { a: 0.8 }); } else if (done) seal(g, 888, y, 12, 1, 1); else txt(g, String(c.page), 896, y - 3, 16, open ? INK : '#a08a6a', { a: 'right', f: SER }); });
-        const s = swap ? (swap.loose ? 'Now choose which troop it replaces' : 'Now choose a troop below to take its place') : b && b.up ? short(b.up, 2) + ' begin every match with a Level Up: ' + U[b.up].trick.toLowerCase() : b && U[b.slot || b.loose] ? U[b.slot || b.loose].tip + '. Level Up: ' + U[b.slot || b.loose].trick.toLowerCase() : b && b.stop != null ? (P.open(b.stop) ? 'Rival: ' + C.CHAPTERS[b.stop].deck.map((u) => U[u].name).join(', ') : 'Sealed until chapter ' + b.stop + ' is finished') : ''; txt(g, s, 176, 508, 13.5, GOLD, { a: 'left', w: 600 });
+        shadow(o.px + 3, o.py + 3, o.pw, o.ph, 6); g.fillStyle = vg(g, o.py, o.py + o.ph, '#fbf1d8', '#ecdab2'); rr(g, o.px, o.py, o.pw, o.ph, 6); g.fill(); txt(g, 'Contents', o.px + o.pw / 2, o.ty, 32, RED, { f: SER }); if (!up()) { g.strokeStyle = '#c9ae7c'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(656, 92); g.lineTo(896, 92); g.stroke(); }
+        const pages = P.pages(); C.CHAPTERS.forEach((c, i) => { const q = btns.find((n) => n.stop === i), y = q.y + q.h / 2, R = q.x + q.w, on = q === b, open = P.open(i), done = pages[i] >= C.PAGES; if (on || (open && !done)) { g.fillStyle = on ? '#f3c65a' : '#f8e2a6'; rr(g, q.x, q.y, q.w, q.h, 5); g.fill(); if (on) { g.strokeStyle = RED; g.lineWidth = 2.5; g.stroke(); } } txt(g, (i + 1) + '.  ' + c.name, q.x + 14, y - 5 * z, 18 * z, open ? INK : '#a08a6a', { a: 'left', f: SER }); txt(g, done ? 'Finished' : open ? pages[i] + ' of ' + C.PAGES + ' pages won · ' + c.level : 'Sealed', q.x + 38, y + 13 * z, 12 * z * z, open ? SOFT : '#96805f', { a: 'left', w: 600 }); if (c.gives && !done && open) { unit(g, c.gives, 0, R - 26, y + 18, 0.36, { a: 0.8 }); } else if (done) seal(g, R - 22, y, 12, 1, 1); else txt(g, String(c.page), R - 14, y - 3, 16 * z, open ? INK : '#a08a6a', { a: 'right', f: SER }); });
+        const s = swap ? (swap.loose ? 'Now choose which troop it replaces' : 'Now choose a troop below to take its place') : b && b.up ? short(b.up, 2) + ' begin every match with a Level Up: ' + U[b.up].trick.toLowerCase() : b && U[b.slot || b.loose] ? U[b.slot || b.loose].tip + '. Level Up: ' + U[b.slot || b.loose].trick.toLowerCase() : b && b.stop != null ? (P.open(b.stop) ? 'Rival: ' + C.CHAPTERS[b.stop].deck.map((u) => U[u].name).join(', ') : 'Sealed until chapter ' + b.stop + ' is finished') : ''; if (up()) lines(s, 62).slice(0, 2).forEach((q, i) => txt(g, q, W / 2, 496 + i * 22, 17, GOLD, { w: 600 })); else txt(g, s, 176, 508, 13.5, GOLD, { a: 'left', w: 600 });
       }
       function drawResult() {
+        if (up()) {
+          const won = M.win === 0, k = won ? 0 : 1, y = 130, h = H - 270 - 220 - y, n = M.decks[k].length; desk(); A.book(g, 20, y, W - 40, h, KIND[M.spread()], now()); fit(M.win === 2 ? 'A draw' : won ? 'The page is yours' : 'The rival’s page', W / 2, 72, 54, CRM, W - 40, { f: SER });
+          M.decks[k].forEach((u, i) => unit(g, u, k, W / 2 + (i - (n - 1) / 2) * 128, y + h * 0.72, 1.3, { flip: k, gold: M.folds[k][u], r: Math.sin(now() * 2 + i) * 0.04 }));
+          const cy = H - 470; g.fillStyle = 'rgba(251,241,220,.95)'; rr(g, 30, cy, W - 60, 170, 10); g.fill(); for (let i = 0; i < C.SEALS; i++) { seal(g, 70 + i * 48, cy + 40, 19, 0, i >= M.seals[0]); seal(g, W - 70 - i * 48, cy + 40, 19, 1, i >= M.seals[1]); }
+          fit(M.round + (M.round === 1 ? ' round' : ' rounds') + ' against ' + rivalName(), W / 2, cy + 92, 22, SOFT, W - 90, { w: 600 }); fit(res.unit ? 'New troop: ' + U[res.unit].name + '!' : res.chapter ? 'Chapter finished!' : res.page ? 'Page ' + P.pages()[opt.stop] + ' of ' + C.PAGES + ' won' : !won && M.win !== 2 ? 'Nothing lost. Turn back and try again.' : '', W / 2, cy + 134, 26, RED, W - 90, { f: SER }); return;
+        }
         desk(); A.book(g, 130, 70, 700, 340, KIND[M.spread()], now()); const won = M.win === 0, k = won ? 0 : 1; txt(g, M.win === 2 ? 'A draw' : won ? 'The page is yours' : 'The rival’s page', W / 2, 40, 44, CRM, { f: SER }); M.decks[k].forEach((u, i) => unit(g, u, k, 220 + i * 92 + (i > 1 ? 152 : 0), 250, u === 'stag' ? 1.05 : 1.15, { flip: k, gold: M.folds[k][u], r: Math.sin(now() * 2 + i) * 0.04 })); g.fillStyle = 'rgba(251,241,220,.9)'; rr(g, 270, 278, 420, 118, 8); g.fill(); for (let i = 0; i < C.SEALS; i++) { seal(g, 306 + i * 38, 306, 15, 0, i >= M.seals[0]); seal(g, 654 - i * 38, 306, 15, 1, i >= M.seals[1]); }
         const L = [M.round + (M.round === 1 ? ' round' : ' rounds') + ' against ' + rivalName()]; if (res.unit) L.push('New troop: ' + U[res.unit].name + '!'); else if (res.chapter) L.push('Chapter finished!'); else if (res.page) L.push('Page ' + P.pages()[opt.stop] + ' of ' + C.PAGES + ' won'); else if (!won && M.win !== 2) L.push('Nothing lost. Turn back and try again.'); L.forEach((s, i) => txt(g, s, W / 2, 342 + i * 30, i ? 20 : 16, i ? RED : SOFT, i ? { f: SER } : { w: 600 }));
       }
@@ -322,7 +411,7 @@
       if (rematch) begin(rematch); else layout();
       return {
         update(dt) { t += dt; msgT = Math.max(0, msgT - dt); if (mode === 'match') updMatch(dt); else menuKeys(); },
-        render() { g = ctx.g; g.globalAlpha = 1; A.teams(KP.settings.data().video.colorblind === 'off' ? null : ctx.palette().team); layout(); ({ menu: drawMenu, quick: drawQuick, bind: drawBind, match: drawMatch, result: drawResult })[mode](); if (mode !== 'match') btns.forEach((b, i) => { if (b.label) plain(b, i === at); }); if (msgT > 0) { g.globalAlpha = cl(msgT * 3, 0, 1); g.fillStyle = 'rgba(28,14,30,.88)'; rr(g, 290, 238, 380, 44, 10); g.fill(); txt(g, msg, W / 2, 260, 18, CRM, { f: SER }); g.globalAlpha = 1; } },
+        render() { g = ctx.g; g.globalAlpha = 1; A.teams(KP.settings.data().video.colorblind === 'off' ? null : ctx.palette().team); layout(); ({ menu: drawMenu, quick: drawQuick, bind: drawBind, match: drawMatch, result: drawResult })[mode](); if (mode !== 'match') btns.forEach((b, i) => { if (b.label) plain(b, i === at); }); if (msgT > 0) { g.globalAlpha = cl(msgT * 3, 0, 1); g.fillStyle = 'rgba(28,14,30,.88)'; { const u = up(), y = u ? H / 2 : 238, w = u ? W - 60 : 380; rr(g, W / 2 - w / 2, y, w, u ? 60 : 44, 10); g.fill(); if (u) fit(msg, W / 2, y + 31, 25, CRM, w - 20, { f: SER }); else txt(g, msg, W / 2, 260, 18, CRM, { f: SER }); } g.globalAlpha = 1; } },
         touchIdle() {
           const fight = mode === 'match' && M && M.phase === 'fight', draft = mode === 'match' && M && M.phase === 'draft';
           const idle = fight ? [] : ['fast', 'skip'];
@@ -334,11 +423,13 @@
           return idle;
         },
         touchCancel(code) { if (!code || code === '@press') drag = false; }, // leave the page selected without choosing a line
+        tallNow: () => slimW(1040, 600), tallRows: () => -1, // (K11-V)
+        onResize() { if (!(ctx.width > 0 && ctx.height > 0)) return; W = ctx.width; H = ctx.height; sand(); parts = []; drag = false; layout(); },
         inMatch, back, onPause() {}, onResume() {},
         padSpots: () => (btns.length ? btns.filter((b) => sel == null || !b.swap).map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h })) : null),
         dev: () => (mode === 'match' ? [{ label: 'Break a rival seal', fn: () => { M.seals[1] = Math.max(1, M.seals[1] - 1); return M.seals[1] + ' left'; } }, { label: 'Break one of yours', fn: () => { M.seals[0] = Math.max(1, M.seals[0] - 1); return M.seals[0] + ' left'; } }] : [{ label: 'Win the next page', fn: () => { const i = P.next(), a = P.pages(); a[i] = Math.min(C.PAGES, a[i] + 1); save.set('pages', a); return C.CHAPTERS[i].name + ' ' + a[i]; } }, { label: 'Finish every chapter', fn: () => { save.set('pages', C.CHAPTERS.map(() => C.PAGES)); return 'All 21 pages'; } }]),
         get test() { return { get M() { return M; }, get mode() { return mode; }, get btns() { return btns; }, get at() { return at; }, get sel() { return sel; }, get intro() { return intro; }, get clock() { return clock; }, set clock(v) { clock = v; }, get res() { return res; }, P, begin, go }; },
-        destroy() { M = null; },
+        destroy() { M = null; W = 960; H = 540; },
       };
     },
   });

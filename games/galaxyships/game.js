@@ -1755,6 +1755,16 @@
         },
         render() {
           const g = ctx.g;
+          // (K11-W) on a phone: more space round the picture, a violet haze with stars, to every edge of the screen
+          const around = (g) => {
+            const B = ctx.bleed; if (!B || !(B.l + B.t + B.r + B.b > 1)) return false;
+            const x = -B.l, y = -B.t, w = W + B.l + B.r, h = H + B.t + B.b, haze = g.createLinearGradient(0, y, 0, y + h); haze.addColorStop(0, '#2a1a58'); haze.addColorStop(0.5, '#1c1444'); haze.addColorStop(1, '#30205e'); g.fillStyle = haze; g.fillRect(0, 0, W, H);
+            for (let i = 0; i < 150; i++) { const a = (i * 0.61803) % 1, c = (i * 0.75488 + 0.31) % 1, q = i % 7 ? 2 : 3; g.fillStyle = i % 5 ? 'rgba(200,190,255,.5)' : 'rgba(255,240,200,.85)'; g.fillRect(Math.round(x + 4 + a * (w - 8)), Math.round(y + 4 + c * (h - 8)), q, q); }
+            const fade = (x0, y0, x1, y1, rx, ry, rw, rh) => { const k = g.createLinearGradient(x0, y0, x1, y1); k.addColorStop(0, '#090814'); k.addColorStop(1, 'rgba(9,8,20,0)'); g.fillStyle = k; g.fillRect(rx, ry, rw, rh); }, D = 46; // (the picture's own dark, melting into it)
+            if (B.t > 2) fade(0, 0, 0, -Math.min(D, B.t), 0, -Math.min(D, B.t), W, Math.min(D, B.t)); if (B.b > 2) fade(0, H, 0, H + Math.min(D, B.b), 0, H, W, Math.min(D, B.b));
+            if (B.l > 2) fade(0, 0, -Math.min(D, B.l), 0, -Math.min(D, B.l), 0, Math.min(D, B.l), H); if (B.r > 2) fade(W, 0, W + Math.min(D, B.r), 0, W, 0, Math.min(D, B.r), H);
+            return true;
+          };
           if (mode === 'play' || over === 'hud' || over === 'aim') zoomed(); else fitView(1); // (K8-N)
           let hud = false, set = false;
           if (over === 'hudEdit' && ed) { const kR = R, kC = C, kB = banner; R = ed.R; C = null; banner = null; zoomed(); drawWorld(ed.cam); drawHud(ed.cam); R = kR; C = kC; banner = kB; hud = set = true; edDraw(); } // (K9-L)
@@ -1762,7 +1772,7 @@
           else if (mode === 'menu') { drawMenu(); b.save(); b.translate(OX, OY); if (over === 'set') drawSettings(); if (over === 'cont') drawCont(); b.restore(); if (over === 'shop') drawShop(); } // (K11-N: OX, OY move a wide box into a tall picture)
           else { liveAim(); drawWorld(cam); drawHud(cam); hud = true; if (over === 'hud') { drawHudSet(); set = true; } else if (over === 'aim') { drawAim(); set = true; } else if (cv === 'info') { drawInfo(); set = true; } else if (C && cv) { drawCv(); set = true; } }
           const sx = shake > 0 ? Math.round((Math.random() - 0.5) * shake * 8) : 0, sy = shake > 0 ? Math.round((Math.random() - 0.5) * shake * 8) : 0;
-          g.imageSmoothingEnabled = false; g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.drawImage(buf, sx, sy, W, H);
+          g.imageSmoothingEnabled = false; if (!around(g)) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); } g.drawImage(buf, sx, sy, W, H);
           // the HUD on top, not shaken, at its own size and see-through
           if (hud) drawPieces(g); // (K9-L)
           if (hud) { g.globalAlpha = HO.alpha; g.drawImage(hcan, 0, 0, W, H); g.globalAlpha = 1; }

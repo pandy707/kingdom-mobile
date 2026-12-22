@@ -30,25 +30,25 @@
     tictactoe: { drawTall: 480, stick: false, buttons: [], rclick: false },
     puttsoccer: { drawTall: 500, tallRclick: false, stick: false, buttons: [], names: { cancel: 'Un-aim', nextDisc: 'Disc', shoot: 'GO', clearAims: 'Clear', up: 'Power +', down: 'Power −', left: 'Aim ◀', right: 'Aim ▶' } }, // (GO and Clear are on screen)
     brickslide: { drawTall: 500, stick: false, buttons: [], rclick: false },
-    catabolt: { buttons: [], wheel: false, names: { look: 'Look', fast: 'Fast' } }, // (shop, fast and the ammo slots are on screen)
+    catabolt: { drawTall: 480, tallBare: true, capUnder: true, tallStick: false, tallRclick: false, buttons: [], wheel: false, names: { look: 'Look', fast: 'Fast' } }, // (shop, fast and the ammo slots are on screen)
     tidebound: { drawTall: 960, buttons: ['a:fireL', 'a:fireR', 'a:dash', 'a:board', 'a:next'], tallButtons: ['a:next', 'a:fireL', 'a:fireR', 'a:dash', 'a:board', 'a:pick1', 'a:pick2', 'a:pick3'], rclick: false,
       names: { next: 'Fire both', fireL: 'Fire ◀', fireR: 'Fire ▶', dash: 'Full sail', board: 'Board', pick1: 'Pick 1', pick2: 'Pick 2', pick3: 'Pick 3' } },
-    dyeland: { stick: false, buttons: [], wheel: false, tallStick: true, tallRclick: false, moves: ['@curUp', '@curDown', '@curLeft', '@curRight'], tallButtons: ['a:drop', 'a:turnL', 'a:turnR', 'a:info', 'a:card1', 'a:card2', 'a:card3', 'a:card4', 'a:cardPrev', 'a:cardNext'],
+    dyeland: { drawTall: 448, tallBare: true, capUnder: true, stick: false, buttons: [], wheel: false, tallStick: true, tallRclick: false, moves: ['@curUp', '@curDown', '@curLeft', '@curRight'], tallButtons: ['a:drop', 'a:turnL', 'a:turnR', 'a:info', 'a:card1', 'a:card2', 'a:card3', 'a:card4', 'a:cardPrev', 'a:cardNext'],
       names: { cancel: 'Info', drop: 'Play', turnL: 'Turn ◀', turnR: 'Turn ▶', info: 'Info', card1: 'Card 1', card2: 'Card 2', card3: 'Card 3', card4: 'Card 4', cardPrev: 'Card ◀', cardNext: 'Card ▶' } }, // (sideways: drag on the cloth; upright: the stick moves the marker)
     honeycut: { drawTall: 500, capUnder: true, moves: ['@up', '@down', '@left', '@right'], stick: false, buttons: ['a:again'], rclick: false, wheel: false, names: { again: 'Restart', cut: 'Cut', flip: '90°', turnL: 'Turn ◀', turnR: 'Turn ▶' } }, // (drag on the cake turns the knife)
     kindlewyrm: { drawTall: 400, stick: false, buttons: ['a:charm'], rclick: false, names: { charm: 'Charm' } },
-    creasefall: { stick: false, buttons: ['a:fast', 'a:cancel', 'a:peek'], rclick: false, tallStick: true, tallButtons: ['a:ok', 'a:rally', 'a:cancel', 'a:fast', 'a:pick1', 'a:pick2', 'a:pick3', 'a:pick4', 'a:lineB', 'a:lineM', 'a:lineF', 'a:swap', 'a:skip', 'a:peek', 'a:speed', 'a:view'],
+    creasefall: { drawTall: 600, tallBare: true, capUnder: true, stick: false, buttons: ['a:fast', 'a:cancel', 'a:peek'], rclick: false, tallStick: true, tallButtons: ['a:ok', 'a:rally', 'a:cancel', 'a:fast', 'a:pick1', 'a:pick2', 'a:pick3', 'a:pick4', 'a:lineB', 'a:lineM', 'a:lineF', 'a:swap', 'a:skip', 'a:peek', 'a:speed', 'a:view'],
       names: { fast: 'Faster', cancel: 'Take back', peek: 'Peek', ok: 'Choose', rally: 'Rally', pick1: 'Page 1', pick2: 'Page 2', pick3: 'Page 3', pick4: 'Page 4', lineB: 'Back line', lineM: 'Middle', lineF: 'Front line', swap: 'New pages', skip: 'Skip', speed: 'Speed', view: 'View' } },
     underkeep: { drawTall: 400, tallBare: true, stick: false, buttons: ['a:quick'], tallStick: true, tallButtons: ['a:pick', 'a:melt', 'a:buy', 'a:drop', 'a:up1', 'a:up2', 'a:up3', 'a:quick', 'a:lookUp', 'a:lookDown'],
       names: { quick: 'Quick merge', pick: 'Pick up', melt: 'Melt', buy: 'Buy', drop: 'Drop', up1: 'Shelf', up2: 'Grips', up3: 'Barrow', lookUp: 'Look up', lookDown: 'Look down' } },
     sandjar: { drawTall: 500, stick: false, buttons: [], rclick: false, names: { choose: 'Pour / pick', drop: 'Put down' } }, // (every boost is on screen)
-    boltbrigade: { stick: false, buttons: ['a:again'], rclick: false, names: { again: 'Restart' } },
+    boltbrigade: { drawTall: 640, tallBare: true, stick: false, buttons: ['a:again'], rclick: false, names: { again: 'Restart' } },
     bilgeblade: { drawTall: 660, tap: 'aim', buttons: ['a:heavy', 'a:stab', 'a:roll', 'a:fire', 'a:pick', 'a:slow'], rclick: false, names: { swing: 'Slash', slow: 'Slow', fire: 'Fire' } }, // (a tap slashes)
     galaxyships: { aimStick: true, drawTall: 540, buttons: ['a:boost', 'a:front', 'a:auto', 'a:smart'], rclick: false, tallButtons: ['a:boost', 'a:front', 'a:auto', 'a:smart', 'a:st1', 'a:st2', 'a:st3', 'a:st4', 'a:st5', 'a:st6', 'a:st7', 'a:st8', 'a:secret2', 'a:br1', 'a:br2', 'a:br3', 'a:br4', 'a:stay', 'a:dock', 'a:map'],
       names: { front: 'Special', secret2: 'Mastery', st1: 'Regen', st2: 'Health', st3: 'Ram', st4: 'Shot speed', st5: 'Power', st6: 'Reload', st7: 'Thrust', st8: 'Capacity', br1: 'Ship 1', br2: 'Ship 2', br3: 'Ship 3', br4: 'Ship 4', stay: 'Keep ship', dock: 'Dock', map: 'Map', info: 'Info' } },
-    reefkeepers: { stick: false, buttons: [], rclick: false, tallButtons: ['a:cancel', 'a:net', 'a:speed', 'a:next', 'a:c1', 'a:c2', 'a:c3', 'a:c4', 'a:c5', 'a:c6', 'a:prev'],
+    reefkeepers: { drawTall: 480, tallBare: true, stick: false, buttons: [], rclick: false, tallButtons: ['a:cancel', 'a:net', 'a:speed', 'a:next', 'a:c1', 'a:c2', 'a:c3', 'a:c4', 'a:c5', 'a:c6', 'a:prev'],
       names: { cancel: 'Put down', net: 'Net', speed: '2× speed', next: 'Card ▶', prev: 'Card ◀', c1: 'Card 1', c2: 'Card 2', c3: 'Card 3', c4: 'Card 4', c5: 'Card 5', c6: 'Card 6' } },
-    moonblade: { buttons: ['a:punch', 'a:kick', 'a:block', 'a:weapon', 'a:throw', 'a:art'], rclick: false, names: { art: 'Shadow Art' } },
+    moonblade: { drawTall: 480, capUnder: true, buttons: ['a:punch', 'a:kick', 'a:block', 'a:weapon', 'a:throw', 'a:art'], rclick: false, names: { art: 'Shadow Art' } },
     inkknight: { drawTall: 720, buttons: ['a:jump'], names: { erase: 'Rub out' } }, // (tap a colour at the top to pick ink; Rub out arms the next touch)
   };
   T.TUNED = TUNED;
@@ -203,7 +203,7 @@
   }
   function hasStick() {
     const t = TUNED[gid] || {}, a = alt();
-    const enabled = a && a.stick != null ? a.stick : (t.tallStick && isTall() && !bare(t)) || t.stick !== false;
+    const enabled = a && a.stick != null ? a.stick : (t.tallStick && isTall() && !bare(t)) || (t.stick !== false && !(t.tallStick === false && isTall()));
     return enabled && moves().some(Boolean);
   }
   function hasWheel() {
@@ -305,6 +305,9 @@
     return { l: parseFloat(cs.paddingLeft) || 0, r: parseFloat(cs.paddingRight) || 0, t: parseFloat(cs.paddingTop) || 0, b: parseFloat(cs.paddingBottom) || 0 };
   }
   T.insets = insets;
+  T.full = () => !!def && T.active(); // (K11-W) the canvas covers the whole screen, edge to edge
+  // the strip under an upright picture that only ❚❚ and ••• need: low, but clear of the round corners and the home bar
+  const strip = (I) => (I.b ? 72 : 56);
   const phoneWide = () => innerWidth > innerHeight * 1.05 && innerHeight <= 540; // (a phone on its side; a tablet keeps the old way)
   // a side column's width: wide enough for a button, wider for the keypad and the builder (K11-L)
   const colW = (right) => { const w = Math.round(KP.clamp(BASE * 1.3 * (S().size / 100), 64, 96)), n = dirs().length;
@@ -315,13 +318,15 @@
   // (K11-P) upright, a game with many shortcut buttons gets a taller band, 40px a row of them, so they keep their size
   const gridRows = (id) => { const t = TUNED[id] || {}, n = t.aimStick || alt() || !t.tallButtons ? 0 : t.tallButtons.length - (t.tallButtons.length <= 6 ? t.tallButtons.length : 4); return n > 0 ? Math.ceil(n / 5) : 0; };
   // How much room the host keeps for the controls when it sizes the picture: sideways a column each side, past the notch.
+  // (K11-W) a short phone: a slightly lower band, so the picture stays taller than wide
+  const band = (I) => Math.max(BAND - 34, Math.min(BAND, Math.floor(innerHeight - I.t - I.b - innerWidth * 1.03)));
   T.reserve = (d, tallW, rows) => {
     if (typeof document !== 'undefined' && document.body) document.body.classList.toggle('t-bare', rows === -1 || rows === -4 || !!(d && !tallW && d.width >= d.height) || !!(d && TUNED[d.id] && TUNED[d.id].capUnder && !alt())); /* (a wide picture leaves lots of room under it) */ // (K11-T: a match with no controls: captions go under the picture there too)
     if (!d || d !== def || !T.active() || d.width < d.height) return null;
     const I = insets();
     if (phoneWide()) { const a = colW(false), b = colW(true), [l, r] = S().leftHanded ? [b, a] : [a, b]; return { x: I.l + I.r + l + r, y: 0, l: I.l + l, r: I.r + r }; } // (left-handed: the columns swap sides)
     // (K11-N) in the game's own menus only ❚❚ and ••• show, so the picture takes nearly all the screen
-    if (tallW && innerHeight > innerWidth * 1.05 && T.tallOk(d.id) && TUNED[d.id] && TUNED[d.id].drawTall && !(TUNED[d.id].aimStick && alt()) && !(rows < 0 && KP.host.inMatch && alt())) return { x: 0, y: I.t + I.b + (KP.host.inMatch && rows !== -1 ? (TUNED[d.id].aimStick ? BAND + 40 : BAND + (rows == null ? gridRows(d.id) : rows) * 40) : 64), tallW: typeof tallW === 'number' ? tallW : TUNED[d.id].drawTall };
+    if (tallW && innerHeight > innerWidth * 1.05 && T.tallOk(d.id) && TUNED[d.id] && TUNED[d.id].drawTall && !(TUNED[d.id].aimStick && alt()) && !(rows < 0 && KP.host.inMatch && alt())) return { x: 0, y: I.t + (KP.host.inMatch && rows !== -1 ? I.b + (TUNED[d.id].aimStick ? BAND + 40 : band(I) + (rows == null ? gridRows(d.id) : rows) * 40) : strip(I)), tallW: typeof tallW === 'number' ? tallW : TUNED[d.id].drawTall };
     return null;
   };
   function geo() {
@@ -329,8 +334,8 @@
     const I0 = insets(), pl = Math.max(I0.l, parseFloat(cs.paddingLeft) || 0), pr = Math.max(I0.r, parseFloat(cs.paddingRight) || 0), pt = Math.max(I0.t, parseFloat(cs.paddingTop) || 0), pb = Math.max(I0.b, parseFloat(cs.paddingBottom) || 0);
     const base = { left: r.left, top: r.top };
     if (isTall() && c) {
-      const y = Math.max(pt, c.offsetTop + c.offsetHeight + 6);
-      return Object.assign(base, { mode: 'tall', x: pl, y, w: Math.max(1, r.width - pl - pr), h: Math.max(1, r.height - pb - y) });
+      const y = Math.max(pt, c.getBoundingClientRect().bottom - r.top + 6), low = r.height - y < 90; // (low: only the corner buttons' strip)
+      return Object.assign(base, { mode: 'tall', x: pl, y, w: Math.max(1, r.width - pl - pr - (low && I0.b ? 10 : 0)), h: Math.max(1, r.height - (low ? I0.b ? 18 : 2 : pb) - y) });
     }
     const cr = c ? c.getBoundingClientRect() : null, bl = cr ? cr.left - r.left - pl : 0, br = cr ? r.right - pr - cr.right : 0; // (K11-M: the columns' own widths, past the notch)
     const bar = Math.min(bl, br), [barL, barR] = S().leftHanded ? [br, bl] : [bl, br]; // (barL / barR: the stick's column and the buttons' one, before a left-handed flip)
@@ -449,7 +454,7 @@
     const x = s.x + KP.clamp(u * s.w / 1000, width / 2 + 2, s.w - width / 2 - 2);
     const y = s.y + KP.clamp(p[1] * s.h / 1000, ht / 2 + 2, s.h - ht / 2 - 2);
     Object.assign(it.el.style, { width: width + 'px', height: ht + 'px', left: Math.round(x - width / 2) + 'px',
-      top: Math.round(y - ht / 2) + 'px', fontSize: (pill ? 12 : Math.max(9, Math.round(width * (it.kind === 'small' || it.label.length === 1 ? .36 : .19)))) + 'px' });
+      top: Math.round(y - ht / 2) + 'px', fontSize: (pill ? 12 : Math.max(width < 46 && /\w{6}/.test(it.label) ? 8 : 9, Math.round(width * (it.kind === 'small' || it.label.length === 1 ? .36 : .19)))) + 'px' });
     it.el.classList.toggle('t-pill', pill);
     it.cx = x; it.cy = y; it.r = width / 2;
     it.el.classList.toggle('t-hidden', !!p[3]);

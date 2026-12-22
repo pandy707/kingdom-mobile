@@ -96,7 +96,84 @@
     endBox = h('div', { class: 'game-overlay', hidden: true });
     screen.append(stage, hud, pauseBox, endBox);
     S.g = S.canvas.getContext('2d');
+    // (K11-W) on a phone the canvas is the whole screen and the game's own picture is a box in it: everybody who asks where
+    // the canvas is (the mouse, the fingers, the games) gets that box, so taps land where they did
+    const real = S.canvas.getBoundingClientRect.bind(S.canvas);
+    S.canvas.getBoundingClientRect = () => { const r = real(), b = S.box; return b ? new DOMRect(r.left + b.x, r.top + b.y, b.w, b.h) : r; };
+    bleedInto(S.g);
   }
+
+  /* ---------- (K11-W) no black edges on a phone ----------
+     The picture is laid out in a box clear of the notch and the controls, but what is behind it goes on to every edge of the
+     screen. A game's own backdrop (a fill as big as the picture, or a bar right across it) is simply made longer; a picture
+     as big as the box has its outermost line drawn out, soft, to the edges. ctx.bleed says how far the screen goes on each side,
+     in the game's own units, for a game that draws more of its world there. */
+  function bleedInto(g) {
+    const fill = g.fillRect.bind(g), clear = g.clearRect.bind(g), image = g.drawImage.bind(g), E = 1.5;
+    // the rectangle, made longer where it touches the box's edges (null: leave it as it is)
+    const longer = (x, y, w, h) => {
+      const B = S.bleed; if (!B || w < 0 || h < 0) return null;
+      const m = g.getTransform(); if (m.b || m.c || !(m.a > 0 && m.d > 0)) return null;
+      const V = S.view, k = S.scale, kx = m.a / k, ky = m.d / k, X = (m.e - S.ox) / k + x * kx, Y = (m.f - S.oy) / k + y * ky, X2 = X + w * kx, Y2 = Y + h * ky;
+      const near = S.bleedSlack || E, L = X <= near, R = X2 >= V.w - near, T = Y <= near, D = Y2 >= V.h - near && (Y <= near || B.b * k < 120 * (window.devicePixelRatio || 1)); // (a bar at the bottom is not drawn out over the whole room of the controls)
+      if (!(L && R) && !(T && D)) return null;
+      const l = L && (X2 > near) ? Math.max(0, X + B.l) : 0, r = R ? Math.max(0, V.w + B.r - X2) : 0, t = T ? Math.max(0, Y + B.t) : 0, b = D ? Math.max(0, V.h + B.b - Y2) : 0;
+      return { x: x - l / kx, y: y - t / ky, w: w + (l + r) / kx, h: h + (t + b) / ky, l, r, t, b, all: L && R && T && D };
+    };
+    g.fillRect = (x, y, w, h) => { const q = S.bleed && longer(x, y, w, h); if (!q) return fill(x, y, w, h); if (q.all && g.fillStyle !== '#000000' && !/^rgba/.test(g.fillStyle)) S.painted = true; /* (plain black is only the paper under a picture, a see-through colour only a shade over it) */ fill(q.x, q.y, q.w, q.h); };
+    g.clearRect = (x, y, w, h) => { const q = S.bleed && longer(x, y, w, h); if (!q) return clear(x, y, w, h); if (q.all && S.layer3d) S.painted = true; clear(q.x, q.y, q.w, q.h); };
+    g.drawImage = (...a) => {
+      image(...a);
+      if (!S.bleed || a.length === 3 && !a[0].width) return;
+      const [x, y, w, h] = a.length === 9 ? a.slice(5) : a.length === 5 ? a.slice(1) : [a[1], a[2], a[0].width, a[0].height];
+      const q = longer(x, y, w, h); if (q && q.all && !S.painted && g.globalAlpha === 1) { S.painted = true; if (q.l + q.r + q.t + q.b > 1) carryOn(image, fill); } // (nothing to add when the game's own picture is big enough)
+    };
+    S.carryOn = () => carryOn(image, fill);
+  }
+  let small = null; // (a little copy of the picture, so the carried-on edges come out soft)
+  function carryOn(image, fill) {
+    const g = S.g, c = S.canvas, x = S.ox, y = S.oy, w = Math.round(S.view.w * S.scale), h = Math.round(S.view.h * S.scale), l = x, r = c.width - x - w, t = y, b = c.height - y - h;
+    if (!(l > 0 || r > 0 || t > 0 || b > 0)) return;
+    if (!small) small = document.createElement('canvas');
+    const N = 14, sw = Math.max(8, Math.round(w / N)), sh = Math.max(8, Math.round(h / N));
+    if (small.width !== sw || small.height !== sh) { small.width = sw; small.height = sh; }
+    const q = small.getContext('2d'); q.imageSmoothingEnabled = true; q.drawImage(c, x, y, w, h, 0, 0, sw, sh);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = true;
+    g.beginPath(); g.rect(0, 0, c.width, c.height); g.rect(x, y, w, h); g.clip('evenodd');
+    // (squeezed along the edge too, so letters and stars near it do not leave stripes)
+    const soft = (sx, sy, sW, sH) => { if (sW === 1 && sH === 1) return; const n = 5; if (sH === 1) { q.drawImage(small, 0, sy, sw, 1, 0, sy, n, 1); q.drawImage(small, 0, sy, n, 1, 0, sy, sw, 1); } else { q.drawImage(small, sx, 0, 1, sh, sx, 0, 1, n); q.drawImage(small, sx, 0, 1, n, sx, 0, 1, sh); } };
+    if (t > 0) soft(0, 0, sw, 1); if (b > 0) soft(0, sh - 1, sw, 1); if (l > 0) soft(0, 0, 1, sh); if (r > 0) soft(sw - 1, 0, 1, sh);
+    // each side is the picture's own outermost line, drawn out softly to the edge of the screen (a mirror would show its words backwards)
+    const xs = [[0, x, 0, 1], [x, w, 0, sw], [x + w, r, sw - 1, 1]], ys = [[0, y, 0, 1], [y, h, 0, sh], [y + h, b, sh - 1, 1]];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      if (i === 1 && j === 1) continue;
+      const [dx, dw, sx, sW] = xs[i], [dy, dh, sy, sH] = ys[j]; if (dw > 0 && dh > 0) image(small, sx, sy, sW, sH, dx, dy, dw, dh);
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    // a wide gap fades to the line's one plain colour, so nothing in it leaves a long streak
+    const far = Math.round(90 * res0());
+    if (b > far || t > far) {
+      if (!fade1) { fade1 = document.createElement('canvas'); fade1.width = 1; fade1.height = 4; }
+      const f = fade1.getContext('2d'); f.clearRect(0, 0, 1, 4); f.imageSmoothingEnabled = true;
+      const sy = b > far ? sh - 1 : 0; q.drawImage(small, 0, sy, sw, 1, 0, sy, 2, 1); q.drawImage(small, 0, sy, 2, 1, 0, sy, 1, 1); f.drawImage(small, 0, sy, 1, 1, 0, 1, 1, 3); f.globalCompositeOperation = 'source-over';
+      if (b > far) image(fade1, 0, 0, 1, 2, 0, y + h, c.width, far * 1.2); if (b > far * 1.2) image(fade1, 0, 2, 1, 1, 0, y + h + far * 1.2 - 1, c.width, b - far * 1.2 + 1);
+    }
+    g.restore();
+  }
+  // a dark game's edges get a soft glow of its own colour, so on a phone they never look like black bars. [r,g,b, only in its menus]
+  const GLOW = { 'banner-war': [52, 34, 18, 1], lightline: [6, 34, 58], underkeep: [48, 28, 26], bilgeblade: [18, 34, 58], inkknight: [54, 38, 22, 1], galaxyships: [20, 12, 40], moonblade: [52, 16, 24], dyeland: [18, 26, 20] };
+  function glow() {
+    const c = GLOW[S.def.id]; if (!c || (c[3] && inMatch())) return;
+    const g = S.g, W = S.canvas.width, H = S.canvas.height, x = S.ox, y = S.oy, x2 = Math.round(x + S.view.w * S.scale), y2 = Math.round(y + S.view.h * S.scale), n = Math.round(44 * res0()), rgb = c[0] + ',' + c[1] + ',' + c[2];
+    const paint = (k, a, b, w, h) => { if (w <= 0 || h <= 0) return; k.addColorStop(0, 'rgba(' + rgb + ',0)'); k.addColorStop(1, 'rgba(' + rgb + ',1)'); g.fillStyle = k; g.fillRect(a, b, w, h); };
+    const keep = S.bleed; S.bleed = null; // (these are already real screen pixels)
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'lighter';
+    paint(g.createLinearGradient(0, y, 0, y - n), x, 0, x2 - x, y); paint(g.createLinearGradient(0, y2, 0, y2 + n), x, y2, x2 - x, H - y2);
+    paint(g.createLinearGradient(x, 0, x - n, 0), 0, y, x, y2 - y); paint(g.createLinearGradient(x2, 0, x2 + n, 0), x2, y, W - x2, y2 - y);
+    for (const [cx, cy, a, b, w, h] of [[x, y, 0, 0, x, y], [x2, y, x2, 0, W - x2, y], [x, y2, 0, y2, x, H - y2], [x2, y2, x2, y2, W - x2, H - y2]]) paint(g.createRadialGradient(cx, cy, 0, cx, cy, n), a, b, w, h);
+    g.restore(); S.bleed = keep;
+  }
+  let fade1 = null; const res0 = () => S.scale * S.view.w / Math.max(1, S.box ? S.box.w : S.view.w);
 
   function fit() {
     KP.input.forget();
@@ -106,6 +183,7 @@
     // and a game that draws tall (inst.tallNow) gets a picture rv.tallW wide and as tall as fits, while it plays upright
     const rv = KP.touch && KP.touch.reserve ? KP.touch.reserve(S.def, tallWanted(), tallRows()) : null;
     if (rv) { aw = Math.max(80, aw - (rv.x || 0)); ah = Math.max(80, ah - (rv.y || 0)); if (rv.tallW) { W = rv.tallW; H = Math.max(6, Math.round((rv.tallW * ah) / aw / 6) * 6); } }
+    const full = !!(KP.touch && KP.touch.full && KP.touch.full()); // (K11-W: a phone: the canvas is the whole screen)
     stage.style.paddingLeft = (rv && rv.l || 0) + 'px'; stage.style.paddingRight = (rv && rv.r || 0) + 'px'; // (K11-L: the picture sits between the columns)
     S.tallOn = !!(rv && rv.tallW); S.view = { w: W, h: H };
     if (KP.input.size) KP.input.size(W, H);
@@ -114,15 +192,25 @@
     const q = KP.settings.data().video.quality;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const res = q === 'low' ? 0.6 : q === 'medium' ? Math.min(dpr, 1.25) : dpr;
-    S.canvas.style.width = cw + 'px';
-    S.canvas.style.height = ch + 'px';
-    S.canvas.width = Math.max(1, Math.round(cw * res));
-    S.canvas.height = Math.max(1, Math.round(ch * res));
-    S.scale = S.canvas.width / W;
+    const iw = window.innerWidth, ih = window.innerHeight;
+    if (full) { // the box: between the columns and in the middle sideways, under the notch upright
+      const I = KP.touch.insets(), tall = KP.touch.isTall && KP.touch.isTall();
+      stage.style.paddingLeft = stage.style.paddingRight = '0px';
+      S.box = { x: Math.round(tall ? (iw - cw) / 2 : (rv && rv.l || 0) + (aw - cw) / 2), y: Math.round(tall ? I.t : Math.max(0, (ah - ch) / 2)), w: cw, h: ch };
+      S.scale = Math.round(cw * res) / W; S.ox = Math.round(S.box.x * res); S.oy = Math.round(S.box.y * res);
+      const u = cw / W; S.bleed = { l: S.box.x / u, t: S.box.y / u, r: Math.max(0, iw - S.box.x - cw) / u, b: Math.max(0, ih - S.box.y - ch) / u };
+    } else { S.box = S.bleed = null; S.ox = S.oy = 0; }
+    stage.classList.toggle('full', full);
+    const pw = full ? iw : cw, ph = full ? ih : ch;
+    S.canvas.style.width = pw + 'px';
+    S.canvas.style.height = ph + 'px';
+    S.canvas.width = Math.max(1, Math.round(pw * res));
+    S.canvas.height = Math.max(1, Math.round(ph * res));
+    if (!full) S.scale = S.canvas.width / W;
     S.canvas.style.imageRendering = S.def.pixelated || q === 'low' ? 'pixelated' : 'auto';
     if (S.layer3d) { // the 3D layer (if the game asked for one) sits under the game canvas, same size
-      S.layer3d.style.width = cw + 'px'; S.layer3d.style.height = ch + 'px';
-      S.layer3d.width = Math.max(1, Math.round(cw * res)); S.layer3d.height = Math.max(1, Math.round(ch * res));
+      S.layer3d.style.width = pw + 'px'; S.layer3d.style.height = ph + 'px';
+      S.layer3d.width = Math.max(1, Math.round(pw * res)); S.layer3d.height = Math.max(1, Math.round(ph * res));
     }
     if (S.inst && S.inst.onResize) safe('onResize');
     { const sub = document.getElementById('subtitles'); // (K11-M: upright on a phone the captions sit on the picture, not on the controls under it)
@@ -140,6 +228,7 @@
     try { S.inst[fn](a, b); } catch (e) { crash(e); }
   }
 
+  const NO_BLEED = Object.freeze({ l: 0, t: 0, r: 0, b: 0 });
   function makeCtx(def) {
     return {
       id: def.id,
@@ -148,6 +237,7 @@
       get g() { return S.g; },
       get width() { return S.view ? S.view.w : def.width; }, // (K11-M: can change while a game draws tall)
       get height() { return S.view ? S.view.h : def.height; },
+      get bleed() { return S.bleed || NO_BLEED; }, // (K11-W: how much further the screen goes past the picture, each side, in game units)
       get quality() { return KP.settings.data().video.quality; },
       get reduceMotion() { return KP.settings.data().video.reduceMotion; },
       palette: () => KP.palette(),
@@ -234,9 +324,12 @@
       render(alpha, dt) {
         if (!S.inst || !S.inst.render) return;
         if (KP.touch && KP.touch.reserve && (tallWanted() !== S.wantTall || (S.tallOn && inMatch() !== S.tallMatch))) { S.wantTall = tallWanted(); S.tallMatch = inMatch(); fit(); } // (K11-O: the controls' space is bigger in a match, so a tall picture is fitted again when one starts or ends) // (K11-M: a game drawing tall only while it plays)
-        S.g.setTransform(S.scale, 0, 0, S.scale, 0, 0);
+        S.g.setTransform(S.scale, 0, 0, S.scale, S.ox || 0, S.oy || 0);
         S.g.imageSmoothingEnabled = !S.def.pixelated;
+        S.painted = false;
         S.inst.render(alpha, dt);
+        if (S.bleed && !S.painted && !S.layer3d) S.carryOn(); // (K11-W: a game that drew no backdrop of its own)
+        if (S.bleed && !S.layer3d) glow();
       },
       onError: crash,
     });
