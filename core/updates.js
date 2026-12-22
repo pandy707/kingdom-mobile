@@ -4,6 +4,12 @@
 (function (KP) {
   'use strict';
   KP.UPDATES = [
+    { id: 'K11-T', date: '2026-12-21', title: 'Phones: Honeycut, Putt Soccer and Lightline made for upright', items: [
+      ['honeycut', 'Upright on a phone, the menu, the 40 levels, the bees and the result fill the screen, and the cake is drawn bigger.'],
+      ['puttsoccer', 'Upright, the pitch fills the screen, over twice as big as before, with a wide GO, Clear and ability buttons right under it.'],
+      ['lightline', 'Upright, the start screen fills the screen: one big card a bot level, and wide buttons for rivals and border.'],
+      ['tictactoe', 'Upright, the hint above the board no longer talks about keys.'],
+      ['hub', 'Upright, captions sit under the picture during play too in the games with a wide picture, so they no longer cover the action or the row of buttons there.'] ] },
     { id: 'K11-S', date: '2026-12-21', title: 'Phones: Tidebound, Ink Knight, Bilge Blade and Banner War screens made for upright', items: [
       ['tidebound', 'Upright on a phone, the port fills the screen: your ship on top, big part buttons under it, and a full page each for crew, rivals, relics, log and supplies.'],
       ['tidebound', 'Upright, the voyage chart fills the screen. Tap a stop to see what it is, then tap Sail there. Stop cards have one wide button a row.'],

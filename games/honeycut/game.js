@@ -1,7 +1,9 @@
 /* Honeycut - the screen: menu, the 40 levels, Endless, results, and every drawing. Rules: sim.js. Numbers: data.js. */
 (function () {
   'use strict';
-  const HC = window.HC, ID = 'honeycut', W = 960, H = 600, B = HC.BOX, TAU = Math.PI * 2;
+  const HC = window.HC, ID = 'honeycut', B = HC.BOX, TAU = Math.PI * 2;
+  let W = 960, H = 600; // (K11-T: taller than wide when a phone is held upright)
+  const slimW = (h, min) => Math.max(min, Math.round(h / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))); // (how wide to draw so a page h high fits)
   const kf = (s) => KP.input.fill(s, ID), cl = (v, a, b) => Math.max(a, Math.min(b, v));
   const INK = '#4a2a12', SOFT = '#8a6038', CREAM = '#fff6e2', HONEY = '#f2a516', RED = '#c43b32', SER = 'Georgia, "Palatino Linotype", serif';
   const F = (px, w) => (w || 700) + ' ' + px + 'px ' + SER;
@@ -105,7 +107,10 @@
     progress(save) { const P = HC.makeProgress({ get: save.get.bind(save), set() {} }); return P.total() || P.best() ? P.total() + ' of 120 stars' + (P.best() ? ' · Endless ' + P.best() : '') : 'New game'; },
 
     create(ctx) {
-      const inp = ctx.input, P = HC.makeProgress(ctx.save), bg = cloth(), tone = (f, d, type, v, o) => ctx.audio.tone(Object.assign({ freq: f, dur: d || 0.08, type: type || 'triangle', vol: v || 0.06 }, o));
+      const inp = ctx.input, P = HC.makeProgress(ctx.save), tone = (f, d, type, v, o) => ctx.audio.tone(Object.assign({ freq: f, dur: d || 0.08, type: type || 'triangle', vol: v || 0.06 }, o));
+      let bg = cloth(), V = { x: 0, y: 0, k: 1 }; // (V: where the table with the cake is drawn, and how big. Upright it is under the score.)
+      const tl = () => H > W, TOP = 170, world = (m) => ({ x: (m.x - V.x) / V.k, y: (m.y - V.y) / V.k, inside: m.inside, wheel: m.wheel });
+      function view() { if (!tl()) { V = { x: 0, y: 0, k: 1 }; return; } const k = Math.min((W - 8) / 730, (H - TOP - 6) / 580); V = { x: W / 2 - B.x * k, y: TOP + (H - TOP) / 2 - (B.y + 14) * k, k }; }
       let mode = 'menu', t = 0, at = 0, btns = [], Z = null, run = null, lvl = 0, res = null, saved = false, hold = 0, endT = 0, lost = false;
       let ang = 0, drag = null, kx = B.x, ky = B.y, keys = false, mx = -1, my = -1, parts = [], flying = [], pops = [], msg = '', msgT = 0, shake = 0, broken = null, near = 99, shown = 0;
       const met = () => { const a = ctx.save.get('met', []); return Array.isArray(a) ? a : []; };
@@ -117,7 +122,7 @@
       function begin(o) { // { level } or { endless }
         if (mode === 'play') write(); rematch = o; res = null; saved = false; lost = false; endT = 0; hold = 0.6; shown = 0; mode = 'play'; kx = B.x; ky = B.y; fresh();
         // Start the phone knife on the cake, not on the menu button just tapped.
-        if (KP.touch && KP.touch.active()) { keys = true; mx = inp.mouse.x; my = inp.mouse.y; }
+        if (KP.touch && KP.touch.active()) { keys = true; const m = world(inp.mouse); mx = m.x; my = m.y; }
         if (o.level) { lvl = o.level; run = null; Z = HC.level(lvl); } else { lvl = 0; run = HC.makeRun((Date.now() ^ (Math.random() * 1e9)) >>> 0); Z = run.Z; }
         ctx.audio.play('open'); const L = HC.LEVELS[lvl - 1], kinds = [...new Set(Z.bees.map((b) => b.kind))], news = kinds.filter((k) => !met().includes(k));
         if (news.length) { ctx.save.set('met', [...new Set(met().concat(news))]); const k = HC.BEES[news[news.length - 1]]; if (P.total() || news[0] !== 'bumble') ctx.say(k.name + ': ' + k.tip.toLowerCase() + '.', { speaker: 'Baker' }); }
@@ -152,9 +157,9 @@
         }
       }
       function tryCut(x, y) { const why = Z.why(x, y); if (why) { if (why !== 'Wait a moment') { say(why); tone(150, 0.08, 'square', 0.03); } return; } Z.start(x, y, ang); }
-      const point = () => (drag ? [drag.x, drag.y] : keys ? [kx, ky] : [inp.mouse.x, inp.mouse.y]);
+      const point = () => (drag ? [drag.x, drag.y] : keys ? [kx, ky] : [world(inp.mouse).x, world(inp.mouse).y]);
       function updPlay(dt) {
-        const mo = inp.mouse; for (const p of parts) { p.a -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 500 * dt; } parts = parts.filter((p) => p.a > 0); for (const f of flying) f.t += dt; flying = flying.filter((f) => f.t < 0.7); for (const p of pops) p.t += dt; pops = pops.filter((p) => p.t < 1); msgT = Math.max(0, msgT - dt); shake = Math.max(0, shake - dt * 20); if (broken && (broken.a -= dt * 1.6) <= 0) broken = null;
+        const mo = world(inp.mouse); for (const p of parts) { p.a -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 500 * dt; } parts = parts.filter((p) => p.a > 0); for (const f of flying) f.t += dt; flying = flying.filter((f) => f.t < 0.7); for (const p of pops) p.t += dt; pops = pops.filter((p) => p.t < 1); msgT = Math.max(0, msgT - dt); shake = Math.max(0, shake - dt * 20); if (broken && (broken.a -= dt * 1.6) <= 0) broken = null;
         const served = 100 - Z.left(); shown += (served - shown) * Math.min(1, dt * 7);
         if (lvl && inp.wasPressed('again') && endT < 0.8) { begin({ level: lvl }); return; }
         if (hold > 0) { hold -= dt; return; }
@@ -173,8 +178,21 @@
 
       /* ---------- buttons ---------- */
       const button = (label, x, y, w, h, fn, o) => btns.push(Object.assign({ label, x, y, w, h, fn }, o));
+      const resY = () => Math.round((H - 430) / 2); // (upright: the top of the result card)
       function layout() {
         btns = [];
+        if (tl()) { // (K11-T) held upright: big buttons under each other
+          const o = Math.max(0, Math.round((H - 800) / 2)), x = 40, w = W - 80;
+          if (mode === 'menu') { button('Levels', x, o + 566, w, 68, () => go('levels'), { big: 1, note: P.total() + ' of 120 stars' }); button('Endless', x, o + 646, w, 68, () => begin({ endless: true }), { big: 1, note: P.best() ? 'best ' + P.best() + ' · ' + P.cakes() + ' cakes' : 'cake after cake' }); button('The bees', x, o + 726, w, 60, () => go('bees'), { note: 'who they are' }); }
+          if (mode === 'levels') { const cw = (W - 40) / 5, ch = Math.min(86, (H - 240) / 8); HC.LEVELS.forEach((L, i) => button(String(L.n), 20 + (i % 5) * cw + 3, 76 + Math.floor(i / 5) * ch, cw - 6, ch - 8, () => { if (P.open(L.n)) begin({ level: L.n }); else { tone(150, 0.1, 'square', 0.04); say('Finish the one before first'); } }, { level: L.n, off: !P.open(L.n) })); }
+          if (mode === 'levels' || mode === 'bees') button('Back', 24, H - 76, w + 32, 56, () => go('menu'));
+          if (mode === 'result') {
+            const r = resY(), rx = W / 2 - 150;
+            if (lvl) { const n = lvl; if (Z.over && n < HC.LEVELS.length) button('Next cake', rx, r + 280, 300, 60, () => begin({ level: n + 1 }), { big: 1 }); else if (!Z.over) button('Try again', rx, r + 280, 300, 60, () => begin({ level: n }), { big: 1 }); if (Z.over) button('Same again', rx, r + 352, 144, 56, () => begin({ level: n })); button('Levels', Z.over ? rx + 156 : rx, r + 352, Z.over ? 144 : 300, 56, () => go('levels')); }
+            else { button('Bake again', rx, r + 280, 300, 60, () => begin({ endless: true }), { big: 1 }); button('Menu', rx, r + 352, 300, 56, () => go('menu')); }
+          }
+          if (at >= btns.length) at = 0; return;
+        }
         if (mode === 'menu') { button('Levels', 60, 270, 270, 62, () => go('levels'), { big: 1, note: P.total() + ' of 120 stars' }); button('Endless', 60, 346, 270, 62, () => begin({ endless: true }), { big: 1, note: P.best() ? 'best ' + P.best() + ' · ' + P.cakes() + ' cakes' : 'cake after cake' }); button('The bees', 60, 422, 270, 50, () => go('bees'), { note: 'who they are' }); }
         if (mode === 'levels') { HC.LEVELS.forEach((L, i) => button(String(L.n), 66 + (i % 8) * 106, 104 + Math.floor(i / 8) * 84, 94, 72, () => { if (P.open(L.n)) begin({ level: L.n }); else { tone(150, 0.1, 'square', 0.04); say('Finish the one before first'); } }, { level: L.n, off: !P.open(L.n) })); button('Back', 66, 540, 120, 40, () => go('menu')); }
         if (mode === 'bees') button('Back', 66, 540, 120, 40, () => go('menu'));
@@ -206,15 +224,37 @@
       const drawParts = () => { for (const p of parts) { g.globalAlpha = Math.min(1, p.a * 2); g.fillStyle = p.c; g.fillRect(p.x, p.y, p.r * 1.6, p.r * 1.6); } g.globalAlpha = 1; };
       let demo = null;
       function drawMenu() {
+        const up = tl(), o = up ? Math.max(0, Math.round((H - 800) / 2)) : 0;
         g.drawImage(bg, 0, 0); if (!demo) demo = HC.makeCake({ shape: 'round', bees: 'bwqd', goal: 0, seed: 11 });
-        g.save(); g.translate(60, 10); g.fillStyle = '#fffdf6'; g.beginPath(); g.ellipse(B.x, B.y + 26, 300, 285, 0, 0, TAU); g.fill(); g.strokeStyle = '#d8c8a6'; g.lineWidth = 4; g.stroke(); for (const p of demo.pieces) piece(g, p, false, low()); for (const b of demo.bees) bee(g, b, t, calm()); g.restore();
+        g.save(); if (up) { g.translate(W / 2, o + 352); g.scale(0.66, 0.66); g.translate(-B.x, -B.y - 20); } else g.translate(60, 10); g.fillStyle = '#fffdf6'; g.beginPath(); g.ellipse(B.x, B.y + 26, 300, 285, 0, 0, TAU); g.fill(); g.strokeStyle = '#d8c8a6'; g.lineWidth = 4; g.stroke(); for (const p of demo.pieces) piece(g, p, false, low()); for (const b of demo.bees) bee(g, b, t, calm()); g.restore();
+        if (up) { g.textAlign = 'center'; tx(g, 'Honeycut', W / 2, o + 64, 78, '#fff6e2', 'center', 900); g.lineWidth = 8; g.strokeStyle = '#fff6e2'; g.strokeText('Honeycut', W / 2, o + 64); tx(g, 'Honeycut', W / 2, o + 64, 78, '#b5560f', 'center', 900); tx(g, 'Share the cake. Mind the bees.', W / 2, o + 122, 22, INK, 'center', 400); drawBtns(); return; }
         tx(g, 'Honeycut', 62, 120, 78, '#fff6e2', 'left', 900); g.lineWidth = 8; g.strokeStyle = '#fff6e2'; g.strokeText('Honeycut', 62, 120); tx(g, 'Honeycut', 62, 120, 78, '#b5560f', 'left', 900); tx(g, 'Share the cake. Mind the bees.', 66, 184, 21, INK, 'left', 400); drawBtns();
         tx(g, kf('[[pad:{up+down+left+right} and {cut}, or the mouse|Stick or d-pad, and {place}]]'), 62, 560, 14, SOFT, 'left', 400);
       }
-      function drawLevels() { g.drawImage(bg, 0, 0); panel(40, 22, W - 80, 560); tx(g, 'Levels', 66, 62, 36, '#b5560f'); star(g, W - 170, 60, 14, true); tx(g, P.total() + ' / 120', W - 146, 61, 22, INK); drawBtns(); const b = btns[at]; if (b && b.level && !b.off) { const L = HC.LEVELS[b.level - 1]; tx(g, L.n + '. ' + L.name, 210, 550, 20, INK); tx(g, 'Leave ' + L.goal + '% or less · par ' + HC.PAR[L.n - 1] + ' cuts' + (L.stale ? ' · stale' : ''), 210, 572, 14, SOFT, 'left', 400); [...L.bees].forEach((c, i) => { const k = HC.KEYS[c]; bee(g, { kind: k, r: Math.min(15, HC.BEES[k].r * 0.8 + 2), x: 640 + i * 44, y: 556, a: 0, ph: i, nap: 0 }, t, calm()); }); } else if (msgT > 0) tx(g, msg, 210, 560, 18, RED); }
-      function drawBees() { g.drawImage(bg, 0, 0); panel(40, 22, W - 80, 560); tx(g, 'The bees', 66, 62, 36, '#b5560f'); Object.keys(HC.BEES).forEach((k, i) => { const K = HC.BEES[k], x = 66 + (i % 2) * 420, y = 112 + Math.floor(i / 2) * 138; g.fillStyle = '#fdeecb'; rr(g, x, y, 404, 122, 12); g.fill(); bee(g, { kind: k, r: K.r * 1.5, x: x + 70, y: y + 64, a: 0, ph: i, nap: 0 }, t, calm()); tx(g, K.name, x + 140, y + 44, 25, INK); tx(g, K.tip, x + 140, y + 80, 17, SOFT, 'left', 400); }); drawBtns(); }
+      function levelsTall() {
+        g.drawImage(bg, 0, 0); panel(8, 8, W - 20, H - 24); tx(g, 'Levels', 26, 44, 34, '#b5560f'); star(g, W - 134, 42, 14, true); tx(g, P.total() + ' / 120', W - 112, 43, 22, INK); drawBtns();
+        const b = btns[at] && btns[at].level && !btns[at].off ? btns[at] : btns[P.next() - 1], y = H - 138;
+        if (msgT > 0) tx(g, msg, W / 2, y + 22, 20, RED, 'center'); else if (b && b.level) { const L = HC.LEVELS[b.level - 1]; tx(g, L.n + '. ' + L.name, 26, y + 6, 21, INK); tx(g, 'Leave ' + L.goal + '% or less · par ' + HC.PAR[L.n - 1] + ' cuts' + (L.stale ? ' · stale' : ''), 26, y + 36, 17, SOFT, 'left', 400); }
+      }
+      function beesTall() {
+        g.drawImage(bg, 0, 0); panel(8, 8, W - 20, H - 24); tx(g, 'The bees', 26, 44, 34, '#b5560f'); const s = Math.min(122, (H - 170) / 6);
+        Object.keys(HC.BEES).forEach((k, i) => { const K = HC.BEES[k], y = 76 + i * s; g.fillStyle = '#fdeecb'; rr(g, 24, y, W - 52, s - 10, 12); g.fill(); bee(g, { kind: k, r: K.r * 1.5, x: 88, y: y + s / 2, a: 0, ph: i, nap: 0 }, t, calm()); tx(g, K.name, 156, y + s / 2 - 22, 25, INK); tx(g, K.tip, 156, y + s / 2 + 12, 19, SOFT, 'left', 400); }); drawBtns();
+      }
+      function drawLevels() { if (tl()) { levelsTall(); return; } g.drawImage(bg, 0, 0); panel(40, 22, W - 80, 560); tx(g, 'Levels', 66, 62, 36, '#b5560f'); star(g, W - 170, 60, 14, true); tx(g, P.total() + ' / 120', W - 146, 61, 22, INK); drawBtns(); const b = btns[at]; if (b && b.level && !b.off) { const L = HC.LEVELS[b.level - 1]; tx(g, L.n + '. ' + L.name, 210, 550, 20, INK); tx(g, 'Leave ' + L.goal + '% or less · par ' + HC.PAR[L.n - 1] + ' cuts' + (L.stale ? ' · stale' : ''), 210, 572, 14, SOFT, 'left', 400); [...L.bees].forEach((c, i) => { const k = HC.KEYS[c]; bee(g, { kind: k, r: Math.min(15, HC.BEES[k].r * 0.8 + 2), x: 640 + i * 44, y: 556, a: 0, ph: i, nap: 0 }, t, calm()); }); } else if (msgT > 0) tx(g, msg, 210, 560, 18, RED); }
+      function drawBees() { if (tl()) { beesTall(); return; } g.drawImage(bg, 0, 0); panel(40, 22, W - 80, 560); tx(g, 'The bees', 66, 62, 36, '#b5560f'); Object.keys(HC.BEES).forEach((k, i) => { const K = HC.BEES[k], x = 66 + (i % 2) * 420, y = 112 + Math.floor(i / 2) * 138; g.fillStyle = '#fdeecb'; rr(g, x, y, 404, 122, 12); g.fill(); bee(g, { kind: k, r: K.r * 1.5, x: x + 70, y: y + 64, a: 0, ph: i, nap: 0 }, t, calm()); tx(g, K.name, x + 140, y + 44, 25, INK); tx(g, K.tip, x + 140, y + 80, 17, SOFT, 'left', 400); }); drawBtns(); }
+      function infoTall() { // (K11-T) upright: the same facts, over the table
+        const L = HC.LEVELS[lvl - 1], kn = L ? HC.KNIVES - Z.hits : run.knives, need = 100 - Z.goal, x = 26, y = 78, w = W - 52, h = 38;
+        panel(8, 8, W - 20, TOP - 24); tx(g, L ? 'Level ' + L.n : 'Endless', 26, 34, 26, '#b5560f'); tx(g, L ? L.name : 'Cake ' + run.n, 26, 61, 18, INK, 'left', 400);
+        for (let i = 0; i < HC.KNIVES; i++) knife(g, W - 130 + i * 46, 44, 20, i < kn);
+        g.fillStyle = 'rgba(255,255,255,.75)'; rr(g, x, y, w, h, 14); g.fill(); g.save(); g.clip(); g.fillStyle = HONEY; g.fillRect(x, y, w * cl(shown / 100, 0, 1), h); g.restore(); g.strokeStyle = '#a9b8bd'; g.lineWidth = 2.5; rr(g, x, y, w, h, 14); g.stroke();
+        const nx = x + w * need / 100; g.strokeStyle = RED; g.lineWidth = 3; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(nx, y - 5); g.lineTo(nx, y + h + 5); g.stroke(); g.setLineDash([]);
+        tx(g, 'Served ' + Math.floor(shown + 0.01) + '% of ' + need + '%', x + 14, y + h / 2 + 1, 21, INK);
+        if (L) { tx(g, 'Cuts ' + Z.cuts + ' · par ' + HC.PAR[lvl - 1], 26, 132, 19, Z.cuts > HC.PAR[lvl - 1] ? RED : INK); for (let k = 0; k < 3; k++) star(g, W - 106 + k * 34, 131, 13, P.stars(lvl) >> k & 1); }
+        else { tx(g, String(run.score), 26, 132, 26, INK, 'left', 900); tx(g, Z.hurry > 1.02 ? 'The bees hurry!' : 'best ' + Math.max(P.best(), run.score), W - 30, 132, 18, Z.hurry > 1.02 ? RED : SOFT, 'right'); }
+        if (msgT > 0) { g.globalAlpha = Math.min(1, msgT * 3); g.font = F(19); const mw = g.measureText(msg).width + 36; g.fillStyle = 'rgba(60,30,10,.86)'; rr(g, W / 2 - mw / 2, H - 46, mw, 38, 18); g.fill(); tx(g, msg, W / 2, H - 26, 19, CREAM, 'center'); g.globalAlpha = 1; }
+      }
       function drawPlay() {
-        g.drawImage(bg, 0, 0); g.save(); if (shake) g.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+        g.drawImage(bg, 0, 0); g.save(); if (tl()) { g.translate(V.x, V.y); g.scale(V.k, V.k); } if (shake) g.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
         const pop = hold > 0 && !calm() ? 1 - Math.pow(cl(hold / 0.6, 0, 1), 3) * 0.12 : 1; g.translate(B.x, B.y); g.scale(pop, pop); g.translate(-B.x, -B.y);
         g.fillStyle = '#fffdf6'; g.strokeStyle = '#d8c8a6'; g.lineWidth = 4; g.beginPath(); g.ellipse(B.x, B.y + 14, 362, 284, 0, 0, TAU); g.fill(); g.stroke(); g.lineWidth = 1.5; g.beginPath(); g.ellipse(B.x, B.y + 14, 342, 266, 0, 0, TAU); g.stroke();
         for (const f of flying) { const k = f.t / 0.7; g.globalAlpha = 1 - k; g.save(); g.translate(f.dx * k * k * 160, f.dy * k * k * 160 - Math.sin(k * 3.14) * 20); piece(g, f.P, f.stale, true); g.restore(); } g.globalAlpha = 1;
@@ -227,6 +267,7 @@
         for (const b of Z.bees.slice().sort((a, b2) => a.y - b2.y)) bee(g, b, t, calm()); drawParts();
         for (const p of pops) { if (p.t < 0) continue; g.globalAlpha = Math.min(1, (1 - p.t) * 2); const y = p.y - p.t * 34; g.font = F(p.big ? 30 : 22); g.textAlign = 'center'; g.lineWidth = 5; g.strokeStyle = CREAM; g.strokeText(p.s, p.x, y); tx(g, p.s, p.x, y, p.big ? 30 : 22, p.big ? RED : INK, 'center'); } g.globalAlpha = 1; g.restore();
         // the side: what it is, the knives, the jar
+        if (tl()) { infoTall(); return; }
         panel(14, 14, 190, 572); const L = HC.LEVELS[lvl - 1]; tx(g, L ? 'Level ' + L.n : 'Endless', 109, 42, 26, '#b5560f', 'center'); tx(g, L ? L.name : 'Cake ' + run.n, 109, 70, 17, INK, 'center', 400);
         const kn = L ? HC.KNIVES - Z.hits : run.knives; for (let i = 0; i < HC.KNIVES; i++) knife(g, 63 + i * 48, 110, 19, i < kn);
         const jx = 49, jy = 180, jw = 120, jh = 260, need = 100 - Z.goal, lv = cl(shown / 100, 0, 1); g.fillStyle = 'rgba(255,255,255,.75)'; rr(g, jx, jy, jw, jh, 22); g.fill(); g.save(); g.clip(); const gr = g.createLinearGradient(jx, 0, jx + jw, 0); gr.addColorStop(0, '#ffc64a'); gr.addColorStop(0.5, '#f2a516'); gr.addColorStop(1, '#c97808'); g.fillStyle = gr; const top = jy + jh * (1 - lv); g.beginPath(); g.moveTo(jx, jy + jh); for (let x = 0; x <= jw; x += 8) g.lineTo(jx + x, top + (calm() ? 0 : Math.sin(x * 0.07 + t * 3) * 2.5)); g.lineTo(jx + jw, jy + jh); g.closePath(); g.fill(); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(jx + 12, jy, 12, jh); g.restore(); g.strokeStyle = '#a9b8bd'; g.lineWidth = 3; rr(g, jx, jy, jw, jh, 22); g.stroke(); g.fillStyle = '#b5560f'; rr(g, jx + 8, jy - 22, jw - 16, 22, 6); g.fill();
@@ -235,9 +276,9 @@
         if (msgT > 0) { g.globalAlpha = Math.min(1, msgT * 3); g.font = F(19); const w = g.measureText(msg).width + 36; g.fillStyle = 'rgba(60,30,10,.86)'; rr(g, B.x - w / 2, 548, w, 36, 18); g.fill(); tx(g, msg, B.x, 567, 19, CREAM, 'center'); g.globalAlpha = 1; }
       }
       function drawResult() {
-        drawPlay(); g.fillStyle = 'rgba(60,30,10,.45)'; g.fillRect(0, 0, W, H); panel(280, 110, 400, 420, 20);
+        drawPlay(); g.fillStyle = 'rgba(60,30,10,.45)'; g.fillRect(0, 0, W, H); g.save(); if (tl()) g.translate(W / 2 - 480, resY() - 120); panel(280, 110, 400, tl() ? 440 : 420, 20);
         if (lvl) { const won = Z.over; tx(g, won ? 'Served!' : 'No knives left', 480, 166, 42, won ? '#b5560f' : RED, 'center', 900); tx(g, 'Level ' + lvl + ' · ' + HC.LEVELS[lvl - 1].name, 480, 208, 19, INK, 'center', 400); if (won) { for (let k = 0; k < 3; k++) star(g, 480 + (k - 1) * 76, 270, 30, res.bits >> k & 1); ['done', Z.hits ? 'lost ' + Z.hits : 'no knife lost', Z.cuts + ' / ' + HC.PAR[lvl - 1] + ' cuts'].forEach((s, k) => tx(g, s, 480 + (k - 1) * 104, 320, 15, SOFT, 'center', 400)); if (lvl === HC.LEVELS.length) tx(g, 'That was the last cake!', 480, 360, 18, RED, 'center'); } else tx(g, Math.floor(100 - Z.left()) + '% served, ' + (100 - Z.goal) + '% needed', 480, 280, 21, INK, 'center'); } else { tx(g, res.best ? 'A new best!' : 'The kitchen is closed', 480, 166, 32, res.best ? '#b5560f' : RED, 'center', 900); tx(g, String(run.score), 480, 240, 64, INK, 'center', 900); tx(g, run.cakes + (run.cakes === 1 ? ' cake' : ' cakes') + ' · biggest piece ' + Math.round(run.best) + '%', 480, 300, 18, SOFT, 'center', 400); tx(g, 'best ' + P.best(), 480, 336, 18, SOFT, 'center', 400); }
-        drawBtns(); drawParts();
+        g.restore(); drawBtns(); if (!tl()) drawParts();
       }
 
       layout(); if (rematch) begin(rematch);
@@ -246,6 +287,8 @@
         render() { g = ctx.g; g.globalAlpha = 1; g.setLineDash([]); if (mode === 'menu') drawMenu(); else if (mode === 'levels') drawLevels(); else if (mode === 'bees') drawBees(); else if (mode === 'result') drawResult(); else drawPlay(); },
         touchIdle: () => (mode === 'play' && lvl ? [] : ['again']), // (K11-I: phone buttons that can't do anything now fade out)
         touchCancel(code) { if (drag && (!code || code === '@place')) { ang = drag.ang; drag = null; } },
+        tallNow: () => (mode === 'play' ? 500 : slimW(880, 500)),
+        onResize() { if (!(ctx.width > 0 && ctx.height > 0)) return; W = ctx.width; H = ctx.height; bg = cloth(); view(); layout(); const m = world(inp.mouse); mx = m.x; my = m.y; },
         inMatch: () => mode === 'play', back() { const m = lvl ? 'levels' : 'menu'; go(m); }, onPause() { drag = null; }, onResume() { if (mode === 'play') hold = Math.max(hold, 0.4); },
         padSpots: () => (mode === 'play' ? null : btns.map((b) => ({ x: b.x, y: b.y, w: b.w, h: b.h }))),
         dev: () => (mode === 'play' ? [
@@ -254,7 +297,7 @@
           { label: 'Send the bees to sleep', info: 'this cake only', fn: () => { for (const b of Z.bees) b.v = 0; return 'Zzz'; } },
         ] : [{ label: 'Open every level', info: 'one star each', fn: () => { ctx.save.set('levels', P.levels().map((s) => s | 1)); layout(); return 'All 40 open'; } }]),
         get test() { return { get Z() { return Z; }, get run() { return run; }, get mode() { return mode; }, get btns() { return btns; }, get at() { return at; }, get ang() { return ang; }, get res() { return res; }, get hold() { return hold; }, P, begin, go }; },
-        destroy() { if (mode === 'play') write(); },
+        destroy() { if (mode === 'play') write(); W = 960; H = 600; },
       };
     },
   });

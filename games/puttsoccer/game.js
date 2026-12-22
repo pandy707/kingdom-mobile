@@ -4,14 +4,16 @@
   'use strict';
   const kl = (a, short) => KP.input.label(a, 'puttsoccer', short), kf = (str) => KP.input.fill(str, 'puttsoccer'); // (K5-I: the keys you really play with)
   const PS = window.PS;
-  const W = 960, H = 540, F = PS.FIELD;
+  const F = PS.FIELD;
+  let W = 960, H = 540; // (K11-T: taller than wide when a phone is held upright)
+  const slimW = (h, min) => Math.max(min, Math.round(h / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))); // (how wide to draw so a page h high fits)
   const RED = '#e5484d', BLUE = '#2fa7e8', INK = '#3b2a1a';
   const FONT = (px, w) => (w || 800) + ' ' + px + 'px "Segoe UI", system-ui, sans-serif';
   const LEVEL_NAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' }, LEVEL_COL = { easy: '#3aa655', medium: '#e8930c', hard: RED };
   const PULL = 130; // px of pull for a full-power flick
   // Field layout. 'vertical' (the default) turns the pitch so the goals are at the top and bottom of the screen
   // (yours at the bottom). The rules still use the same left-to-right field; only the picture is turned.
-  const VK = 0.56; // how big the turned pitch is drawn (it has to fit the screen's height)
+  let VK = 0.56, CX = 480, CY = 270; // how big the turned pitch is drawn (it has to fit the screen's height)
   const LAYOUTS = ['vertical', 'horizontal'];
 
   function text(g, s, x, y, font, col, align) { g.font = font; g.fillStyle = col; g.textAlign = align || 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y); }
@@ -90,11 +92,13 @@
       let pitch = PS.PITCHES[ctx.save.get('pitch')] ? ctx.save.get('pitch') : 'meadow';
       const rec = Object.assign({}, ctx.save.get('rec', {}));
       let layout = LAYOUTS.includes(ctx.save.get('layout')) ? ctx.save.get('layout') : 'vertical';
-      const vert = () => layout === 'vertical';
+      const tl = () => H > W, vert = () => tl() || layout === 'vertical'; // (held upright, the pitch always stands up too)
+      const under = () => (mode === 'ability' ? 138 : 74); // (upright: the room under the pitch for GO, Clear and the abilities)
+      function view() { if (!tl()) { VK = 0.56; CX = 480; CY = 270; return; } const h = H - 100 - under(); VK = Math.min(h / 910, (W - 12) / 468); CX = W / 2; CY = 100 + h / 2; }
       // screen point -> field point (the mouse), and the turn used when drawing the field
       let stickPull = 0; // (K5-Q) how far the right stick was pulled
-      const toWorld = (x, y) => (vert() ? { x: 480 - (y - 270) / VK, y: 278 + (x - 480) / VK } : { x, y });
-      function worldView(gx) { if (vert()) { gx.translate(480, 270); gx.rotate(-Math.PI / 2); gx.scale(VK, VK); gx.translate(-480, -278); } }
+      const toWorld = (x, y) => (vert() ? { x: 480 - (y - CY) / VK, y: 278 + (x - CX) / VK } : { x, y });
+      function worldView(gx) { if (vert()) { gx.translate(CX, CY); gx.rotate(-Math.PI / 2); gx.scale(VK, VK); gx.translate(-480, -278); } }
       let mode = PS.MODES.includes(ctx.save.get('mode')) ? ctx.save.get('mode') : 'normal';
       let g = null, grab = null, sel = null, botPlan = null, botT = 0, banner = null, nextFirst = 'red';
       // play together (both sides at once) or take turns: Settings \u203a Gameplay \u203a Putt Soccer (K2-M)
@@ -116,7 +120,7 @@
         ctx.save.set('mode', mode);
         const together = playStyle() === 'together';
         g = PS.create({ size: { red: sizes.red, blue: sizes.blue }, pitch, mode, play: playStyle(), first: together ? 'red' : nextFirst }); if (!together) nextFirst = PS.other(nextFirst);
-        screen = 'play'; clearPlan(); botPlan = null; botT = 1.1; redPlan = null;
+        screen = 'play'; view(); clearPlan(); botPlan = null; botT = 1.1; redPlan = null;
         banner = together ? { s: 'Both sides play at once!', t: 0, life: 1.6 } : { s: (g.turn === 'red' ? (vs === 'bot' ? 'You' : 'Red') : vs === 'bot' ? 'The bot' : 'Blue') + ' kick off', t: 0, life: 1.4 };
         ctx.say('First to ' + PS.RULES.goals + ' goals! Aim your discs, then press GO.' + (mode === 'ability' ? ' Abilities are on.' : ''), { speaker: 'Ref' });
       }
@@ -297,7 +301,7 @@
       /* ---------- drawing ---------- */
       function pitchArt(gx) {
         const P = PS.PITCHES[g ? g.pitch : pitch], ice = (g ? g.pitch : pitch) === 'ice';
-        gx.fillStyle = ice ? '#7fa7c2' : '#5ea9cf'; gx.fillRect(-W, -H, W * 3, H * 3);
+        gx.fillStyle = ice ? '#7fa7c2' : '#5ea9cf'; gx.fillRect(-960, -540, 2880, 1620);
         gx.fillStyle = '#fff'; rr(gx, F.x0 - 12, F.y0 - 12, F.x1 - F.x0 + 24, F.y1 - F.y0 + 24, 8); gx.fill();
         for (let i = 0; i < 10; i++) { gx.fillStyle = ice ? (i % 2 ? '#dff1fb' : '#e9f7ff') : i % 2 ? '#4fae45' : '#56b84b'; gx.fillRect(F.x0 + (i * (F.x1 - F.x0)) / 10, F.y0, (F.x1 - F.x0) / 10 + 1, F.y1 - F.y0); }
         gx.strokeStyle = ice ? '#c2564f' : '#fff'; gx.lineWidth = 4;
@@ -349,13 +353,45 @@
         rr(gx, x, y, w, h, 12); gx.fillStyle = on === false ? '#eadbc8' : col; gx.fill();
         if (hov) { gx.lineWidth = 3; gx.strokeStyle = on === false ? INK : '#fff'; gx.stroke(); }
         const tc = on === false ? INK : '#fff';
-        if (sub) { text(gx, sub, x + w / 2, y + h / 2 - 11, FONT(11, 800), on === false ? '#8a7356' : 'rgba(255,255,255,.85)'); text(gx, label, x + w / 2, y + h / 2 + 9, FONT(20, 900), tc); }
+        if (sub) { text(gx, sub, x + w / 2, y + h / 2 - 11, FONT(tl() ? 13 : 11, 800), on === false ? '#8a7356' : 'rgba(255,255,255,.85)'); text(gx, label, x + w / 2, y + h / 2 + 9, FONT(20, 900), tc); }
         else text(gx, label, x + w / 2, y + h / 2, FONT(15, 900), tc);
         hits.push({ x, y, w, h, label, fn });
       }
+      function face(gx, x, y, k) {
+        gx.save(); gx.translate(x, y); gx.scale(k, k);
+        gx.fillStyle = INK; gx.beginPath(); gx.arc(0, 0, 46, 0, 6.283); gx.fill();
+        gx.fillStyle = LEVEL_COL[level]; gx.beginPath(); gx.arc(0, 0, 40, 0, 6.283); gx.fill();
+        gx.fillStyle = INK; gx.beginPath(); gx.arc(-13, -6, 6, 0, 6.283); gx.arc(13, -6, 6, 0, 6.283); gx.fill();
+        gx.strokeStyle = INK; gx.lineWidth = 4; gx.lineCap = 'round'; gx.beginPath();
+        if (level === 'easy') gx.arc(0, 5, 13, 0.25, Math.PI - 0.25); else if (level === 'medium') { gx.moveTo(-11, 15); gx.lineTo(11, 15); } else { gx.arc(0, 24, 13, Math.PI + 0.35, -0.35); gx.moveTo(-22, -20); gx.lineTo(-8, -14); gx.moveTo(22, -20); gx.lineTo(8, -14); }
+        gx.stroke(); gx.restore();
+      }
+      const steps = (gx, x, y, s, team, label, col, w) => { // discs a side: - n +
+        text(gx, label, x + w / 2, y - 10, FONT(13, 900), '#8a7356');
+        button(gx, x, y, s, s, '−' + (team === 'red' ? '' : '\u200b'), col, () => setSize(team, -1), null, sizes[team] > 1);
+        text(gx, sizes[team] + (sizes[team] === 1 ? ' disc' : ' discs'), x + w / 2, y + s / 2, FONT(17, 900), INK);
+        button(gx, x + w - s, y, s, s, '+' + (team === 'red' ? '' : '\u200b'), col, () => setSize(team, 1), null, sizes[team] < 5);
+      };
+      function cardTall(gx) { // (K11-T) held upright: the same card, in one column
+        const o = Math.max(0, Math.round((H - 858) / 2)), c = W / 2, x = 24, w = W - 48, two = (w - 10) / 2, three = (w - 20) / 3, head = (s, y) => text(gx, s, c, o + y, FONT(13, 900), '#8a7356'), note = (s, y) => text(gx, s, c, o + y, FONT(14, 700), '#6e5638');
+        text(gx, 'PUTT SOCCER', c, o + 34, FONT(42, 900), '#fff'); text(gx, 'Pull back your discs like slingshots, then press GO.', c, o + 72, FONT(16, 700), '#fff');
+        text(gx, 'First to ' + PS.RULES.goals + ' goals (or the most after ' + (playStyle() === 'together' ? PS.RULES.rounds + ' rounds).' : PS.RULES.turns + ' turns each).'), c, o + 98, FONT(15, 700), '#ffe58a');
+        rr(gx, 10, o + 118, W - 20, 732, 22); gx.fillStyle = '#fbe9d7'; gx.fill();
+        head('MATCH', 138); button(gx, x, o + 150, two, 50, 'Normal', '#3aa655', () => { mode = 'normal'; ctx.save.set('mode', mode); tone(520); }, null, mode === 'normal'); button(gx, x + two + 10, o + 150, two, 50, 'Ability', '#8e5bb5', () => { mode = 'ability'; ctx.save.set('mode', mode); tone(660); }, null, mode === 'ability');
+        note(mode === 'ability' ? 'Power Shot, Anchor, Giant and Freeze.' : 'Just discs and a ball.', 217);
+        button(gx, x, o + 232, two, 50, 'Together', '#d0702a', () => { KP.settings.set('gameplay.psPlay', 'together'); tone(520); }, null, playStyle() === 'together'); button(gx, x + two + 10, o + 232, two, 50, 'Take turns', '#d0702a', () => { KP.settings.set('gameplay.psPlay', 'turns'); tone(620); }, null, playStyle() === 'turns');
+        head('PITCH', 306); PS.PITCH_LIST.forEach((id, i) => button(gx, x + i * (three + 10), o + 318, three, 50, PS.PITCHES[id].name, INK, () => { pitch = id; tone(520); }, null, pitch === id));
+        note(pitch === 'castle' ? 'Stone posts to bounce off.' : pitch === 'ice' ? 'Very slippery: everything slides far.' : 'A plain green pitch.', 386);
+        face(gx, c - 96, o + 434, 0.72); text(gx, 'BOT: ' + LEVEL_NAME[level].toUpperCase(), c - 46, o + 435, FONT(25, 900), LEVEL_COL[level], 'left');
+        PS.LEVELS.forEach((lv, i) => button(gx, x + i * (three + 10), o + 478, three, 50, LEVEL_NAME[lv], LEVEL_COL[lv], () => { level = lv; tone(440 + i * 110); }, null, level === lv));
+        steps(gx, x, o + 566, 52, 'red', 'YOUR DISCS', RED, two); steps(gx, x + two + 10, o + 566, 52, 'blue', 'THEIR DISCS', BLUE, two);
+        const r = rec[recKey()]; note(r ? 'Your record here: ' + r.w + ' won · ' + r.l + ' lost · ' + r.d + ' drawn' : 'No games against this bot here yet', 648);
+        button(gx, x, o + 670, w, 78, 'BOT', '#f0a020', () => start('bot'), 'PLAY vs'); button(gx, x, o + 762, w, 74, 'FRIEND', '#8e5bb5', () => start('friend'), 'PLAY vs (same phone)');
+      }
       function drawCard(gx) {
         gx.save(); worldView(gx); pitchArt(gx); gx.restore();
-        gx.fillStyle = 'rgba(20,40,60,.45)'; gx.fillRect(0, 0, W, H);
+        gx.fillStyle = tl() ? 'rgba(20,50,75,.82)' : 'rgba(20,40,60,.45)'; gx.fillRect(0, 0, W, H);
+        if (tl()) { cardTall(gx); return; }
         text(gx, 'PUTT SOCCER', 250, 130, FONT(46, 900), '#fff');
         text(gx, 'Aim your discs like slingshots, press GO,', 250, 176, FONT(16, 700), '#fff');
         text(gx, 'and knock the ball into the other goal.', 250, 198, FONT(16, 700), '#fff');
@@ -398,6 +434,7 @@
         button(gx, X + 40, Y + 368, CW - 80, 46, 'BOT', '#f0a020', () => start('bot'), 'PLAY vs');
         button(gx, X + 40, Y + 422, CW - 80, 46, 'FRIEND', '#8e5bb5', () => start('friend'), 'PLAY vs (same computer)');
       }
+      const wrap = (s, n) => { const rows = ['']; for (const w of s.split(' ')) { const r = rows[rows.length - 1]; if ((r + ' ' + w).length > n && r) rows.push(w); else rows[rows.length - 1] = r ? r + ' ' + w : w; } return rows; };
       function drawPlay(gx) {
         gx.save(); worldView(gx);
         pitchArt(gx);
@@ -425,14 +462,15 @@
         for (const p of fx) { gx.globalAlpha = Math.min(1, p.life * 2); gx.fillStyle = p.c; gx.fillRect(p.x - 2, p.y - 2, 4, 4); gx.globalAlpha = 1; }
         gx.restore();
         // score bar (top middle; on the turned field it sits at the top left instead)
-        gx.save(); if (vert()) gx.translate(-300, 16);
+        gx.save(); if (tl()) gx.translate(W / 2 - 480, 4); else if (vert()) gx.translate(-300, 16);
         const nm = (team) => (vs === 'bot' ? (team === 'red' ? 'YOU' : 'BOT') : team === 'red' ? 'RED' : 'BLUE');
         rr(gx, 320, 2, 320, 50, 10); gx.fillStyle = 'rgba(30,30,40,.88)'; gx.fill();
         text(gx, nm('red') + ' ' + g.score.red, 400, 21, FONT(20, 900), '#ff8a8e'); text(gx, 'VS', 480, 21, FONT(15, 900), '#fff'); text(gx, g.score.blue + ' ' + nm('blue'), 560, 21, FONT(20, 900), '#8fd6ff');
         text(gx, (g.play === 'together' ? 'round ' + Math.min(PS.limit(g), g.turns.red + (g.state === 'aim' ? 1 : 0)) : 'turn ' + Math.min(PS.limit(g), g.turns.red + (g.turn === 'red' && g.state === 'aim' ? 1 : 0))) + '/' + PS.limit(g), 334, 41, FONT(10, 700), '#cfd8e3', 'left');
         text(gx, (vs === 'bot' ? LEVEL_NAME[level] + ' bot · ' : '') + PS.PITCHES[g.pitch].name, 626, 41, FONT(10, 700), '#cfd8e3', 'right');
         gx.restore();
-        if (vert()) { text(gx, '▲ ' + nm('blue') + ' goal', 480 + 160, 26, FONT(12, 900), '#8fd6ff', 'left'); text(gx, '▼ ' + nm('red') + ' goal', 480 + 160, 518, FONT(12, 900), '#ff8a8e', 'left'); }
+        if (tl()) { const e = 455 * VK - 18, s = 66 * VK + 8; text(gx, nm('blue') + ' goal', CX + s, CY - e, FONT(14, 900), '#fff', 'left'); text(gx, (vs === 'bot' ? 'YOUR' : 'RED') + ' goal', CX + s, CY + e, FONT(14, 900), '#fff', 'left'); }
+        else if (vert()) { text(gx, '▲ ' + nm('blue') + ' goal', 480 + 160, 26, FONT(12, 900), '#8fd6ff', 'left'); text(gx, '▼ ' + nm('red') + ' goal', 480 + 160, 518, FONT(12, 900), '#ff8a8e', 'left'); }
         // whose turn / what to do
         let line;
         if (g.state === 'roll') line = 'Rolling…';
@@ -443,17 +481,16 @@
         else if (armed) line = PS.ABILITIES[armed].name + kf(': [[grab:click|press {grab} on]] ') + (PS.ABILITIES[armed].target === 'enemy' ? 'an enemy disc' : 'one of your discs') + kf(' · [[cancel:right-click|{cancel}]] cancels');
         else line = (vs === 'friend' ? (g.turn === 'red' ? 'Red' : 'Blue') + ': ' : 'Your turn: ') + kf('pull back any of your discs to aim them, then GO ({shoot}) · [[cancel:right-click|{cancel}]] removes an aim');
         if (g.state === 'aim' && human(g.turn)) turnButtons(gx);
-        if (line && !vert()) text(gx, line, 480, 524, FONT(13, 800), '#fff');
+        if (line && tl()) wrap(line, 58).slice(0, 2).forEach((r, i, a) => text(gx, r, W / 2, (a.length > 1 ? 70 : 79) + i * 19, FONT(14, 800), '#fff'));
+        else if (line && !vert()) text(gx, line, 480, 524, FONT(13, 800), '#fff');
         else if (line) {
           // the help line goes down the left side, a few words per row
-          const words = line.split(' '), rows = [''];
-          for (const w of words) { const r = rows[rows.length - 1]; if ((r + ' ' + w).length > 34 && r) rows.push(w); else rows[rows.length - 1] = r ? r + ' ' + w : w; }
-          rows.forEach((r, i) => text(gx, r, 30, 110 + i * 20, FONT(13, 800), '#fff', 'left'));
+          wrap(line, 34).forEach((r, i) => text(gx, r, 30, 110 + i * 20, FONT(13, 800), '#fff', 'left'));
         }
         if (banner) {
           gx.save(); gx.globalAlpha = Math.min(1, banner.t * 5, (banner.life - banner.t) * 4);
-          gx.lineWidth = 6; gx.strokeStyle = 'rgba(0,0,0,.35)'; gx.font = FONT(48, 900); gx.textAlign = 'center'; gx.textBaseline = 'middle'; gx.strokeText(banner.s, 480, 270);
-          text(gx, banner.s, 480, 270, FONT(48, 900), banner.col || '#fff'); gx.restore();
+          gx.lineWidth = 6; gx.strokeStyle = 'rgba(0,0,0,.35)'; const bs = tl() ? 34 : 48, bx = tl() ? CX : 480, by = tl() ? CY : 270; gx.font = FONT(bs, 900); gx.textAlign = 'center'; gx.textBaseline = 'middle'; gx.strokeText(banner.s, bx, by);
+          text(gx, banner.s, bx, by, FONT(bs, 900), banner.col || '#fff'); gx.restore();
         }
       }
       // a small badge on the disc an ability is going on
@@ -472,7 +509,11 @@
           button(gx, x, y, w, h, kl('ability' + (i + 1), true) + ' ' + (long ? A.name : A.name.split(' ')[0]), picked ? '#e8930c' : '#6b4fa0', () => arm(kind),
             long ? (wait ? 'ready in ' + wait + (wait === 1 ? ' turn' : ' turns') : A.target === 'enemy' ? 'on an enemy disc' : 'on your disc') : null, !!(on || picked));
         };
-        if (vert()) {
+        if (tl()) { // (K11-T) under the pitch, big enough for a thumb
+          const y = H - 66, qw = (W - 20 - 18) / 4;
+          if (g.mode === 'ability') PS.ABILITY_LIST.forEach((k, i) => { const A = PS.ABILITIES[k], wait = g.cool[g.turn][k] || 0, picked = armed === k || (abil && abil.kind === k); button(gx, 10 + i * (qw + 6), y - 64, qw, 54, A.name.split(' ')[0], picked ? '#e8930c' : '#6b4fa0', () => arm(k), wait ? 'in ' + wait + (wait === 1 ? ' turn' : ' turns') : A.target === 'enemy' ? 'enemy disc' : 'your disc', !!(PS.canUse(g, k) || picked)); });
+          button(gx, 10, y, 150, 56, 'Clear', '#7a6a58', () => { clearPlan(); tone(240); }, null, ready); button(gx, 170, y, W - 180, 56, 'GO ▶  (' + plans.size + ')', '#f0a020', go, null, ready);
+        } else if (vert()) {
           if (g.mode === 'ability') { text(gx, 'ABILITIES (one a turn)', 795, 62, FONT(12, 900), '#fff'); PS.ABILITY_LIST.forEach((k, i) => abBtn(k, i, 660, 76 + i * 64, 270, 54, true)); }
           button(gx, 660, 352, 130, 40, 'Clear', '#7a6a58', () => { clearPlan(); tone(240); }, null, ready);
           button(gx, 800, 352, 130, 40, 'GO ▶', '#f0a020', go, null, ready);
@@ -505,7 +546,9 @@
       }
       const padSpots = () => (screen === 'card' ? hits : null); // (K5-L: in a match the d-pad aims)
       const touchIdle = () => (screen === 'play' && g && !g.over && g.state === 'aim' ? [] : ['cancel']); // (K11-I: phone buttons that can't do anything now fade out)
-      return { dev: devTools, update, render, inMatch, back, padSpots, touchIdle, touchCancel(code) { if (!code || code === '@grab') grab = null; }, destroy() {} };
+      return { dev: devTools, update, render, inMatch, back, padSpots, touchIdle, touchCancel(code) { if (!code || code === '@grab') grab = null; },
+        tallNow: () => (screen === 'card' ? slimW(858, 480) : 500), tallRows: () => -1,
+        onResize() { if (ctx.width > 0 && ctx.height > 0) { W = ctx.width; H = ctx.height; view(); } }, destroy() { W = 960; H = 540; VK = 0.56; CX = 480; CY = 270; } };
     },
   });
 })();

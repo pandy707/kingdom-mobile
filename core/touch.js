@@ -26,16 +26,16 @@
       names: { attackArea: 'Target', defendArea: 'Guard', drawArea: 'Outline', keepView: 'Home', 'k:ShiftLeft': 'Add', selectAll: 'Army', command: 'Move', orderAttack: 'Attack', orderDefend: 'Defend', orderRally: 'Rally', orderRetreat: 'Retreat', clearSel: 'Clear', upgradeKeep: 'Keep +', speed: 'Speed', unitMiner: 'Miner', unit1: 'Footman', unit2: 'Archer', unit4: 'Mage', unit5: 'Catapult', unit6: 'Knight', unit7: 'Healer', unit8: 'Horse Archer', unit9: 'Berserker', unit10: 'Crossbow', unit11: 'Bomber', unit12: 'Banner', unit13: 'Golem' } }, // (sideways the orders and unit cards are on screen)
     claimfield: { drawTall: 960, buttons: ['a:sprint', 'a:defendArea', 'a:direct', 'a:selectAll', 'k:Backspace'], tallButtons: ['a:sprint', 'a:defendArea', 'a:direct', 'a:selectAll', 'a:build1', 'a:build2', 'a:build3', 'a:build4', 'a:buildHouse', 'a:buy1', 'a:buy2', 'a:buy3', 'a:buy4', 'a:buy5', 'a:buy6', 'a:buyBuilder', 'a:stance', 'a:clearAll', 'k:Backspace'],
       names: { multi: 'Multi', wallSize: 'Wall size', sprint: 'Sprint', selectAll: 'Army', direct: 'Attack', defendArea: 'Defend', walkMouse: 'Walk to', 'k:Backspace': 'Map', build1: 'Factory', build2: 'Barracks', build3: 'Tower', build4: 'Wall', buildHouse: 'House', buy1: 'Soldier', buy2: 'Archer', buy3: 'Ram', buy4: 'Priest', buy5: 'Scout', buy6: 'Sapper', buyBuilder: 'Builder', stance: 'Stance', clearAll: 'Clear all' } },
-    lightline: { tap: 'aim', pad: false, buttons: ['a:boost', 'a:turnLeft', 'a:turnRight', 'a:skipRound'], rclick: false, names: { turnLeft: 'Turn ◀', turnRight: 'Turn ▶', skipRound: 'Skip' } },
+    lightline: { drawTall: 480, tap: 'aim', pad: false, buttons: ['a:boost', 'a:turnLeft', 'a:turnRight', 'a:skipRound'], rclick: false, names: { turnLeft: 'Turn ◀', turnRight: 'Turn ▶', skipRound: 'Skip' } },
     tictactoe: { drawTall: 480, stick: false, buttons: [], rclick: false },
-    puttsoccer: { stick: false, buttons: [], names: { cancel: 'Un-aim', nextDisc: 'Disc', shoot: 'GO', clearAims: 'Clear', up: 'Power +', down: 'Power −', left: 'Aim ◀', right: 'Aim ▶' } }, // (GO and Clear are on screen)
+    puttsoccer: { drawTall: 500, tallRclick: false, stick: false, buttons: [], names: { cancel: 'Un-aim', nextDisc: 'Disc', shoot: 'GO', clearAims: 'Clear', up: 'Power +', down: 'Power −', left: 'Aim ◀', right: 'Aim ▶' } }, // (GO and Clear are on screen)
     brickslide: { stick: false, buttons: [], rclick: false },
     catabolt: { buttons: [], wheel: false, names: { look: 'Look', fast: 'Fast' } }, // (shop, fast and the ammo slots are on screen)
     tidebound: { drawTall: 960, buttons: ['a:fireL', 'a:fireR', 'a:dash', 'a:board', 'a:next'], tallButtons: ['a:next', 'a:fireL', 'a:fireR', 'a:dash', 'a:board', 'a:pick1', 'a:pick2', 'a:pick3'], rclick: false,
       names: { next: 'Fire both', fireL: 'Fire ◀', fireR: 'Fire ▶', dash: 'Full sail', board: 'Board', pick1: 'Pick 1', pick2: 'Pick 2', pick3: 'Pick 3' } },
     dyeland: { stick: false, buttons: [], wheel: false, tallStick: true, tallRclick: false, moves: ['@curUp', '@curDown', '@curLeft', '@curRight'], tallButtons: ['a:drop', 'a:turnL', 'a:turnR', 'a:info', 'a:card1', 'a:card2', 'a:card3', 'a:card4', 'a:cardPrev', 'a:cardNext'],
       names: { cancel: 'Info', drop: 'Play', turnL: 'Turn ◀', turnR: 'Turn ▶', info: 'Info', card1: 'Card 1', card2: 'Card 2', card3: 'Card 3', card4: 'Card 4', cardPrev: 'Card ◀', cardNext: 'Card ▶' } }, // (sideways: drag on the cloth; upright: the stick moves the marker)
-    honeycut: { moves: ['@up', '@down', '@left', '@right'], stick: false, buttons: ['a:again'], rclick: false, wheel: false, names: { again: 'Restart', cut: 'Cut', flip: '90°', turnL: 'Turn ◀', turnR: 'Turn ▶' } }, // (drag on the cake turns the knife)
+    honeycut: { drawTall: 500, capUnder: true, moves: ['@up', '@down', '@left', '@right'], stick: false, buttons: ['a:again'], rclick: false, wheel: false, names: { again: 'Restart', cut: 'Cut', flip: '90°', turnL: 'Turn ◀', turnR: 'Turn ▶' } }, // (drag on the cake turns the knife)
     kindlewyrm: { stick: false, buttons: ['a:charm'], rclick: false, names: { charm: 'Charm' } },
     creasefall: { stick: false, buttons: ['a:fast', 'a:cancel', 'a:peek'], rclick: false, tallStick: true, tallButtons: ['a:ok', 'a:rally', 'a:cancel', 'a:fast', 'a:pick1', 'a:pick2', 'a:pick3', 'a:pick4', 'a:lineB', 'a:lineM', 'a:lineF', 'a:swap', 'a:skip', 'a:peek', 'a:speed', 'a:view'],
       names: { fast: 'Faster', cancel: 'Take back', peek: 'Peek', ok: 'Choose', rally: 'Rally', pick1: 'Page 1', pick2: 'Page 2', pick3: 'Page 3', pick4: 'Page 4', lineB: 'Back line', lineM: 'Middle', lineF: 'Front line', swap: 'New pages', skip: 'Skip', speed: 'Speed', view: 'View' } },
@@ -315,7 +315,7 @@
   const gridRows = (id) => { const t = TUNED[id] || {}, n = t.aimStick || alt() || !t.tallButtons ? 0 : t.tallButtons.length - (t.tallButtons.length <= 6 ? t.tallButtons.length : 4); return n > 0 ? Math.ceil(n / 5) : 0; };
   // How much room the host keeps for the controls when it sizes the picture: sideways a column each side, past the notch.
   T.reserve = (d, tallW, rows) => {
-    if (typeof document !== 'undefined' && document.body) document.body.classList.toggle('t-bare', rows === -1); // (K11-T: a match with no controls: captions go under the picture there too)
+    if (typeof document !== 'undefined' && document.body) document.body.classList.toggle('t-bare', rows === -1 || !!(d && !tallW && d.width >= d.height) || !!(d && TUNED[d.id] && TUNED[d.id].capUnder && !alt())); /* (a wide picture leaves lots of room under it) */ // (K11-T: a match with no controls: captions go under the picture there too)
     if (!d || d !== def || !T.active() || d.width < d.height) return null;
     const I = insets();
     if (phoneWide()) { const a = colW(false), b = colW(true), [l, r] = S().leftHanded ? [b, a] : [a, b]; return { x: I.l + I.r + l + r, y: 0, l: I.l + l, r: I.r + r }; } // (left-handed: the columns swap sides)
@@ -461,7 +461,11 @@
     layer.style.setProperty('--t-op', String(S().opacity / 100));
     layer.classList.toggle('t-nolabels', !S().labels);
     for (const it of els.values()) position(it);
-    if (tall) document.body.style.setProperty('--t-picture', safe().y + 'px');
+    if (tall) {
+      const s = safe(); if (!s.homes) s.homes = homesNow(s);
+      document.body.style.setProperty('--t-picture', s.y + 'px');
+      document.body.style.setProperty('--t-cap', (s.padStart > 54 && s.padEnd - s.padStart > 60 ? Math.round(s.padStart + 4) : 4) + 'px'); // (K11-T: a match's captions go under the row of shortcuts, not over its words)
+    }
     padBox(tall);
   }
 
@@ -1052,7 +1056,7 @@
       def = null; gid = null; built = false; G = null;
       layer.replaceChildren(); layer.hidden = true; els.clear();
       document.body.classList.remove('touch-on', 't-tall', 't-inmenu', 't-bare');
-      document.body.style.removeProperty('--t-picture');
+      document.body.style.removeProperty('--t-picture'); document.body.style.removeProperty('--t-cap');
       if (rot) { rot.remove(); rot = null; } sleep();
     });
     KP.on('settings', (e) => {

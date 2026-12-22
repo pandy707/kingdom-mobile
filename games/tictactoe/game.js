@@ -323,7 +323,7 @@
         text(gx, msg, X + CW / 2, up ? 205 : 228, FONT(28, 900), g.over ? col : g.turn === 'X' ? RED : BLUE);
         if (g.over && g.over.count) text(gx, '(no line of three: most small boards wins)', X + CW / 2, up ? 233 : 258, FONT(up ? 14 : 12, 700), '#6e5638');
         if (!g.over && g.mode === 'kingdom' && human(g.turn)) {
-          const hint = g.active >= 0 ? 'Play in the highlighted board.' : keyBoard >= 0 ? kf('Now pick a square in that board[[pad: ({k1}-{k9})|]].') : kf('Play in any open board.[[pad: (Keys: board first, then square.)|]]');
+          const hint = g.active >= 0 ? 'Play in the highlighted board.' : keyBoard >= 0 ? kf('Now pick a square in that board' + (tl() ? '.' : '[[pad: ({k1}-{k9})|]].')) : kf('Play in any open board.' + (tl() ? '' : '[[pad: (Keys: board first, then square.)|]]'));
           text(gx, hint, X + CW / 2, up ? 233 : 260, FONT(up ? 14 : 12, 700), '#6e5638');
         }
         gx.restore();

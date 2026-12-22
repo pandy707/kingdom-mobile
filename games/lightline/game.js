@@ -4,7 +4,9 @@
   'use strict';
   const kl = (a, short) => KP.input.label(a, 'lightline', short), km = (str) => KP.input.fill(str, 'lightline', true), kf = (str) => KP.input.fill(str, 'lightline'); // (K5-I: the keys you really play with)
   const LL = window.LL;
-  const W = 960, H = 540, C = LL.GRID.cell;
+  const C = LL.GRID.cell;
+  let W = 960, H = 540; // (K11-T: the start screen is taller than wide when a phone is held upright; the arena stays wide)
+  const slimW = (h, min) => Math.max(min, Math.round(h / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))); // (how wide to draw so a page h high fits)
   const FONT = (px, w) => (w || 800) + ' ' + px + 'px "Segoe UI", system-ui, sans-serif';
   const DIR_ANG = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
   const TRACK = { bpm: 128, lead: { type: 'sawtooth', vol: 0.05 }, bass: { type: 'square', vol: 0.09 }, style: 'arp',
@@ -111,11 +113,12 @@
       /* ---------- start screen ---------- */
       const INFO = { easy: 'Slow to react, and they sometimes turn the wrong way.', normal: 'Steady riders who now and then try to cut you off.', hard: 'Careful riders who will try to cut you off.', impossible: 'Sharp, fast riders who box you in and boost a lot.' };
       const NCARD = LL.DIFFICULTY_LIST.length;
-      const cardsAt = () => { const w = 205, gap = 14, x0 = (W - (w * NCARD + gap * (NCARD - 1))) / 2; return LL.DIFFICULTY_LIST.map((id, i) => ({ id, i, x: x0 + i * (w + gap), y: 200, w, h: 150 })); };
-      const oppsAt = () => { const out = []; for (let n = LL.OPPONENTS.min; n <= LL.OPPONENTS.max; n++) out.push({ n, x: W / 2 - 400 + (n - 1) * 124, y: 438, w: 116, h: 40 }); return out; };
+      const tall = () => H > W, topY = () => Math.max(0, Math.round((H - 850) / 2)), third = (i, y) => { const w = (W - 60) / 3; return { x: 20 + i * (w + 10), y: topY() + y, w, h: 56 }; }; /* (K11-T: held upright, everything under each other) */
+      const cardsAt = () => { if (tall()) return LL.DIFFICULTY_LIST.map((id, i) => ({ id, i, x: 20, y: topY() + 384 + i * 112, w: W - 40, h: 102 })); const w = 205, gap = 14, x0 = (W - (w * NCARD + gap * (NCARD - 1))) / 2; return LL.DIFFICULTY_LIST.map((id, i) => ({ id, i, x: x0 + i * (w + gap), y: 200, w, h: 150 })); };
+      const oppsAt = () => { const out = []; for (let n = LL.OPPONENTS.min; n <= LL.OPPONENTS.max; n++) out.push(tall() ? Object.assign({ n }, third(n - LL.OPPONENTS.min, 200)) : { n, x: W / 2 - 400 + (n - 1) * 124, y: 438, w: 116, h: 40 }); return out; };
       // (K3-V) the border, next to the rivals
       const BNAME = { timed: 'Timed', full: 'Full', off: 'None' };
-      const borderAt = () => LL.BORDER.modes.map((k, i) => ({ k, x: W / 2 + 32 + i * 124, y: 438, w: 116, h: 40 }));
+      const borderAt = () => LL.BORDER.modes.map((k, i) => (tall() ? Object.assign({ k }, third(i, 302)) : { k, x: W / 2 + 32 + i * 124, y: 438, w: 116, h: 40 }));
       function handleMenu() {
         const mo = inp.mouse;
         if (inp.wasPressed('right')) diffIdx = (diffIdx + 1) % NCARD;
@@ -137,28 +140,31 @@
       function drawMenu(g) {
         g.fillStyle = 'rgba(2,4,10,.72)'; g.fillRect(0, 0, W, H);
         g.save(); if (glow()) { g.shadowColor = '#27e8ff'; g.shadowBlur = 26; }
-        text(g, 'LIGHTLINE', W / 2, 96, FONT(64, 900), '#e9fdff', 'center'); g.restore();
-        text(g, 'Your bike leaves a wall of light. Hit any wall and you are out. Last bike riding wins the round.', W / 2, 146, FONT(15, 600), '#a9dfea', 'center');
-        text(g, 'First to ' + LL.WIN_ROUNDS + ' round wins takes the match', W / 2, 172, FONT(13, 700), '#ffd35a', 'center');
+        const up = tall(), o = up ? topY() : 0;
+        text(g, 'LIGHTLINE', W / 2, up ? o + 50 : 96, FONT(64, 900), '#e9fdff', 'center'); g.restore();
+        if (up) { text(g, 'Your bike leaves a wall of light. Hit any wall', W / 2, o + 100, FONT(17, 600), '#a9dfea', 'center'); text(g, 'and you are out. The last bike riding wins.', W / 2, o + 124, FONT(17, 600), '#a9dfea', 'center'); }
+        else text(g, 'Your bike leaves a wall of light. Hit any wall and you are out. Last bike riding wins the round.', W / 2, 146, FONT(15, 600), '#a9dfea', 'center');
+        text(g, 'First to ' + LL.WIN_ROUNDS + ' round wins takes the match', W / 2, up ? o + 156 : 172, FONT(up ? 15 : 13, 700), '#ffd35a', 'center');
         const dc = { easy: '#7dff3a', normal: '#27e8ff', hard: '#ffa21f', impossible: '#ff3bd4' };
         for (const c of cardsAt()) {
           const on = c.i === diffIdx, D = LL.DIFFICULTY[c.id];
           rrect(g, c.x, c.y, c.w, c.h, 12); g.fillStyle = on ? 'rgba(20,40,60,.95)' : 'rgba(10,18,30,.9)'; g.fill();
           g.save(); if (on && glow()) { g.shadowColor = dc[c.id]; g.shadowBlur = 16; }
           g.lineWidth = on ? 3 : 1.5; g.strokeStyle = on ? dc[c.id] : 'rgba(120,200,230,.35)'; g.stroke(); g.restore();
-          text(g, kf('[[pad:{pick' + (c.i + 1) + '}|]]'), c.x + 14, c.y + 18, FONT(11), '#6f8fa0');
-          text(g, D.name, c.x + c.w / 2, c.y + 42, FONT(24, 900), dc[c.id], 'center');
+          if (!up) text(g, kf('[[pad:{pick' + (c.i + 1) + '}|]]'), c.x + 14, c.y + 18, FONT(11), '#6f8fa0');
+          text(g, D.name, c.x + c.w / 2, c.y + (up ? 28 : 42), FONT(up ? 27 : 24, 900), dc[c.id], 'center');
+          if (up) { text(g, INFO[c.id], c.x + c.w / 2, c.y + 59, FONT(15, 600), '#c8e8f0', 'center'); const k = wins[c.id] || 0; text(g, k ? 'Won ' + k + (k === 1 ? ' match' : ' matches') : 'Not won yet', c.x + c.w / 2, c.y + 84, FONT(14, 700), k ? '#ffd35a' : '#6f8fa0', 'center'); continue; }
           const words = INFO[c.id].split(' '); let line = '', ly = c.y + 78; g.font = FONT(12, 600);
           for (const wd of words) { const tl = line ? line + ' ' + wd : wd; if (g.measureText(tl).width > c.w - 28) { text(g, line, c.x + c.w / 2, ly, FONT(12, 600), '#c8e8f0', 'center'); ly += 17; line = wd; } else line = tl; }
           if (line) text(g, line, c.x + c.w / 2, ly, FONT(12, 600), '#c8e8f0', 'center');
           const n = wins[c.id] || 0;
           text(g, n ? 'Won ' + n + (n === 1 ? ' match' : ' matches') : 'Not won yet', c.x + c.w / 2, c.y + c.h - 16, FONT(11, 700), n ? '#ffd35a' : '#6f8fa0', 'center');
         }
-        text(g, kf('[[pad:Click a card · or {pick1+pick2+pick3+pick4} · or arrows + {start}|D-pad to a card, then {turnLeft}]]'), W / 2, 376, FONT(13, 700), '#a9dfea', 'center');
-        text(g, km('Steer: {up+left+down+right} · or {turnLeft} / {turnRight} to turn · Boost: hold {boost}'), W / 2, 400, FONT(12, 600), '#6f8fa0', 'center');
-        text(g, kf('RIVALS[[pad: ({up} / {down})|]]'), W / 2 - 220, 424, FONT(11, 800), '#6f8fa0', 'center');
+        if (!up) text(g, kf('[[pad:Click a card · or {pick1+pick2+pick3+pick4} · or arrows + {start}|D-pad to a card, then {turnLeft}]]'), W / 2, 376, FONT(13, 700), '#a9dfea', 'center');
+        if (!up) text(g, km('Steer: {up+left+down+right} · or {turnLeft} / {turnRight} to turn · Boost: hold {boost}'), W / 2, 400, FONT(12, 600), '#6f8fa0', 'center');
+        text(g, up ? 'RIVALS' : kf('RIVALS[[pad: ({up} / {down})|]]'), up ? W / 2 : W / 2 - 220, up ? o + 186 : 424, FONT(up ? 14 : 11, 800), '#6f8fa0', 'center');
         const bNow = KP.settings.get('gameplay.llBorder');
-        text(g, 'BORDER · ' + (bNow === 'timed' ? 'safe for the first ' + LL.BORDER.time + ' s of a round' : bNow === 'full' ? 'always safe' : 'crashes you'), W / 2 + 218, 424, FONT(11, 800), '#6f8fa0', 'center');
+        text(g, 'BORDER · ' + (bNow === 'timed' ? 'safe for the first ' + LL.BORDER.time + ' s of a round' : bNow === 'full' ? 'always safe' : 'crashes you'), up ? W / 2 : W / 2 + 218, up ? o + 288 : 424, FONT(up ? 14 : 11, 800), '#6f8fa0', 'center');
         for (const b of borderAt()) {
           const on = b.k === bNow;
           rrect(g, b.x, b.y, b.w, b.h, 10); g.fillStyle = on ? 'rgba(20,40,60,.95)' : 'rgba(10,18,30,.9)'; g.fill();
@@ -443,7 +449,8 @@
         return out;
       };
       const touchNames = () => ({ boost: spectating() ? 'Faster' : 'Boost' });
-      return { dev: devTools, update, render, inMatch, back, padSpots, touchIdle, touchNames, onPause() {}, destroy() { ctx.audio.music.stop(); } };
+      return { dev: devTools, update, render, inMatch, back, padSpots, touchIdle, touchNames, onPause() {}, tallNow: () => (menu ? slimW(850, 480) : false),
+        onResize() { if (ctx.width > 0 && ctx.height > 0) { W = ctx.width; H = ctx.height; bg = null; } }, destroy() { ctx.audio.music.stop(); W = 960; H = 540; } };
     },
   });
 })();
