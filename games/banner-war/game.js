@@ -302,7 +302,7 @@
         vg.addColorStop(0, '#3d3129'); vg.addColorStop(1, '#1a1512');
         g.fillStyle = vg; g.fillRect(0, 0, W, H);
         // (K11-Q) upright on a phone: one column (list, then the map's details, then difficulty and the buttons), in the middle
-        const tl = H > W, TX = tl ? Math.round((W - 500) / 2) : 0, TY = tl ? Math.max(0, Math.round((H - 1000) / 2)) : 0;
+        const tl = H > W, TX = tl ? Math.round((W - 500) / 2) : 0, TY = tl ? Math.max(0, Math.round((H - 840) / 2)) : 0; /* (K11-S: packed closer, so it is all drawn bigger) */
         g.save(); g.translate(TX, TY);
         g.save(); g.shadowColor = '#6b4a12'; g.shadowOffsetY = 3;
         text(g, 'BANNER WAR', 40, 44, SERIF(38), '#f4c542');
@@ -311,15 +311,15 @@
 
         // (K5-S) the chapters
         BW.CHAPTERS.forEach((c, k) => {
-          const x = (tl ? 40 : 262) + k * 100, y = tl ? 92 : 22, w = 96, h = 40, on = chapter === c.id, first = BW.MAPS.findIndex((m) => BW.chapterOf(m) === c.id), open = mapOpen(prog, first), done = BW.MAPS.filter((m) => BW.chapterOf(m) === c.id && prog.beaten.includes(m.id)).length, all = BW.MAPS.filter((m) => BW.chapterOf(m) === c.id).length;
+          const x = 262 + k * 100, y = tl ? 18 : 22, w = 96, h = tl ? 48 : 40, on = chapter === c.id, first = BW.MAPS.findIndex((m) => BW.chapterOf(m) === c.id), open = mapOpen(prog, first), done = BW.MAPS.filter((m) => BW.chapterOf(m) === c.id && prog.beaten.includes(m.id)).length, all = BW.MAPS.filter((m) => BW.chapterOf(m) === c.id).length;
           panel(g, x, y, w, h, { top: on ? '#4a3a2a' : '#2e2721', border: on ? '#f4c542' : hover && hover.id === 'chap' + c.id ? '#d8b26a' : '#8c6a3a', bw: on ? 3 : 2 });
-          text(g, c.name, x + w / 2, y + 14, FONT(13, 800), open ? '#f3e6c8' : '#8a7a66', 'center');
-          text(g, open ? done + ' / ' + all + (done === all ? ' ★' : '') : 'locked', x + w / 2, y + 30, FONT(10, 700), open ? '#c9b48f' : '#8a7a66', 'center');
+          text(g, c.name, x + w / 2, y + (tl ? 17 : 14), FONT(13, 800), open ? '#f3e6c8' : '#8a7a66', 'center');
+          text(g, open ? done + ' / ' + all + (done === all ? ' ★' : '') : 'locked', x + w / 2, y + (tl ? 35 : 30), FONT(tl ? 12 : 10, 700), open ? '#c9b48f' : '#8a7a66', 'center');
           hits.push({ id: 'chap' + c.id, x, y, w, h, fn: () => { chapter = c.id; if (BW.chapterOf(BW.MAPS[selMap]) !== c.id) { const i = BW.MAPS.findIndex((m, j) => BW.chapterOf(m) === c.id && mapOpen(prog, j) && !prog.beaten.includes(m.id)); if (i >= 0) selMap = i; else if (open) selMap = first; } } });
         });
         BW.MAPS.filter((m) => BW.chapterOf(m) === chapter).forEach((m, row) => {
           const i = BW.MAPS.indexOf(m);
-          const x = 40, y = (tl ? 146 : 98) + row * 69, w = 420, h = 64, open = mapOpen(prog, i), sel = i === selMap;
+          const x = 40, y = (tl ? 92 : 98) + row * (tl ? 65 : 69), w = 420, h = tl ? 61 : 64, open = mapOpen(prog, i), sel = i === selMap;
           panel(g, x, y, w, h, { top: sel ? '#4a3a2a' : '#2e2721', border: sel ? '#f4c542' : '#8c6a3a', bw: sel ? 3 : 2 });
           const tc = thumb(m), tw = Math.min(110, Math.round((56 * m.w) / m.h)), th = Math.round((tw * m.h) / m.w);
           g.imageSmoothingEnabled = true;
@@ -334,9 +334,9 @@
         });
 
         // details
-        const m = BW.MAPS[selMap], dx = tl ? 35 : 490, dy = tl ? 497 : 100;
-        panel(g, dx, dy, 430, 340);
-        const tc = thumb(m), tw = 410, th = Math.min(140, Math.round((tw * m.h) / m.w)), tw2 = Math.round((th * m.w) / m.h);
+        const m = BW.MAPS[selMap], dx = tl ? 35 : 490, dy = tl ? 420 : 100;
+        panel(g, dx, dy, 430, tl ? 290 : 340);
+        const tc = thumb(m), tw = 410, th = Math.min(tl ? 90 : 140, Math.round((tw * m.h) / m.w)), tw2 = Math.round((th * m.w) / m.h);
         g.imageSmoothingEnabled = true;
         g.drawImage(tc, dx + 10 + (tw - tw2) / 2, dy + 10, tw2, th);
         const sc = tw2 / m.w, ox = dx + 10 + (tw - tw2) / 2, oy = dy + 10;
@@ -355,23 +355,23 @@
         text(g, 'Your army', dx + 14, dy + th + 134, FONT(12, 700), '#c9b48f');
 
         // difficulty + start
-        const DY = tl ? 410 : 0; text(g, 'Difficulty', 40, 452 + DY, FONT(13, 700), '#c9b48f');
+        if (!tl) text(g, 'Difficulty', 40, 452, FONT(13, 700), '#c9b48f');
         ['easy', 'normal', 'hard'].forEach((d, i) => {
-          const x = 40 + i * 104, y = 466 + DY, w = 96, h = 40, on = prog.difficulty === d;
+          const x = 40 + i * (tl ? 142 : 104), y = tl ? 718 : 466, w = tl ? 136 : 96, h = tl ? 48 : 40, on = prog.difficulty === d;
           panel(g, x, y, w, h, { top: on ? '#8b1e1e' : '#2e2721', bottom: on ? '#5a1010' : '#15110e', border: on ? '#f4c542' : '#8c6a3a' });
           text(g, BW.DIFFICULTY[d].name, x + w / 2, y + h / 2, FONT(15), on ? '#fbe9b7' : '#e6d6b8', 'center');
           hits.push({ x, y, w, h, fn: () => { prog.difficulty = d; ctx.save.set('progress', prog); } });
         });
-        const bx = tl ? 280 : 740, by = tl ? 932 : 452, bw = 180, bh = 56, hov = hover && hover.id === 'start';
+        const bx = tl ? 253 : 740, by = tl ? 774 : 452, bw = tl ? 207 : 180, bh = tl ? 60 : 56, hov = hover && hover.id === 'start';
         panel(g, bx, by, bw, bh, { top: hov ? '#c23a2e' : '#a3262a', bottom: '#5e1414', border: '#f4c542', bw: 3 });
         text(g, '⚔ Start battle', bx + bw / 2, by + bh / 2, FONT(19), '#fff6dc', 'center');
         hits.push({ id: 'start', x: bx, y: by, w: bw, h: bh, fn: () => startBattle() });
         // Custom Battle (K3-H): your own rules on any map; it doesn't count for the campaign
         { const cx = tl ? 40 : 545, hov2 = hover && hover.id === 'custom';
-          panel(g, cx, by, 180, bh, { top: hov2 ? '#4a3a2a' : '#2e2721', border: '#f4c542', bw: 2 });
-          text(g, '⚙ Custom Battle', cx + 90, by + 22, FONT(17), '#fff6dc', 'center');
-          text(g, 'your own rules, any map', cx + 90, by + 41, FONT(11, 600), '#c9b48f', 'center');
-          hits.push({ id: 'custom', x: cx, y: by, w: 180, h: bh, fn: openCustom }); }
+          const cw = tl ? 207 : 180; panel(g, cx, by, cw, bh, { top: hov2 ? '#4a3a2a' : '#2e2721', border: '#f4c542', bw: 2 });
+          text(g, '⚙ Custom Battle', cx + cw / 2, by + 22, FONT(17), '#fff6dc', 'center');
+          text(g, 'your own rules, any map', cx + cw / 2, by + 42, FONT(tl ? 13 : 11, 600), '#c9b48f', 'center');
+          hits.push({ id: 'custom', x: cx, y: by, w: cw, h: bh, fn: openCustom }); }
         if (!tl) text(g, km('{panUp+panLeft+panDown+panRight} camera · [[pad:wheel|{wheel}]] zoom · [[select:drag|hold {select}]] to select · [[select:double-click|{select} twice:]] a type · [[command:right-click|{command}]] move/attack · {unitMiner+unit1+unit2}[[pad: ...|]] troops · {orderAttack+orderDefend+orderRally+orderRetreat} orders · {upgradeKeep} keep · {speed} speed'),
           W / 2, 528, FONT(11, 500), '#9c8a6e', 'center');
         g.restore(); if (TX || TY) for (const q of hits) { q.x += TX; q.y += TY; }
@@ -385,9 +385,10 @@
         const h = KP.h, C = BW.CUSTOM;
         let c = BW.cleanCustom(ctx.save.get('custom', null) || BW.customDefaults(BW.MAPS[selMap].id));
         const body = h('div', { class: 'bw-custom', style: 'display:flex;flex-direction:column;gap:.7rem' });
-        const num = (val, lim, on, step) => { const i = h('input', { type: 'number', min: lim[0], max: lim[1], step: step || 1, value: val, class: 'select', style: 'width:5.5rem' }); i.addEventListener('change', () => { on(i.value); render(); }); return i; };
-        const sel = (val, opts, on) => { const i = h('select', { class: 'select' }, opts.map(([v, l]) => h('option', { value: v, selected: String(v) === String(val) }, l))); i.addEventListener('change', () => { on(i.value); render(); }); return i; };
-        const chk = (val, on, dis) => { const i = h('input', { type: 'checkbox', checked: !!val, disabled: !!dis }); i.addEventListener('change', () => { on(i.checked); render(); }); return i; };
+        const nar = globalThis.innerWidth < 600, cell = nar ? 'width:3.5rem;padding:.4rem .3rem;font-size:.95rem' : 'width:5.5rem'; // (K11-S) on a phone the unit table fits the screen
+        const num = (val, lim, on, step, st2) => { const i = h('input', { type: 'number', min: lim[0], max: lim[1], step: step || 1, value: val, class: 'select', style: st2 || 'width:5.5rem' }); i.addEventListener('change', () => { on(i.value); render(); }); return i; };
+        const sel = (val, opts, on) => { const i = h('select', { class: 'select', style: nar ? 'max-width:11rem' : '' }, opts.map(([v, l]) => h('option', { value: v, selected: String(v) === String(val) }, l))); i.addEventListener('change', () => { on(i.value); render(); }); return i; };
+        const chk = (val, on, dis) => { const i = h('input', { type: 'checkbox', checked: !!val, disabled: !!dis, style: nar ? 'width:1.6rem;height:1.6rem' : '' }); i.addEventListener('change', () => { on(i.checked); render(); }); return i; };
         const row = (label, ...kids) => h('label', { style: 'display:flex;align-items:center;gap:.5rem;justify-content:space-between;min-width:14rem' }, h('span', {}, label), h('span', { style: 'display:flex;gap:.4rem;align-items:center' }, ...kids));
         const xs = (list) => list.map((v) => [v, v + '×']);
         function render() {
@@ -403,17 +404,17 @@
             row('Enemy starting gold', num(c.gold.red, C.gold, (v) => { c.gold.red = v; }, 50)),
             row('Your keep level', sel(c.keep.blue, [[0, 'Normal'], [1, 'Upgraded once'], [2, 'Upgraded twice']], (v) => { c.keep.blue = +v; })),
             row('Enemy keep level', sel(c.keep.red, [[0, 'Normal'], [1, 'Upgraded once'], [2, 'Upgraded twice']], (v) => { c.keep.red = +v; })));
-          const th = (t2) => h('th', { style: 'text-align:left;padding:.2rem .5rem;font-weight:700' }, t2);
+          const th = (t2) => h('th', { style: 'text-align:left;font-weight:700;padding:' + (nar ? '.2rem .15rem;font-size:.8rem' : '.2rem .5rem') }, t2);
           const table = h('table', { style: 'border-collapse:collapse;width:100%' },
-            h('tr', {}, th('Unit'), th('Cost'), th('You can buy'), th('Enemy can buy'), th('You start with'), th('Enemy starts with')),
-            Object.entries(c.units).map(([t2, u]) => { const st = BW.UNITS[t2], yours = BW.PLAYER_ROSTER.includes(t2), td = (...k) => h('td', { style: 'padding:.15rem .5rem' }, ...k);
+            h('tr', {}, th('Unit'), th('Cost'), ...(nar ? ['You can buy', 'Foe can buy', 'You start', 'Foe starts'] : ['You can buy', 'Enemy can buy', 'You start with', 'Enemy starts with']).map(th)),
+            Object.entries(c.units).map(([t2, u]) => { const st = BW.UNITS[t2], yours = BW.PLAYER_ROSTER.includes(t2), td = (...k) => h('td', { style: nar ? 'padding:.15rem;font-size:.9rem' : 'padding:.15rem .5rem' }, ...k);
               return h('tr', { title: st.info },
-                td(st.name + (yours ? '' : ' (enemy army)')),
-                td(num(u.cost, C.cost, (v) => { u.cost = v; }, 25)),
+                td(st.name + (yours ? '' : nar ? ' (foe)' : ' (enemy army)')),
+                td(num(u.cost, C.cost, (v) => { u.cost = v; }, 25, cell)),
                 td(yours ? chk(u.you, (v) => { u.you = v; }) : h('span', { class: 'dim', title: 'You have no card for this unit' }, '—')),
                 td(chk(u.enemy, (v) => { u.enemy = v; })),
-                td(num(u.youStart, C.start, (v) => { u.youStart = v; })),
-                td(num(u.enemyStart, C.start, (v) => { u.enemyStart = v; }))); }));
+                td(num(u.youStart, C.start, (v) => { u.youStart = v; }, 1, cell)),
+                td(num(u.enemyStart, C.start, (v) => { u.enemyStart = v; }, 1, cell))); }));
           const yours = Object.values(c.units).some((u, i) => u.you && !BW.UNITS[Object.keys(c.units)[i]].worker), theirs = Object.entries(c.units).some(([t2, u]) => u.enemy && !BW.UNITS[t2].worker);
           const warn = !yours || !theirs ? h('p', { style: 'color:#ff9a8a;margin:0' }, !yours ? 'You can\u2019t buy any fighting units: you can only win with the troops you start with.' : 'The enemy can\u2019t buy any fighting units.') : null;
           body.replaceChildren(
@@ -1580,7 +1581,7 @@
         touchNames: () => { if (mode !== 'battle' || !s) return null; const o = {}; CARD_ACTIONS.forEach((a, i) => { const ty = BW.PLAYER_ROSTER[i]; if (BW.UNITS[ty]) o[a] = BW.UNITS[ty].name + ' ' + BW.unitCost(s, ty); }); return o; },
         onPause() { drag = null; },
         // (K11-P) upright on a phone, a battle is drawn taller (same width, more field); the campaign screens keep their shape
-        tallNow: () => (mode === 'battle' ? 960 : mode === 'campaign' ? Math.max(500, Math.round(1010 / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))) : false), // (K11-Q: the campaign screen too)
+        tallNow: () => (mode === 'battle' ? 960 : mode === 'campaign' ? Math.max(450, Math.round(844 / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))) : false), // (K11-Q: the campaign screen too)
         onResize() { if (!(ctx.width > 0 && ctx.height > 0) || (ctx.width === W && ctx.height === H)) return; W = ctx.width; H = ctx.height; setWorldSize(); },
         destroy() { if (customBox) customBox.close(); ctx.audio.music.stop(); W = VW * S; H = VH * S; },
       };

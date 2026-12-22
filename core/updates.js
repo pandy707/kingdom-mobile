@@ -4,6 +4,20 @@
 (function (KP) {
   'use strict';
   KP.UPDATES = [
+    { id: 'K11-S', date: '2026-12-21', title: 'Phones: Tidebound, Ink Knight, Bilge Blade and Banner War screens made for upright', items: [
+      ['tidebound', 'Upright on a phone, the port fills the screen: your ship on top, big part buttons under it, and a full page each for crew, rivals, relics, log and supplies.'],
+      ['tidebound', 'Upright, the voyage chart fills the screen. Tap a stop to see what it is, then tap Sail there. Stop cards have one wide button a row.'],
+      ['tidebound', 'On a phone, Sail home, Let go and Throw overboard ask for a second tap, so a slip of the thumb costs nothing.'],
+      ['inkknight', 'Upright, the title, the writing desk, How to play, the end cards and Settings are laid out tall, with thumb-size buttons. How to play and the tips talk about fingers, not keys.'],
+      ['bilgeblade', 'Upright, the Blade Rack is one list with big rows. On a phone, buying a blade takes two taps.'],
+      ['banner-war', 'Upright, the campaign screen is packed closer and drawn bigger, and the unit table in Custom Battle fits a phone.'],
+      ['tictactoe', 'Upright, the start card and the board fill the screen, with big squares to tap.'] ] },
+    { id: 'K11-R', date: '2026-12-21', title: 'Phones: every Claimfield menu and the home base made for upright', items: [
+      ['claimfield', 'Upright on a phone, Battle setup, the Campaign map and the Wardrobe fill the screen: big cards, one option a row, wide gold buttons.'],
+      ['claimfield', 'Upright, the home base is drawn half as big again, with fewer buttons under it. Its Guide, plots and Skill Hall fill the screen, in letters you can read.'],
+      ['claimfield', 'On a phone, a tap on a difficulty card only picks it, so you can still change the options. START starts the match.'],
+      ['claimfield', 'Upright in the Skill Hall, a tap shows what a skill does. LEARN IT learns it.'],
+      ['hub', 'Upright, the captions in a game\u2019s menu sit under the picture, so they no longer cover its buttons.'] ] },
     { id: 'K11-Q', date: '2026-12-21', title: 'Phones: Tidebound, Claimfield and Banner War menus drawn tall upright', items: [
       ['tidebound', 'Upright on a phone, the start screen puts Open Sea above Voyages, big enough to fill the screen.'],
       ['tidebound', 'Fixed: in Open Sea the start tip could leave the picture faded out after it went away.'],

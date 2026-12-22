@@ -4,7 +4,8 @@
   'use strict';
   const kl = (a, short) => KP.input.label(a, 'tictactoe', short), kf = (str) => KP.input.fill(str, 'tictactoe'); // (K5-I: the keys you really play with)
   const T = window.TTT;
-  const W = 960, H = 540;
+  let W = 960, H = 540; // (K11-T: taller than wide when a phone is held upright)
+  const slimW = (h, min) => Math.max(min, Math.round(h / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))); // (how wide to draw so a page h high fits)
   const RED = '#e5484d', BLUE = '#2fa7e8', INK = '#3b2a1a';
   const FONT = (px, w) => (w || 800) + ' ' + px + 'px "Segoe UI", system-ui, sans-serif';
   const LEVEL_NAME = { easy: 'Easy', medium: 'Medium', hard: 'Hard' }, LEVEL_COL = { easy: '#3aa655', medium: '#e8930c', hard: RED };
@@ -138,7 +139,8 @@
       }
 
       /* ---------- layout ---------- */
-      const BOARD = { x: 70, y: 50, s: 440 };
+      const BOARD = { x: 70, y: 50, s: 440 }, tl = () => H > W, midY = (h) => Math.max(0, Math.round((H - h) / 2));
+      const placeBoard = () => Object.assign(BOARD, tl() ? { x: 24, y: midY(850) + 236, s: W - 48 } : { x: 70, y: 50, s: 440 });
       function cellRect(b, c) {
         if (mode === 'classic' || !g || g.mode === 'classic') { const cs = BOARD.s / 3; return { x: BOARD.x + (c % 3) * cs, y: BOARD.y + Math.floor(c / 3) * cs, w: cs, h: cs }; }
         const bs = BOARD.s / 3, cs = (bs - 16) / 3, bx = BOARD.x + (b % 3) * bs + 8, by = BOARD.y + Math.floor(b / 3) * bs + 8;
@@ -208,14 +210,20 @@
         gx.restore();
       }
       function drawCard(gx) {
+        const up = tl(), oy = up ? midY(700) : 0;
+        if (up) { // (K11-T) upright: the name, then the card
+          text(gx, 'TIC-TAC-TOE', W / 2, oy + 48, FONT(46, 900), '#fff'); text(gx, 'Get three in a row to win!', W / 2, oy + 88, FONT(17, 700), 'rgba(255,255,255,.9)');
+          cross(gx, W / 2 - 48, oy + 150, 30, 1, 14); circle(gx, W / 2 + 48, oy + 150, 32, 1, 13);
+        } else {
         text(gx, 'TIC-TAC-TOE', 250, 120, FONT(48, 900), '#fff');
         text(gx, 'Red is the cross, Blue is the circle.', 250, 168, FONT(16, 700), 'rgba(255,255,255,.9)');
         text(gx, 'Get three in a row to win!', 250, 192, FONT(16, 700), 'rgba(255,255,255,.9)');
         cross(gx, 200, 290, 46, 1, 20); circle(gx, 310, 290, 48, 1, 18);
         text(gx, kf('[[pick:Click|Press {pick} on]] a square[[pad:, or use keys {k1}-{k9}|]]'), 250, 380, FONT(13, 700), 'rgba(255,255,255,.75)');
         text(gx, '(7 8 9 is the top row, like a number pad)', 250, 400, FONT(12, 600), 'rgba(255,255,255,.6)');
+        }
         // the card
-        const X = 520, Y = 30, CW = 380, CH = 480;
+        const X = up ? (W - 380) / 2 : 520, Y = up ? oy + 206 : 30, CW = 380, CH = 484;
         rr(gx, X, Y, CW, CH, 24); gx.fillStyle = '#fbe9d7'; gx.fill();
         // mode switch
         ['classic', 'kingdom'].forEach((md, i) => {
@@ -245,11 +253,11 @@
         for (let i = 1; i < 3; i++) { gx.fillStyle = 'rgba(0,0,0,.12)'; gx.fillRect(sx + (sw * i) / 3 - 1, sy + 6, 2, 14); }
         gx.fillStyle = '#fff'; gx.beginPath(); gx.arc(kx, sy + 13, drag ? 20 : 18, 0, 6.283); gx.fill(); gx.strokeStyle = lc; gx.lineWidth = 3; gx.stroke();
         hits.push({ x: sx - 20, y: sy - 12, w: sw + 40, h: 50, label: 'slider', slider: true });
-        text(gx, kf('{k1} Easy · {k2} Medium · {k3} Hard'), fx, Y + 306, FONT(11, 700), '#9a8466');
+        text(gx, up ? 'Easy · Medium · Hard' : kf('{k1} Easy · {k2} Medium · {k3} Hard'), fx, Y + 306, FONT(up ? 13 : 11, 700), '#9a8466');
         const r = rec[recKey()];
         text(gx, r ? 'Your record: ' + r.w + ' won · ' + r.l + ' lost · ' + r.d + ' drawn' : 'No games against this bot yet', fx, Y + 330, FONT(12, 700), '#6e5638');
         button(gx, X + 40, Y + 350, CW - 80, 56, 'BOT', '#f0a020', () => start('bot'), 'PLAY vs');
-        button(gx, X + 40, Y + 414, CW - 80, 56, 'FRIEND', '#8e5bb5', () => start('friend'), 'PLAY vs (same computer)');
+        button(gx, X + 40, Y + 414, CW - 80, 56, 'FRIEND', '#8e5bb5', () => start('friend'), up ? 'PLAY vs (same phone)' : 'PLAY vs (same computer)');
       }
       function drawBoard(gx) {
         const B = BOARD;
@@ -298,8 +306,9 @@
         }
       }
       function drawSide(gx) {
-        const X = 560, CW = 360;
-        rr(gx, X, 40, CW, 460, 22); gx.fillStyle = 'rgba(251,233,215,.96)'; gx.fill();
+        const up = tl(), oy = up ? midY(850) : 0, X = up ? 10 : 560, CW = up ? W - 20 : 360, yb = up ? oy + 718 : 300;
+        rr(gx, X, up ? oy + 8 : 40, CW, up ? 196 : 460, 22); gx.fillStyle = 'rgba(251,233,215,.96)'; gx.fill();
+        gx.save(); if (up) gx.translate(0, oy - 48); /* (upright: the same words, above the board) */
         const name = (p) => (vs === 'bot' ? (p === 'X' ? 'You' : LEVEL_NAME[level] + ' bot') : p === 'X' ? 'Red' : 'Blue');
         // score
         cross(gx, X + 60, 100, 18, 1, 8); circle(gx, X + CW - 60, 100, 19, 1, 7);
@@ -311,13 +320,15 @@
         let msg, col = INK;
         if (g.over) { const w = g.over.winner; msg = w ? (vs === 'bot' ? (w === 'X' ? 'YOU WIN!' : 'THE BOT WINS') : (w === 'X' ? 'RED WINS!' : 'BLUE WINS!')) : 'DRAW'; col = w === 'X' ? RED : w === 'O' ? BLUE : INK; }
         else msg = human(g.turn) ? (vs === 'bot' ? 'Your turn' : (g.turn === 'X' ? 'Red' : 'Blue') + '’s turn') : 'The bot is thinking…';
-        text(gx, msg, X + CW / 2, 228, FONT(28, 900), g.over ? col : g.turn === 'X' ? RED : BLUE);
-        if (g.over && g.over.count) text(gx, '(no line of three: most small boards wins)', X + CW / 2, 258, FONT(12, 700), '#6e5638');
+        text(gx, msg, X + CW / 2, up ? 205 : 228, FONT(28, 900), g.over ? col : g.turn === 'X' ? RED : BLUE);
+        if (g.over && g.over.count) text(gx, '(no line of three: most small boards wins)', X + CW / 2, up ? 233 : 258, FONT(up ? 14 : 12, 700), '#6e5638');
         if (!g.over && g.mode === 'kingdom' && human(g.turn)) {
           const hint = g.active >= 0 ? 'Play in the highlighted board.' : keyBoard >= 0 ? kf('Now pick a square in that board[[pad: ({k1}-{k9})|]].') : kf('Play in any open board.[[pad: (Keys: board first, then square.)|]]');
-          text(gx, hint, X + CW / 2, 260, FONT(12, 700), '#6e5638');
+          text(gx, hint, X + CW / 2, up ? 233 : 260, FONT(up ? 14 : 12, 700), '#6e5638');
         }
-        if (g.over) button(gx, X + 40, 300, CW - 80, 54, 'Play again', '#3aa655', newGame);
+        gx.restore();
+        if (g.over) button(gx, X + (up ? 14 : 40), yb, CW - (up ? 28 : 80), up ? 58 : 54, 'Play again', '#3aa655', newGame);
+        if (up) { const hw = (CW - 40) / 2; button(gx, X + 14, yb + 70, hw, 54, 'Menu', '#8e7a60', () => { screen = 'card'; }); button(gx, X + 26 + hw, yb + 70, hw, 54, 'Done', INK, endSession); return; }
         button(gx, X + 40, 370, (CW - 96) / 2, 48, 'Menu', '#8e7a60', () => { screen = 'card'; });
         button(gx, X + 56 + (CW - 96) / 2, 370, (CW - 96) / 2, 48, 'Done', INK, endSession);
         const tilt = KP.PAD.state.used && !KP.PAD.state.cursor && KP.PAD.styleOf('tictactoe') === 'grid';
@@ -345,7 +356,7 @@
       let spotKey = '', spotList = [];
       function padSpots() {
         if (screen === 'card' || !g || g.over) return hits;
-        const key = g.mode + '|' + g.active + '|' + g.turn + '|' + JSON.stringify(g.cells || g.small || 0) + '|' + JSON.stringify(g.boards || 0);
+        const key = g.mode + '|' + g.active + '|' + g.turn + '|' + JSON.stringify(g.cells || g.small || 0) + '|' + JSON.stringify(g.boards || 0) + W + 'x' + H;
         if (key !== spotKey) {
           spotKey = key; const seen = new Map();
           for (let y = 3; y < H; y += 6) for (let x = 3; x < W; x += 6) { const mv = moveAt(x, y); if (mv === null || mv === undefined) continue; const k = JSON.stringify(mv), s = seen.get(k); if (!s) seen.set(k, { x, y, x2: x, y2: y }); else { s.x = Math.min(s.x, x); s.y = Math.min(s.y, y); s.x2 = Math.max(s.x2, x); s.y2 = Math.max(s.y2, y); } }
@@ -356,7 +367,8 @@
       // (K5-Q) Tilt and mark: where square i is right now
       const padCell = (i) => { if (!g || screen === 'card' || g.over || !human(g.turn)) return null; const r = g.mode === 'classic' ? cellRect(0, i) : g.active >= 0 ? cellRect(g.active, i) : keyBoard >= 0 ? cellRect(keyBoard, i) : cellRect(i, 4); return { x: r.x + r.w / 2, y: r.y + r.h / 2 }; };
       function touchCancel(code) { if (drag && (!code || code === '@pick')) { level = drag.level; drag = null; } }
-      return { dev: devTools, update, render, inMatch, back, padSpots, padCell, touchCancel, destroy() {} };
+      return { dev: devTools, update, render, inMatch, back, padSpots, padCell, touchCancel, tallNow: () => (screen === 'card' ? slimW(700, 400) : slimW(850, 480)), tallRows: () => -1,
+        onResize() { if (ctx.width > 0 && ctx.height > 0) { W = ctx.width; H = ctx.height; placeBoard(); } }, destroy() { W = 960; H = 540; } };
     },
   });
 })();

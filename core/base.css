@@ -793,6 +793,8 @@ body.touch-on .toast { font-size: max(12px, .8rem); padding: .2em .5em; max-widt
 body.touch-on.t-tall #toasts { width: 96vw; }
 body.touch-on #subtitles { width: min(54vw, 740px); }
 body.touch-on.t-tall #subtitles { width: 96vw; bottom: calc(100% - var(--t-picture) + 8px) !important; }
+/* (K11-R) in a game's menu: under the picture, left of ••• and ❚❚, so no button is covered */
+body.touch-on.t-tall.t-inmenu #subtitles, body.touch-on.t-tall.t-bare #subtitles { left: 6px; transform: none; width: calc(100vw - 114px); top: calc(var(--t-picture) + 4px); bottom: auto !important; }
 body.touch-on .sub-line { font-size: max(13px, .9rem); line-height: 1.18; padding: .18em .4em; }
 [data-sub-size="small"] body.touch-on .sub-line { font-size: max(11px, .75rem); }
 [data-sub-size="large"] body.touch-on .sub-line { font-size: max(16px, 1.15rem); }

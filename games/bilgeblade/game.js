@@ -71,7 +71,7 @@
       const opts = () => P.data().opts;
       let mode = 'board', over = null, btns = [], t = 0, lvl = P.next(), R = null, res = null, cam = { x: 0, y: 0 }, shake = 0, seed = 1;
       let floor = null, stains = null, parts = [], pops = [], cardT = 0, tideT = 0, said = {};
-      let rackMsg = '', OX = 0, OY = 0; // (K11-O) OX, OY: where a box made for 960 x 540 sits in a tall picture
+      let rackMsg = '', rackAsk = null, OX = 0, OY = 0; // (K11-O) OX, OY: where a box made for 960 x 540 sits in a tall picture
       const tall = () => H > W;
       let acc = 0, q = {}, slowNow = 1, trail = [], whoosh = 0; /* (K7-O) the slow-mo clock, presses kept for the next step, the blade's trail */
       const buf = document.createElement('canvas'); buf.width = VW; buf.height = VH; const b = buf.getContext('2d');
@@ -86,18 +86,22 @@
       /* ---------- buttons ---------- */
       const btn = (o) => btns.push(o);
       const at = () => { const m = inp.mouse, x = m.x - OX, y = m.y - OY; return m.inside ? btns.findIndex((q) => !q.off && x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) : -1; };
+      const touchOn = () => { try { return !!(typeof KP !== 'undefined' && KP.touch && KP.touch.active && KP.touch.active()); } catch (e) { return false; } };
       function layout() {
         btns = [];
         { const boxed = tall() && (over === 'set' || over === 'card'); OX = boxed ? Math.round((W - 960) / 2) : 0; OY = boxed ? Math.round((H - 540) / 2) : 0; }
         if (over === 'rack') {
           // (K7-P) the Blade Rack: a row for each blade. Owned: take it. Not owned: buy it, if you have the doubloons.
-          BL.BLADE_IDS.forEach((id, i) => btn({ x: 112 + (i >> 2) * 376, y: 116 + (i & 3) * 84, w: 360, h: 78, blade: id, fn: () => { /* (K7-S) two columns of 4 */
+          const tl = tall(), rh = Math.min(104, Math.floor((H - 236) / BL.BLADE_IDS.length)); /* (K11-S) upright: one column, bigger rows */
+          BL.BLADE_IDS.forEach((id, i) => btn({ x: tl ? 16 : 112 + (i >> 2) * 376, y: tl ? 112 + i * rh : 116 + (i & 3) * 84, w: tl ? W - 32 : 360, h: tl ? rh - 6 : 78, blade: id, fn: () => { /* (K7-S) two columns of 4 */
             const B = BL.BLADES[id];
+            if (touchOn() && !P.owns(id) && P.data().coins >= B.price && rackAsk !== id) { rackAsk = id; rackMsg = 'Tap the ' + B.name + ' again to buy it.'; layout(); return; } /* (K11-S: a thumb can slip) */
+            rackAsk = null;
             if (P.owns(id)) { P.take(id); tone(740, 0.05, 'square', 0.04); rackMsg = B.name + ' taken.'; }
             else if (P.buy(id)) { tone(660, 0.08, 'triangle', 0.06); tone(990, 0.12, 'triangle', 0.06, { delay: 0.08 }); rackMsg = 'Bought the ' + B.name + '!'; }
             else { tone(160, 0.12, 'square', 0.04); rackMsg = 'You need ' + (B.price - P.data().coins) + ' more doubloons for the ' + B.name + '.'; }
             layout(); } }));
-          btn({ x: 380, y: 474, w: 200, h: 38, label: 'Back', fn: () => { over = null; layout(); } });
+          btn({ x: tl ? 16 : 380, y: tl ? H - 82 : 474, w: tl ? W - 32 : 200, h: tl ? 66 : 38, label: 'Back', fn: () => { over = null; layout(); } });
           return;
         }
         if (over === 'set') {
@@ -110,13 +114,13 @@
           const T0 = boardTop(), cw = (W - 50) / 2;
           BL.LEVELS.forEach((L, i) => btn({ x: 20 + (i % 2) * (cw + 10), y: T0 + 140 + Math.floor(i / 2) * 108, w: cw, h: 100, lvl: L.n, off: !P.open(L.n), fn: () => begin(L.n) }));
           const yb = T0 + 140 + Math.ceil(BL.LEVELS.length / 2) * 108 + 8;
-          btn({ x: 20, y: yb, w: cw, h: 50, label: 'Blade Rack', fn: () => { over = 'rack'; rackMsg = ''; layout(); } });
+          btn({ x: 20, y: yb, w: cw, h: 50, label: 'Blade Rack', fn: () => { over = 'rack'; rackMsg = ''; rackAsk = null; layout(); } });
           btn({ x: 30 + cw, y: yb, w: cw, h: 50, label: 'Settings', fn: () => { over = 'set'; layout(); } });
           return;
         }
         if (mode === 'board') {
           BL.LEVELS.forEach((L, i) => { const x = 50 + (i % 4) * 218, y = 122 + Math.floor(i / 4) * 108; btn({ x, y, w: 205, h: 100, /* (K8-Y) 10 levels: 3 rows of 4 */ lvl: L.n, off: !P.open(L.n), fn: () => begin(L.n) }); });
-          btn({ x: 270, y: 466, w: 200, h: 44, label: 'Blade Rack', fn: () => { over = 'rack'; rackMsg = ''; layout(); } });
+          btn({ x: 270, y: 466, w: 200, h: 44, label: 'Blade Rack', fn: () => { over = 'rack'; rackMsg = ''; rackAsk = null; layout(); } });
           btn({ x: 490, y: 466, w: 200, h: 44, label: 'Settings', fn: () => { over = 'set'; layout(); } });
           return;
         }
@@ -310,9 +314,9 @@
       // (K7-P) the Blade Rack
       const icon = document.createElement('canvas'); icon.width = 44; icon.height = 22; const ig = icon.getContext('2d');
       function drawRack(g) {
-        g.fillStyle = 'rgba(6,10,18,0.82)'; g.fillRect(0, 0, W, H); g.fillStyle = '#2a1d14'; g.fillRect(100, 26, 760, 496); g.fillStyle = '#7d5a32'; g.fillRect(100, 30, 760, 6);
-        txt(g, 'The Blade Rack', W / 2, 56, 30, '#f0d79a', { st: '#1a0f09', lw: 8 });
-        txt(g, 'Doubloons: ' + P.data().coins, W / 2, 92, 16, '#ffd36a');
+        g.fillStyle = 'rgba(6,10,18,0.82)'; g.fillRect(0, 0, W, H); const tl = tall(); g.fillStyle = '#2a1d14'; g.fillRect(tl ? 6 : 100, tl ? 8 : 26, tl ? W - 12 : 760, tl ? H - 16 : 496); g.fillStyle = '#7d5a32'; g.fillRect(tl ? 6 : 100, tl ? 12 : 30, tl ? W - 12 : 760, 6);
+        txt(g, 'The Blade Rack', W / 2, tl ? 46 : 56, tl ? 36 : 30, '#f0d79a', { st: '#1a0f09', lw: 8 });
+        txt(g, 'Doubloons: ' + P.data().coins, W / 2, tl ? 88 : 92, tl ? 20 : 16, '#ffd36a');
         const o = at();
         btns.forEach((q, i) => {
           if (!q.blade) { drawBtn(g, q, i === o); return; }
@@ -321,13 +325,13 @@
           if (on) { g.fillStyle = '#ffd36a'; g.fillRect(q.x, q.y, 4, q.h); }
           ig.clearRect(0, 0, 44, 22); A.blade(ig, { x: 6, y: 16, bA: -0.45, bSpd: 0 }, [], 0, 0, BL.bladeStats(q.blade));
           g.imageSmoothingEnabled = false; g.drawImage(icon, q.x + 4, q.y + 2, 88, 44);
-          txt(g, B.name, q.x + 96, q.y + 16, 15, '#f0e2c4', { a: 'left' });
+          const fs = tl ? 16 : 11, ax = tl ? 100 : 12; txt(g, B.name, q.x + (tl ? 100 : 96), q.y + (tl ? 20 : 16), tl ? 21 : 15, '#f0e2c4', { a: 'left' });
           // the short line, wrapped to two lines under the name
-          g.font = '400 11px ' + UI; const words = B.about.split(' '), lines = ['']; for (const w of words) { const t = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w; if (g.measureText(t).width > q.w - 24 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = t; }
-          lines.slice(0, 2).forEach((l, k) => txt(g, l, q.x + 12, q.y + 50 + k * 14, 11, '#c8b8a0', { a: 'left', w: 400 }));
-          txt(g, on ? 'Taken' : own ? 'Take' : 'Buy: ' + B.price, q.x + q.w - 10, q.y + 16, 14, on ? '#ffd36a' : own ? '#9fd0a0' : can ? '#f7ecd2' : '#7a6a5a', { a: 'right' });
+          g.font = '400 ' + fs + 'px ' + UI; const words = B.about.split(' '), lines = ['']; for (const w of words) { const t = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w; if (g.measureText(t).width > q.w - ax - 12 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = t; }
+          lines.slice(0, 2).forEach((l, k) => txt(g, l, q.x + ax, q.y + (tl ? 47 : 50) + k * (tl ? 20 : 14), fs, '#c8b8a0', { a: 'left', w: 400 }));
+          txt(g, on ? 'Taken' : own ? 'Take' : (rackAsk === q.blade ? 'Tap again: ' : 'Buy: ') + B.price, q.x + q.w - 10, q.y + (tl ? 20 : 16), tl ? 19 : 14, on ? '#ffd36a' : own ? '#9fd0a0' : can ? '#f7ecd2' : '#7a6a5a', { a: 'right' });
         });
-        if (rackMsg) txt(g, rackMsg, W / 2, 458, 14, '#ffd0a0');
+        if (rackMsg) txt(g, rackMsg, W / 2, tl ? H - 102 : 458, tl ? 18 : 14, '#ffd0a0');
       }
       // (K11-O) a screen made for 960 x 540, drawn as it is, in the middle of a tall picture
       let RW = 960, RH = 540; // (the real picture's size, while a boxed screen draws)
@@ -374,7 +378,7 @@
           const w = ctx.width, h = ctx.height; if (w === W && h === H) return;
           W = w; H = h; VW = Math.round(W / Z); VH = Math.round(H / Z); buf.width = VW; buf.height = VH; dark.width = VW; dark.height = VH; layout();
         },
-        tallNow: () => (over === 'rack' ? false : mode === 'play' ? 660 : 600), // (a level 220 game pixels wide; the board one column of two; not the Blade Rack yet)
+        tallNow: () => (mode === 'play' ? 660 : 600), // (a level 220 game pixels wide; the board two columns, the Blade Rack one)
         destroy() { ctx.audio.music.stop(); },
       };
     },

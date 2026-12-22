@@ -712,6 +712,28 @@
       // (K5-C) the campaign guide (pages over the map or the base) and the tutorial battle's steps
       let guide = null, tut = null;
       const keyOf = (a) => kl(a);
+      // (K11-R) upright on a phone the menus are drawn tall: slim() is true then, and slimTop(h) is where a page h high starts (in the middle)
+      const slim = () => H > W;
+      const useK = () => (touchOn() ? 'Use' : '{defendArea}'); // (its phone button says Use at home)
+      const slimTop = (h) => Math.max(0, Math.round((H - h) / 2));
+      const slimW = (h, min) => Math.max(min || 480, Math.round(h / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78)));
+      const SETUP_H = 936, CAMP_H = 936, SHOP_H = 890, GUIDE_H = 850, SKILL_H = 780;
+      const touchOn = () => { try { return !!(typeof KP !== 'undefined' && KP.touch && KP.touch.active && KP.touch.active()); } catch (e) { return false; } };
+      // a line broken to fit a width
+      function wrapTo(g, str, w, font) { g.font = font; const out = []; let line = ''; for (const wd of String(str).split(' ')) { const t2 = line ? line + ' ' + wd : wd; if (line && g.measureText(t2).width > w) { out.push(line); line = wd; } else line = t2; } if (line) out.push(line); return out; }
+      // the top of an upright page: crest, title and a big Back button
+      function slimHead(g, title, y, fn) {
+        drawCrest(g, 38, y + 40, 0.55);
+        spaced(g, 'CLAIMFIELD', 72, y + 24, FONT(12, 900), 'rgba(232,194,106,.75)', 'left', 4);
+        spaced(g, title, 72, y + 52, TITLEF(28), '#fff6dc', 'left', 3);
+        plainButton(g, '\u2039  BACK', W - 134, y + 12, 122, 54, fn);
+      }
+      function plainButton(g, label, bx, by, bw, bh, fn, guideOnly) {
+        const on = inp.mouse.inside && inp.mouse.x >= bx && inp.mouse.y >= by && inp.mouse.x < bx + bw && inp.mouse.y < by + bh;
+        rrect(g, bx, by, bw, bh, 6); g.fillStyle = on ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.07)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1; g.stroke();
+        text(g, label, bx + bw / 2, by + bh / 2, FONT(15, 900), '#fff', 'center');
+        mHits.push({ guide: guideOnly, x: bx, y: by, w: bw, h: bh, fn, sound: 420 });
+      }
       const keyWords = (s) => kf(s).replace(/\{(\w+)\}/g, (all, k) => k === 'move' ? [...new Set([keyOf('up'), keyOf('left'), keyOf('down'), keyOf('right')])].join(' ') : keyOf({ boost: 'sprint', use: 'defendArea', army: 'selectAll' }[k] || k));
       let menuPage = 'title', titleIdx = 0, setupTab = 'match', menuT = 0, selY = null, mHits = [], hoverRow = null, keyPrev = {};
       const TITLE_ITEMS = [
@@ -721,7 +743,9 @@
         { id: 'wardrobe', label: 'WARDROBE', sub: 'Hats, flags, ropes and land patterns, bought with the Gems every match pays.' }, // (K5-A)
         { id: 'howto', label: 'HOW TO PLAY', sub: 'The rules, every key, and a few tips.' },
       ];
-      function menuCards() { const w = 200, gap = 16, x0 = (W - (w * 4 + gap * 3)) / 2; return CF.DIFFICULTY_LIST.map((id, i) => ({ id, i, x: x0 + i * (w + gap), y: 94, w, h: 162 })); }
+      function menuCards() {
+        if (slim()) { const w = (W - 34) / 2, y0 = slimTop(SETUP_H) + 104; return CF.DIFFICULTY_LIST.map((id, i) => ({ id, i, x: 12 + (i % 2) * (w + 10), y: y0 + Math.floor(i / 2) * 164, w, h: 154 })); } // (K11-R: two by two)
+        const w = 200, gap = 16, x0 = (W - (w * 4 + gap * 3)) / 2; return CF.DIFFICULTY_LIST.map((id, i) => ({ id, i, x: x0 + i * (w + gap), y: 94, w, h: 162 })); }
       // a key pressed this frame (for keys the game has no action for)
       const keyHit = (code) => { const d = inp.keyDown(code), was = keyPrev[code]; keyPrev[code] = d; return d && !was; };
       const click = (fn, sound) => { fn(); ctx.audio.tone({ freq: sound || 600, type: 'triangle', dur: 0.05, vol: 0.06 }); };
@@ -769,11 +793,11 @@
         const moved = !menuMouse || menuMouse[0] !== mo.x || menuMouse[1] !== mo.y;
         menuMouse = [mo.x, mo.y];
         hover = null; hoverRow = null;
-        for (const c of menuCards()) if (at(c)) { hover = { id: 'diff', i: c.i }; if (moved) diffIdx = c.i; }
+        for (const c of menuCards()) if (at(c)) { hover = { id: 'diff', i: c.i }; if (moved && !touchOn()) diffIdx = c.i; }
         for (const h of mHits) if (h.row && at(h)) hoverRow = h.row;
         if (clicked) {
           for (const h of mHits) if (at(h) && h.fn && !h.off) { click(h.fn, h.sound); return; }
-          if (hover) { startMatch(hover.i); return; }
+          if (hover) { if (touchOn()) { diffIdx = hover.i; ctx.audio.tone({ freq: 600, type: 'triangle', dur: 0.05, vol: 0.06 }); } else startMatch(hover.i); return; } // (K11-R: a finger can't point first, so its tap only picks; START starts)
         }
         if (enter || inp.wasPressed('sprint')) startMatch(diffIdx); // Enter or Space
       }
@@ -921,13 +945,18 @@
       }
       // header for the campaign pages: crest, title, Crowns, Back
       function campHeader(g, title, backTo) {
+        const tl = slim(), oy = tl ? slimTop(CAMP_H) : 0;
+        if (tl) slimHead(g, title, oy, () => { menuPage = backTo; });
+        else {
         drawCrest(g, 46, 46, 0.5);
         spaced(g, 'CLAIMFIELD', 76, 30, FONT(11, 900), 'rgba(232,194,106,.75)', 'left', 4);
         spaced(g, title, 76, 58, TITLEF(28), '#fff6dc', 'left', 3);
+        }
         // the Crowns purse
-        const cx = W - 330; glassPanel(g, cx, 26, 160, 34, 6);
+        const cx = tl ? 0 : W - 330; g.save(); if (tl) g.translate(12, oy + 60); glassPanel(g, cx, 26, 160, 34, 6);
         g.fillStyle = GOLD; g.beginPath(); g.arc(cx + 22, 43, 9, 0, 6.283); g.fill(); g.fillStyle = '#7a5418'; g.fillRect(cx + 17, 41, 10, 4); g.fillRect(cx + 17, 38, 2, 3); g.fillRect(cx + 21, 37, 2, 4); g.fillRect(cx + 25, 38, 2, 3);
-        text(g, String(camp.crowns), cx + 40, 43, FONT(16, 900), '#fff'); text(g, 'Crowns', cx + 148, 43, FONT(11, 800), 'rgba(255,255,255,.5)', 'right');
+        text(g, String(camp.crowns), cx + 40, 43, FONT(16, 900), '#fff'); text(g, 'Crowns', cx + 148, 43, FONT(11, 800), 'rgba(255,255,255,.5)', 'right'); g.restore();
+        if (tl) return;
         const bx = W - 150, by = 26, bw = 124, bh = 34, on = inp.mouse.inside && inp.mouse.x >= bx && inp.mouse.y >= by && inp.mouse.x < bx + bw && inp.mouse.y < by + bh;
         rrect(g, bx, by, bw, bh, 6); g.fillStyle = on ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.07)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1; g.stroke();
         text(g, '\u2039  BACK', bx + bw / 2, by + bh / 2, FONT(13, 900), '#fff', 'center');
@@ -993,6 +1022,9 @@
       function leaveShop() { menuPage = 'title'; shopSel = null; shopNote = null; wearLook(); }
       function drawShop(g) {
         backdrop(g, false);
+        const tl = slim(), oy = tl ? slimTop(SHOP_H) : 0; // (K11-R: upright: the looks above, the one you picked under them)
+        if (tl) { slimHead(g, 'WARDROBE', oy, leaveShop); gemPurse(g, 12, oy + 82); { const all0 = CF.cosCount(cos); text(g, all0.owned + ' of ' + all0.total + ' looks bought', W - 16, oy + 99, FONT(13, 700), 'rgba(232,194,106,.8)', 'right'); } }
+        else {
         drawCrest(g, 46, 46, 0.5);
         spaced(g, 'CLAIMFIELD', 76, 30, FONT(11, 900), 'rgba(232,194,106,.75)', 'left', 4);
         spaced(g, 'WARDROBE', 76, 58, TITLEF(28), '#fff6dc', 'left', 3);
@@ -1001,35 +1033,36 @@
           rrect(g, bx, by, bw, bh, 6); g.fillStyle = on ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.07)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1; g.stroke();
           text(g, '\u2039  BACK', bx + bw / 2, by + bh / 2, FONT(13, 900), '#fff', 'center');
           mHits.push({ x: bx, y: by, w: bw, h: bh, fn: leaveShop, sound: 420 }); }
+        }
         const over = (r) => inp.mouse.inside && inp.mouse.x >= r.x && inp.mouse.y >= r.y && inp.mouse.x < r.x + r.w && inp.mouse.y < r.y + r.h;
         // the four kinds
         CF.COS_SLOTS.forEach((sl, i) => {
-          const r = { x: 30 + i * 154, y: 84, w: 146, h: 34 }, on = shopSlot === sl.id, list = CF.cosOfSlot(sl.id), have = list.filter((it) => CF.cosOwns(cos, it.id)).length;
+          const r = tl ? { x: 12 + i * ((W - 16) / 4), y: oy + 128, w: (W - 16) / 4 - 8, h: 52 } : { x: 30 + i * 154, y: 84, w: 146, h: 34 }, on = shopSlot === sl.id, list = CF.cosOfSlot(sl.id), have = list.filter((it) => CF.cosOwns(cos, it.id)).length;
           rrect(g, r.x, r.y, r.w, r.h, 6); g.fillStyle = on ? 'rgba(232,194,106,.26)' : over(r) ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.06)'; g.fill();
           g.lineWidth = on ? 2 : 1; g.strokeStyle = on ? GOLD : 'rgba(255,255,255,.25)'; g.stroke();
-          spaced(g, sl.name.toUpperCase(), r.x + 14, r.y + 17, FONT(13, 900), on ? '#fff6dc' : 'rgba(255,255,255,.75)', 'left', 2);
-          text(g, have + '/' + list.length, r.x + r.w - 12, r.y + 17, FONT(11, 800), 'rgba(255,255,255,.55)', 'right');
+          spaced(g, sl.name.toUpperCase(), r.x + 14, r.y + (tl ? 19 : 17), FONT(13, 900), on ? '#fff6dc' : 'rgba(255,255,255,.75)', 'left', 2);
+          if (tl) text(g, have + ' of ' + list.length, r.x + 14, r.y + 37, FONT(12, 800), 'rgba(255,255,255,.55)'); else text(g, have + '/' + list.length, r.x + r.w - 12, r.y + 17, FONT(11, 800), 'rgba(255,255,255,.55)', 'right');
           mHits.push(Object.assign(r, { fn: () => { shopSlot = sl.id; shopSel = null; shopNote = null; wearLook(); }, sound: 500 }));
         });
         // its looks
         const items = CF.cosOfSlot(shopSlot), sel = CF.cosItem(shopSel) && CF.cosItem(shopSel).slot === shopSlot ? CF.cosItem(shopSel) : CF.cosItem(cos.on[shopSlot]);
         items.forEach((it, i) => {
-          const r = { x: 30 + (i % 4) * 154, y: 130 + Math.floor(i / 4) * 178, w: 146, h: 168 }, R = it.rarity ? CF.RARITY[it.rarity] : null;
+          const r = tl ? { x: 12 + (i % 4) * ((W - 16) / 4), y: oy + 190 + Math.floor(i / 4) * 154, w: (W - 16) / 4 - 8, h: 146 } : { x: 30 + (i % 4) * 154, y: 130 + Math.floor(i / 4) * 178, w: 146, h: 168 }, up = tl ? 14 : 0, R = it.rarity ? CF.RARITY[it.rarity] : null;
           const mine = CF.cosOwns(cos, it.id), wearing = CF.cosWearing(cos, it.id), picked = sel === it;
           glassPanel(g, r.x, r.y, r.w, r.h, 8, picked ? GOLD : R ? R.color : 'rgba(255,255,255,.25)');
           if (picked) { g.lineWidth = 2; g.strokeStyle = GOLD; rrect(g, r.x + 1, r.y + 1, r.w - 2, r.h - 2, 8); g.stroke(); }
           else if (over(r)) { rrect(g, r.x, r.y, r.w, r.h, 8); g.fillStyle = 'rgba(255,255,255,.06)'; g.fill(); }
           g.fillStyle = R ? R.color : 'rgba(255,255,255,.3)'; g.fillRect(r.x + 10, r.y + 8, r.w - 20, 3);
-          g.save(); g.globalAlpha = mine ? 1 : 0.9; drawCosItem(g, it, r.x + r.w / 2, r.y + 62, 2.1); g.restore();
-          text(g, it.name, r.x + r.w / 2, r.y + 112, FONT(13, 800), '#fff', 'center');
-          text(g, R ? R.name : 'Starter', r.x + r.w / 2, r.y + 129, FONT(10, 900), R ? R.color : 'rgba(255,255,255,.55)', 'center');
-          if (wearing) text(g, '\u2713 WEARING', r.x + r.w / 2, r.y + 150, FONT(11, 900), '#8fe39b', 'center');
-          else if (mine) text(g, 'OWNED', r.x + r.w / 2, r.y + 150, FONT(11, 900), 'rgba(255,255,255,.6)', 'center');
-          else { g.font = FONT(13, 900); const tw = g.measureText(String(it.price)).width; gem(g, r.x + r.w / 2 - tw / 2 - 8, r.y + 150, 6); text(g, String(it.price), r.x + r.w / 2 + 6, r.y + 150, FONT(13, 900), cos.gems >= it.price ? '#ffe58a' : '#ff8f84', 'center'); }
+          g.save(); g.globalAlpha = mine ? 1 : 0.9; drawCosItem(g, it, r.x + r.w / 2, r.y + 62 - up, tl ? 1.8 : 2.1); g.restore();
+          { let fs = 13; g.font = FONT(fs, 800); while (fs > 10 && g.measureText(it.name).width > r.w - 8) g.font = FONT(--fs, 800); text(g, it.name, r.x + r.w / 2, r.y + 112 - up, FONT(fs, 800), '#fff', 'center'); }
+          text(g, R ? R.name : 'Starter', r.x + r.w / 2, r.y + 129 - up, FONT(10, 900), R ? R.color : 'rgba(255,255,255,.55)', 'center');
+          if (wearing) text(g, '\u2713 WEARING', r.x + r.w / 2, r.y + 150 - up, FONT(11, 900), '#8fe39b', 'center');
+          else if (mine) text(g, 'OWNED', r.x + r.w / 2, r.y + 150 - up, FONT(11, 900), 'rgba(255,255,255,.6)', 'center');
+          else { g.font = FONT(13, 900); const tw = g.measureText(String(it.price)).width; gem(g, r.x + r.w / 2 - tw / 2 - 8, r.y + 150 - up, 6); text(g, String(it.price), r.x + r.w / 2 + 6, r.y + 150 - up, FONT(13, 900), cos.gems >= it.price ? '#ffe58a' : '#ff8f84', 'center'); }
           mHits.push(Object.assign(r, { fn: () => { shopSel = it.id; shopNote = null; wearLook(it.id); }, sound: 560 }));
         });
         // the one you picked, tried on
-        const px = 656, py = 84, pw = 274, ph = 392;
+        const px = tl ? 12 : 656, py = tl ? oy + 500 : 84, pw = tl ? W - 24 : 274, ph = 380 + (tl ? 0 : 12);
         glassPanel(g, px, py, pw, ph, 10);
         { const look = CF.cosLook(cos, sel.id), cx = px + pw / 2;
           g.save(); rrect(g, px + 14, py + 14, pw - 28, 150, 8); g.clip();
@@ -1047,7 +1080,7 @@
         text(g, sel.info, px + 20, py + 236, FONT(12, 600), 'rgba(255,255,255,.82)');
         text(g, CF.COS_SLOTS.find((s) => s.id === sel.slot).what, px + 20, py + 256, FONT(11, 600), 'rgba(255,255,255,.5)');
         text(g, 'Looks only. It changes nothing in play.', px + 20, py + 276, FONT(11, 600), 'rgba(255,255,255,.5)');
-        const bx = px + 20, by = py + 304, bw = pw - 40, bh = 44;
+        const bx = px + 20, by = py + (tl ? 292 : 304), bw = pw - 40, bh = tl ? 56 : 44;
         if (wearing) goldButton(g, '\u2713 WEARING', bx, by, bw, bh, () => {}, true);
         else if (mine) goldButton(g, 'WEAR IT', bx, by, bw, bh, () => { CF.cosWear(cos, sel.id); saveCos(); wearLook(); shopNote = { s: sel.name + ' is on.', t: 3, good: true }; ctx.audio.tone({ freq: 660, type: 'triangle', dur: 0.1, vol: 0.07 }); });
         else if (cos.gems >= sel.price) goldButton(g, 'BUY \u00B7 ' + sel.price + ' ' + CF.GEMS.name.toUpperCase(), bx, by, bw, bh, () => {
@@ -1059,16 +1092,17 @@
         else goldButton(g, (sel.price - cos.gems) + ' MORE ' + CF.GEMS.name.toUpperCase() + ' NEEDED', bx, by, bw, bh, () => {}, true);
         if (shopNote) text(g, shopNote.s, px + pw / 2, py + 366, FONT(12, 800), shopNote.good ? '#8fe39b' : '#ff8f84', 'center');
         else text(g, mine ? '' : 'Every finished match pays ' + CF.GEMS.name + ', in every mode.', px + pw / 2, py + 366, FONT(11, 600), 'rgba(255,255,255,.5)', 'center');
+        if (tl) return;
         const all = CF.cosCount(cos);
         text(g, all.owned + ' of ' + all.total + ' looks bought', 30, 492, FONT(12, 700), 'rgba(232,194,106,.8)');
-        footer(g, [['Click', 'Pick a look'], ['Backspace', 'Back'], ['Esc', 'Pause']]);
+        if (!tl) footer(g, [['Click', 'Pick a look'], ['Backspace', 'Back'], ['Esc', 'Pause']]);
       }
 
       // (K4-G) the kingdom map
       /* ---------- (K5-C) the campaign guide: a few pages with a picture each ---------- */
       function openGuide(page) { guide = { page: Math.max(0, Math.min(CF.CAMP_GUIDE.length - 1, page || 0)) }; basePanel = null; ctx.audio.tone({ freq: 520, type: 'triangle', dur: 0.08, vol: 0.07 }); }
-      function guideButton(g, bx, by, page) {
-        const bw = 124, bh = 34, on = !guide && inp.mouse.inside && inp.mouse.x >= bx && inp.mouse.y >= by && inp.mouse.x < bx + bw && inp.mouse.y < by + bh;
+      function guideButton(g, bx, by, page, big) {
+        const bw = big ? 150 : 124, bh = big ? 50 : 34, on = !guide && inp.mouse.inside && inp.mouse.x >= bx && inp.mouse.y >= by && inp.mouse.x < bx + bw && inp.mouse.y < by + bh;
         rrect(g, bx, by, bw, bh, 6); g.fillStyle = 'rgba(16,14,8,.82)'; g.fill(); if (on) { g.fillStyle = 'rgba(232,194,106,.22)'; g.fill(); } g.strokeStyle = 'rgba(232,194,106,.7)'; g.lineWidth = 1.5; g.stroke();
         text(g, '?  GUIDE', bx + bw / 2, by + bh / 2, FONT(13, 900), GOLD, 'center');
         mHits.push({ x: bx, y: by, w: bw, h: bh, fn: () => openGuide(page), sound: 600 });
@@ -1083,6 +1117,7 @@
         if (clicked) for (const h of mHits) if (h.guide && at(h) && h.fn && !h.off) { click(h.fn, h.sound); return; }
       }
       function drawGuide(g) {
+        if (slim()) { drawGuideTall(g); return; } // (K11-R)
         const P = CF.CAMP_GUIDE, pg = P[guide.page], n = P.length;
         const pw = 720, ph = 460, px = W / 2 - pw / 2, py = H / 2 - ph / 2 - 6;
         g.fillStyle = 'rgba(6,10,6,.72)'; g.fillRect(0, 0, W, H);
@@ -1125,6 +1160,35 @@
         mHits[mHits.length - 1].guide = true;
         text(g, '\u2190 \u2192 turn the page \u00B7 Backspace closes', px + pw / 2, py + ph - 10, FONT(11, 700), 'rgba(255,255,255,.4)', 'center');
       }
+      // (K11-R) the guide upright: tabs, the picture, then the words in letters big enough to read, one under the other
+      function drawGuideTall(g) {
+        const P = CF.CAMP_GUIDE, pg = P[guide.page], n = P.length, last = guide.page === n - 1, oy = slimTop(GUIDE_H), px = 8, pw = W - 16, ph = GUIDE_H - 8, py = oy + 4;
+        g.fillStyle = 'rgba(6,10,6,.72)'; g.fillRect(0, 0, W, H);
+        glassPanel(g, px, py, pw, ph, 12);
+        spaced(g, 'CAMPAIGN GUIDE', px + 16, py + 32, FONT(14, 900), 'rgba(232,194,106,.8)', 'left', 3);
+        plainButton(g, '\u2715', px + pw - 66, py + 6, 58, 50, () => { guide = null; }, true);
+        const tw = (pw - 16) / n;
+        P.forEach((p2, i) => {
+          const on = i === guide.page, x = px + 8 + i * tw;
+          rrect(g, x + 2, py + 64, tw - 4, 48, 6); g.fillStyle = on ? 'rgba(232,194,106,.9)' : 'rgba(255,255,255,.08)'; g.fill();
+          text(g, p2.name, x + tw / 2, py + 88, FONT(13, 900), on ? '#2a1c08' : 'rgba(255,255,255,.75)', 'center');
+          mHits.push({ guide: true, x, y: py + 64, w: tw, h: 48, fn: () => { guide.page = i; }, sound: 560 });
+        });
+        g.save(); rrect(g, px + 14, py + 122, pw - 28, 200, 10); g.fillStyle = 'rgba(90,140,70,.35)'; g.fill(); g.clip(); g.translate(W / 2, py + 222); g.scale(0.88, 0.88); guidePic(g, pg.pic, 0, 0); g.restore();
+        text(g, pg.title, px + 16, py + 346, TITLEF(24), '#fff6dc');
+        let ly = py + 378; const fs = 15, F = FONT(fs, 600);
+        for (const raw of pg.lines) {
+          g.fillStyle = GOLD; g.beginPath(); g.arc(px + 20, ly, 3, 0, 6.283); g.fill();
+          for (const l of wrapTo(g, keyWords(raw), pw - 48, F)) { text(g, l, px + 32, ly, F, 'rgba(255,255,255,.9)'); ly += 20; }
+          ly += 6;
+        }
+        const by = py + ph - 66;
+        for (let i = 0; i < n; i++) { g.fillStyle = i === guide.page ? GOLD : 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(W / 2 - (n - 1) * 9 + i * 18, last ? by - 70 : by - 12, 4, 0, 6.283); g.fill(); }
+        if (guide.page > 0) plainButton(g, '\u2039  BACK', px + 12, by, 130, 54, () => { guide.page--; }, true);
+        if (last) { goldButton(g, 'PLAY THE TUTORIAL  \u25B8', px + 12, by - 60, pw - 24, 50, () => { guide = null; if (baseMode) { baseMode = false; basePanel = null; } startCampaign('millbrook', false, true); }, false); mHits[mHits.length - 1].guide = true; }
+        goldButton(g, last ? 'GOT IT' : 'NEXT  \u203A', px + pw - 12 - 190, by, 190, 54, () => { if (last) guide = null; else guide.page++; }, false);
+        mHits[mHits.length - 1].guide = true;
+      }
       // the guide's pictures: drawn with the game's own drawings
       function guidePic(g, pic, cx, cy) {
         const P = { c: CF.PLAYERS[0].c, l: CF.PLAYERS[0].l, cos: me && me.cos, name: '' }, E = { c: CF.PLAYERS[1].c, l: CF.PLAYERS[1].l, name: '' };
@@ -1166,7 +1230,8 @@
       function drawCampaign(g) {
         backdrop(g, false);
         campHeader(g, 'CAMPAIGN', 'title');
-        const mx = 30, my = 80, mw = 600, mh = 416;
+        const tl = slim(), oy = tl ? slimTop(CAMP_H) : 0; // (K11-R: upright: the map as wide as the screen, the picked region under it)
+        const mx = tl ? 12 : 30, my = tl ? oy + 132 : 80, mw = tl ? W - 24 : 600, mh = tl ? 412 : 416;
         // an old map on parchment
         g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 20; g.shadowOffsetY = 6; rrect(g, mx, my, mw, mh, 8); g.fillStyle = '#d9c79a'; g.fill(); g.restore();
         g.save(); rrect(g, mx, my, mw, mh, 8); g.clip();
@@ -1199,10 +1264,10 @@
           else { g.fillStyle = ink; g.fillRect(x - 4, y - 1, 8, 7); g.strokeStyle = ink; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y - 2, 3, Math.PI, 0); g.stroke(); }
           g.save(); g.font = FONT(11, 900); const tw = g.measureText(R.name).width + 10; g.fillStyle = 'rgba(40,28,10,' + (sel2 || campHover === k ? 0.85 : 0.6) + ')'; rrect(g, x - tw / 2, y + r + 4, tw, 16, 4); g.fill(); g.restore();
           text(g, R.name, x, y + r + 12, FONT(11, 900), held ? '#cfe3ff' : '#fff3d0', 'center');
-          mHits.push({ x: x - r - 6, y: y - r - 6, w: (r + 6) * 2, h: (r + 6) * 2 + 20, region: k, fn: () => { campSel = k; }, sound: 560 });
+          const hr = r + (tl ? 14 : 6); mHits.push({ x: x - hr, y: y - hr, w: hr * 2, h: hr * 2 + (tl ? 10 : 20), region: k, fn: () => { campSel = k; }, sound: 560 });
         }
         // the region you picked
-        const px = 646, py = 80, pw = W - 646 - 26, ph = 300, R = CF.CAMPAIGN.regions[campSel], held = camp.owned.includes(campSel), can = CF.campCanAttack(camp, campSel);
+        const px = tl ? 12 : 646, py = tl ? my + mh + 10 : 80, pw = tl ? W - 24 : W - 646 - 26, ph = tl ? 244 : 300, gh = tl ? 54 : 40, R = CF.CAMPAIGN.regions[campSel], held = camp.owned.includes(campSel), can = CF.campCanAttack(camp, campSel);
         glassPanel(g, px, py, pw, ph, 10);
         const raided = camp.raid && camp.raid.target === campSel;
         spaced(g, raided ? 'UNDER ATTACK' : R.home ? 'YOUR HOME BASE' : held ? 'HELD BY YOU' : can ? 'READY TO ATTACK' : 'OUT OF REACH', px + 18, py + 22, FONT(11, 900), raided ? '#ff6a5a' : R.home || held ? '#9cc7ff' : can ? GOLD : 'rgba(255,255,255,.45)', 'left', 3);
@@ -1214,39 +1279,40 @@
           { const lw = 128, lx = px + pw - 18 - lw; text(g, 'What is a raid? \u203A', lx + lw, ly, FONT(12, 800), '#9cc7ff', 'right'); mHits.push({ x: lx, y: ly - 10, w: lw, h: 20, fn: () => openGuide(CF.CAMP_GUIDE.findIndex((p) => p.id === 'raids')), sound: 600 }); } // (K5-C)
           ly += 22;
           for (const ln of lines) for (const l of (function () { g.font = FONT(12, 600); const out = []; let line = ''; for (const wd of ln.split(' ')) { const t2 = line ? line + ' ' + wd : wd; if (g.measureText(t2).width > pw - 36) { out.push(line); line = wd; } else line = t2; } if (line) out.push(line); return out; })()) { text(g, l, px + 18, ly, FONT(12, 600), 'rgba(255,255,255,.8)'); ly += 16; } ly += 4;
-          text(g, 'Reward', px + 18, py + ph - 72, FONT(12, 800), 'rgba(255,255,255,.5)'); text(g, (CF.RAIDS.reward + CF.RAIDS.rewardPer * (camp.owned.length - 1)) + ' Crowns', px + pw - 18, py + ph - 72, FONT(13, 900), GOLD, 'right');
-          goldButton(g, 'DEFEND  \u25B8', px + 18, py + ph - 54, pw - 36, 40, () => startCampaign(campSel, true), false);
+          text(g, 'Reward', px + 18, py + ph - gh - 28, FONT(12, 800), 'rgba(255,255,255,.5)'); text(g, (CF.RAIDS.reward + CF.RAIDS.rewardPer * (camp.owned.length - 1)) + ' Crowns', px + pw - 18, py + ph - gh - 28, FONT(13, 900), GOLD, 'right');
+          goldButton(g, 'DEFEND  \u25B8', px + 18, py + ph - gh - 14, pw - 36, gh, () => startCampaign(campSel, true), false);
         } else {
         if (R.twist) { text(g, R.twist, px + 18, ly, FONT(14, 900), GOLD); ly += 22; }
         for (const l of (function () { g.font = FONT(12, 600); const out = []; let line = ''; for (const wd of R.info.split(' ')) { const t2 = line ? line + ' ' + wd : wd; if (g.measureText(t2).width > pw - 36) { out.push(line); line = wd; } else line = t2; } if (line) out.push(line); return out; })()) { text(g, l, px + 18, ly, FONT(12, 600), 'rgba(255,255,255,.78)'); ly += 16; }
         ly += 8;
         if (!R.home) {
           const o = CF.campMatchOpts(campSel), rows = [['Lords', o.enemies + ' \u00B7 ' + CF.DIFFICULTY[o.difficulty].name], ['Map', CF.SIZES[o.size].name], ['Time', o.minutes === 'endless' ? 'No limit' : o.minutes + ' min'], ['Reward', (held ? Math.round(R.reward * CF.CAMPAIGN.replay) : R.reward) + ' Crowns' + (held ? ' (again)' : '')]];
-          for (const [k2, v] of rows) { text(g, k2, px + 18, ly, FONT(12, 800), 'rgba(255,255,255,.5)'); text(g, v, px + pw - 18, ly, FONT(13, 900), k2 === 'Reward' ? GOLD : '#fff', 'right'); ly += 21; }
-          if (!can) text(g, 'Take a region next to it first.', px + 18, py + ph - 70, FONT(12, 700), 'rgba(255,255,255,.45)');
-          goldButton(g, held ? 'FIGHT AGAIN  \u25B8' : 'ATTACK  \u25B8', px + 18, py + ph - 54, pw - 36, 40, () => startCampaign(campSel), !can);
+          if (tl) rows.forEach(([k2, v], i) => { const hw = (pw - 36) / 2, x0 = px + 18 + (i % 2) * (hw + 12), y0 = ly + Math.floor(i / 2) * 21; text(g, k2, x0, y0, FONT(12, 800), 'rgba(255,255,255,.5)'); text(g, v, x0 + hw - 12, y0, FONT(13, 900), k2 === 'Reward' ? GOLD : '#fff', 'right'); });
+          else for (const [k2, v] of rows) { text(g, k2, px + 18, ly, FONT(12, 800), 'rgba(255,255,255,.5)'); text(g, v, px + pw - 18, ly, FONT(13, 900), k2 === 'Reward' ? GOLD : '#fff', 'right'); ly += 21; }
+          if (!can) text(g, 'Take a region next to it first.', px + (tl ? 190 : 18), tl ? py + 22 : py + ph - 70, FONT(12, 700), 'rgba(255,255,255,.45)');
+          goldButton(g, held ? 'FIGHT AGAIN  \u25B8' : 'ATTACK  \u25B8', px + 18, py + ph - gh - 14, pw - 36, gh, () => startCampaign(campSel), !can);
         } else {
-          text(g, 'Walk round your base: raise buildings and learn skills that help in every campaign battle.', px + 18, ly, FONT(12, 600), 'rgba(255,255,255,.6)');
-          text(g, camp.sp + ' skill point' + (camp.sp === 1 ? '' : 's') + ' to spend', px + 18, ly + 22, FONT(12, 800), camp.sp ? GOLD : 'rgba(255,255,255,.4)');
-          goldButton(g, 'HOME BASE  \u25B8', px + 18, py + ph - 54, pw - 36, 40, () => enterBase(), false);
+          for (const l of wrapTo(g, 'Walk round your base: raise buildings and learn skills that help in every campaign battle.', pw - 36, FONT(12, 600))) { text(g, l, px + 18, ly, FONT(12, 600), 'rgba(255,255,255,.6)'); ly += 16; } /* (K11-R: it ran off the panel) */
+          text(g, camp.sp + ' skill point' + (camp.sp === 1 ? '' : 's') + ' to spend', px + 18, ly + 8, FONT(12, 800), camp.sp ? GOLD : 'rgba(255,255,255,.4)');
+          goldButton(g, 'HOME BASE  \u25B8', px + 18, py + ph - gh - 14, pw - 36, gh, () => enterBase(), false);
         }
         }
         // the realm at a glance, and the home base
-        const sy = py + ph + 14; glassPanel(g, px, sy, pw, 102, 10);
+        const sy = py + ph + (tl ? 10 : 14); glassPanel(g, px, sy, pw, tl ? 124 : 102, 10);
         text(g, 'Regions held', px + 18, sy + 18, FONT(12, 800), 'rgba(255,255,255,.55)'); text(g, (camp.owned.length - 1) + ' of ' + (CF.CAMP_LIST.length - 1), px + pw - 18, sy + 18, FONT(13, 900), '#fff', 'right');
         text(g, 'Tribute each battle', px + 18, sy + 36, FONT(12, 800), 'rgba(255,255,255,.55)'); text(g, '+' + (camp.owned.length - 1) * (CF.CAMPAIGN.tribute + (camp.base.tax || 0) * CF.HOMEBASE.tax.per) + ' Crowns', px + pw - 18, sy + 36, FONT(13, 900), GOLD, 'right');
         text(g, camp.raid ? 'Raid!' : 'Threat', px + 18, sy + 54, FONT(12, 800), camp.raid ? '#ff8a7a' : 'rgba(255,255,255,.55)');
         { const tw = pw - 36 - 70, tx = px + 18 + 70; g.fillStyle = 'rgba(255,255,255,.1)'; rrect(g, tx, sy + 50, tw, 8, 4); g.fill(); const k2 = camp.raid ? 1 : camp.threat / 100; if (k2 > 0) { g.fillStyle = camp.raid ? '#e5484d' : k2 > 0.7 ? '#f0a020' : '#c9a35a'; rrect(g, tx, sy + 50, Math.max(8, tw * k2), 8, 4); g.fill(); } }
-        if (!R.home) { const bx = px + 18, by = sy + 66, bw = pw - 36, bh = 28, on = inp.mouse.inside && inp.mouse.x >= bx && inp.mouse.y >= by && inp.mouse.x < bx + bw && inp.mouse.y < by + bh;
+        if (!R.home) { const bx = px + 18, by = sy + (tl ? 68 : 66), bw = pw - 36, bh = tl ? 48 : 28, on = inp.mouse.inside && inp.mouse.x >= bx && inp.mouse.y >= by && inp.mouse.x < bx + bw && inp.mouse.y < by + bh;
           rrect(g, bx, by, bw, bh, 6); g.fillStyle = on ? 'rgba(156,199,255,.22)' : 'rgba(156,199,255,.1)'; g.fill(); g.strokeStyle = 'rgba(156,199,255,.45)'; g.lineWidth = 1; g.stroke();
           spaced(g, 'HOME BASE', bx + bw / 2, by + bh / 2, FONT(13, 900), '#cfe3ff', 'center', 2); mHits.push({ x: bx, y: by, w: bw, h: bh, fn: () => enterBase(), sound: 600 }); }
         else text(g, camp.last ? 'Last: ' + (camp.last.won ? 'won ' : 'lost at ') + CF.CAMPAIGN.regions[camp.last.id].name + ' (+' + camp.last.crowns + ')' : 'Pick a region with crossed swords.', px + 18, sy + 82, FONT(12, 700), 'rgba(255,255,255,.55)');
-        if (camp.raid) { const RT = CF.CAMPAIGN.regions[camp.raid.target], label = 'RAID ON ' + RT.name.toUpperCase() + '  \u00B7  ' + camp.raid.turns + ' BATTLE' + (camp.raid.turns === 1 ? '' : 'S') + ' TO ANSWER', bw2 = 360, bx2 = mx + mw / 2 - bw2 / 2, by2 = my + mh - 40, p = 0.5 + 0.5 * Math.sin(menuT * 5);
-          g.save(); g.shadowColor = 'rgba(200,30,20,' + (0.4 + 0.4 * p) + ')'; g.shadowBlur = 16; rrect(g, bx2, by2, bw2, 28, 6); g.fillStyle = 'rgba(120,20,16,.92)'; g.fill(); g.restore();
-          spaced(g, label, bx2 + bw2 / 2, by2 + 14, FONT(11, 900), '#ffe0d8', 'center', 2); mHits.push({ x: bx2, y: by2, w: bw2, h: 28, fn: () => { campSel = camp.raid.target; }, sound: 500 }); }
+        if (camp.raid) { const RT = CF.CAMPAIGN.regions[camp.raid.target], label = 'RAID ON ' + RT.name.toUpperCase() + '  \u00B7  ' + camp.raid.turns + ' BATTLE' + (camp.raid.turns === 1 ? '' : 'S') + ' TO ANSWER', bw2 = tl ? mw - 20 : 360, bh2 = tl ? 34 : 28, bx2 = mx + mw / 2 - bw2 / 2, by2 = my + mh - (tl ? 5 : 12) - bh2, p = 0.5 + 0.5 * Math.sin(menuT * 5);
+          g.save(); g.shadowColor = 'rgba(200,30,20,' + (0.4 + 0.4 * p) + ')'; g.shadowBlur = 16; rrect(g, bx2, by2, bw2, bh2, 6); g.fillStyle = 'rgba(120,20,16,.92)'; g.fill(); g.restore();
+          spaced(g, label, bx2 + bw2 / 2, by2 + bh2 / 2, FONT(11, 900), '#ffe0d8', 'center', 2); mHits.push({ x: bx2, y: by2, w: bw2, h: bh2, fn: () => { campSel = camp.raid.target; }, sound: 500 }); }
         if (CF.campDone(camp)) spaced(g, 'THE REALM IS YOURS', mx + mw / 2, my + 24, TITLEF(16), '#3a2a08', 'center', 3);
-        footer(g, [['Click', 'Pick a region'], ['Enter', camp.raid && camp.raid.target === campSel ? 'Defend' : 'Attack'], ['Backspace', 'Back']]);
-        guideButton(g, W - 470, 26, 0); // (K5-C)
+        if (!tl) footer(g, [['Click', 'Pick a region'], ['Enter', camp.raid && camp.raid.target === campSel ? 'Defend' : 'Attack'], ['Backspace', 'Back']]);
+        if (tl) guideButton(g, W - 162, oy + 74, 0, true); else guideButton(g, W - 470, 26, 0); // (K5-C)
         if (guide) drawGuide(g);
       }
       // a line cut to fit a width (with an ellipsis)
@@ -1367,29 +1433,36 @@
         mHits = [];
         glassPanel(g, 14, 12, 300, 50, 8);
         spaced(g, 'HEARTHVALE', 30, 30, TITLEF(16), '#fff6dc', 'left', 2); text(g, 'Your home base', 30, 50, FONT(11, 700), 'rgba(255,255,255,.6)');
-        guideButton(g, 14, 70, 0); // (K5-C)
+        guideButton(g, 14, 70, 0, touchOn()); // (K5-C)
         glassPanel(g, W - 300, 12, 286, 50, 8);
         g.fillStyle = GOLD; g.beginPath(); g.arc(W - 278, 37, 9, 0, 6.283); g.fill();
         text(g, camp.crowns + ' Crowns', W - 262, 37, FONT(14, 900), '#fff');
         text(g, camp.sp + ' skill pt' + (camp.sp === 1 ? '' : 's'), W - 140, 37, FONT(14, 900), camp.sp ? GOLD : 'rgba(255,255,255,.5)');
         if (baseNear && !basePanel) {
           const k = baseNear.k, Hb = CF.HOMEBASE[k], lv = Hb ? camp.base[k] || 0 : 0, cost = Hb ? CF.campCost(camp, k) : null;
-          const line = k === 'skills' ? kf('{defendArea} or [[place:click|{place}]]: learn skills') + (camp.sp ? ' (' + camp.sp + ' to spend)' : '') : k === 'war' ? kf('{defendArea} or [[place:click|{place}]]: to the kingdom map') : cost == null ? 'Built to the top: ' + Hb.info(lv) : kl('defendArea') + kf(' or [[place:click|{place}]]: ') + (lv ? 'upgrade (' : 'build (') + cost + ' Crowns) for ' + Hb.info(lv + 1);
+          const line = k === 'skills' ? kf(useK() + ' or [[place:click|{place}]]: learn skills') + (camp.sp ? ' (' + camp.sp + ' to spend)' : '') : k === 'war' ? kf(useK() + ' or [[place:click|{place}]]: to the kingdom map') : cost == null ? 'Built to the top: ' + Hb.info(lv) : (touchOn() ? 'Use' : kl('defendArea')) + kf(' or [[place:click|{place}]]: ') + (lv ? 'upgrade (' : 'build (') + cost + ' Crowns) for ' + Hb.info(lv + 1);
+          if (W < 800) { // (K11-R: upright on a phone: the line wraps, and stays inside the picture)
+            const ls = wrapTo(g, line, W - 72, FONT(17, 800)), h2 = 40 + ls.length * 22, y2 = H - h2 - 8;
+            glassPanel(g, 12, y2, W - 24, h2, 8, 'rgba(232,194,106,.7)');
+            text(g, plotName(k) + (Hb && lv ? '  \u00B7  level ' + lv : ''), W / 2, y2 + 18, FONT(16, 900), GOLD, 'center');
+            ls.forEach((l, i) => text(g, l, W / 2, y2 + 42 + i * 22, FONT(17, 800), '#fff', 'center'));
+          } else {
           g.font = FONT(14, 900); const tw = Math.max(260, g.measureText(line).width + 40);
           glassPanel(g, W / 2 - tw / 2, H - 112, tw, 52, 8, 'rgba(232,194,106,.7)');
           text(g, plotName(k) + (Hb && lv ? '  \u00B7  level ' + lv : ''), W / 2, H - 96, FONT(13, 900), GOLD, 'center');
           text(g, line, W / 2, H - 76, FONT(13, 800), '#fff', 'center');
+          }
         }
         if (!basePanel) drawBonusList(g);
-        if (baseMsg) { g.font = FONT(13, 900); const bw2 = Math.max(320, g.measureText(baseMsg.s).width + 40); glassPanel(g, W / 2 - bw2 / 2, 74, bw2, 32, 6); text(g, baseMsg.s, W / 2, 90, FONT(13, 900), GOLD, 'center'); }
         if (basePanel && basePanel.kind === 'build') drawBuildPanel(g);
         else if (basePanel && basePanel.kind === 'skills') drawSkillPanel(g);
-        footer(g, basePanel ? [['Click', 'Choose'], ['Backspace', 'Close']] : [[kf('{up+left+down+right}'), 'Walk'], [kl('defendArea'), 'Use'], [kl('sprint'), 'Run'], KP.PAD && KP.PAD.state.used ? ['War Table', 'To the map'] : ['Backspace', 'To the map']]);
+        if (baseMsg) { /* (K11-R: over a window, which used to hide it) */ g.font = FONT(13, 900); const bw2 = Math.max(320, g.measureText(baseMsg.s).width + 40); glassPanel(g, W / 2 - bw2 / 2, 74, bw2, 32, 6); text(g, baseMsg.s, W / 2, 90, FONT(13, 900), GOLD, 'center'); }
+        if (!touchOn()) footer(g, basePanel ? [['Click', 'Choose'], ['Backspace', 'Close']] : [[kf('{up+left+down+right}'), 'Walk'], [kl('defendArea'), 'Use'], [kl('sprint'), 'Run'], KP.PAD && KP.PAD.state.used ? ['War Table', 'To the map'] : ['Backspace', 'To the map']]);
         if (guide) drawGuide(g); // (K5-C)
       }
       function drawBuildPanel(g) {
         const k = basePanel.k, Hb = CF.HOMEBASE[k], lv = camp.base[k] || 0, max = Hb.costs.length, cost = CF.campCost(camp, k);
-        const pw = 520, ph = 190 + max * 30, px = W / 2 - pw / 2, py = Math.max(70, H / 2 - ph / 2 - 16);
+        const bt = slim() ? 54 : 40, pw = Math.min(520, W - 16), ph = 150 + bt + max * 30, px = W / 2 - pw / 2, py = Math.max(70, H / 2 - ph / 2 - 16);
         g.fillStyle = 'rgba(6,10,6,.7)'; g.fillRect(0, 0, W, H);
         glassPanel(g, px, py, pw, ph, 10);
         drawBaseBuilding(g, k, px + 56, py + 60, 1.5);
@@ -1408,54 +1481,66 @@
           text(g, Hb.info(L), px + 130, y, FONT(13, 800), have ? '#bff0a0' : next ? '#fff' : 'rgba(255,255,255,.5)');
           text(g, have ? 'Built' : Hb.costs[L - 1] + ' Crowns', px + pw - 28, y, FONT(12, 800), have ? '#bff0a0' : next ? GOLD : 'rgba(255,255,255,.4)', 'right');
         }
-        goldButton(g, cost == null ? 'BUILT TO THE TOP' : (lv ? 'UPGRADE  ' : 'BUILD  ') + cost, px + 24, py + ph - 58, 250, 40, () => {
+        goldButton(g, cost == null ? 'BUILT TO THE TOP' : (lv ? 'UPGRADE  ' : 'BUILD  ') + cost, px + 24, py + ph - bt - 18, 250, bt, () => {
           const r = CF.campBuy(camp, k); if (!r.ok) { baseMsg = { s: r.reason, t: 2 }; return; }
           saveCamp(); baseMsg = { s: Hb.name + (r.level > 1 ? ' upgraded: ' : ' built: ') + Hb.info(r.level), t: 2.6 };
           ctx.audio.tone({ freq: 660, type: 'triangle', dur: 0.12, vol: 0.08 }); ctx.audio.tone({ freq: 990, type: 'triangle', dur: 0.16, vol: 0.07, delay: 0.1 });
           if (CF.campBaseFull(camp)) ctx.achieve('manor');
         }, cost == null || camp.crowns < cost);
-        if (cost != null && camp.crowns < cost) text(g, (cost - camp.crowns) + ' Crowns short', px + 280, py + ph - 38, FONT(11, 800), '#ff8a7a');
-        { const bx = px + pw - 140, by = py + ph - 58, bw = 116, bh = 40; rrect(g, bx, by, bw, bh, 6); g.fillStyle = 'rgba(255,255,255,.08)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1; g.stroke(); text(g, 'CLOSE', bx + bw / 2, by + bh / 2, FONT(13, 900), '#fff', 'center'); mHits.push({ x: bx, y: by, w: bw, h: bh, fn: () => { basePanel = null; }, sound: 420 }); }
+        if (cost != null && camp.crowns < cost) text(g, (cost - camp.crowns) + ' Crowns short', px + 280, py + ph - bt / 2 - 18, FONT(11, 800), '#ff8a7a');
+        { const bx = px + pw - 140, by = py + ph - bt - 18, bw = 116, bh = bt; rrect(g, bx, by, bw, bh, 6); g.fillStyle = 'rgba(255,255,255,.08)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1; g.stroke(); text(g, 'CLOSE', bx + bw / 2, by + bh / 2, FONT(13, 900), '#fff', 'center'); mHits.push({ x: bx, y: by, w: bw, h: bh, fn: () => { basePanel = null; }, sound: 420 }); }
       }
       // (K4-O) what your base and skills give you right now, always on show while you walk round
       function drawBonusList(g) {
         const list = CF.campBonuses(camp), w = 286, x = W - 300, y = 72, rows = Math.min(list.length, 9), h = 34 + Math.max(1, rows) * 18 + (list.length > 9 ? 16 : 0);
         glassPanel(g, x, y, w, h, 8);
         spaced(g, 'YOUR BONUSES', x + 14, y + 16, FONT(10, 900), GOLD, 'left', 2);
-        if (!list.length) { text(g, kf('None yet. Walk to a plot and press {defendArea}.'), x + 14, y + 38, FONT(11, 700), 'rgba(255,255,255,.55)'); return; }
+        if (!list.length) { text(g, kf('None yet. Walk to a plot and press ' + useK() + '.'), x + 14, y + 38, FONT(11, 700), 'rgba(255,255,255,.55)'); return; }
         list.slice(0, 9).forEach((b, i) => { const yy = y + 38 + i * 18; g.fillStyle = b.skill ? '#9cc7ff' : GOLD; g.fillRect(x + 14, yy - 3, 6, 6); text(g, clip(g, b.text, w - 44, FONT(11, 800)), x + 28, yy, FONT(11, 800), '#fff'); });
         if (list.length > 9) text(g, '+ ' + (list.length - 9) + ' more', x + 28, y + 38 + 9 * 18, FONT(10, 700), 'rgba(255,255,255,.5)');
       }
       // the skill tree: four branches, four steps each, learned from the bottom up
       function drawSkillPanel(g) {
-        const pw = 880, ph = 452, px = W / 2 - pw / 2, py = 66;
+        const tl = slim(), pw = tl ? W - 12 : 880, ph = tl ? SKILL_H - 12 : 452, px = W / 2 - pw / 2, py = tl ? slimTop(SKILL_H) + 6 : 66; // (K11-R: upright: taller, one thin column a branch, what a skill does in big letters under them)
         g.fillStyle = 'rgba(6,10,6,.82)'; g.fillRect(0, 0, W, H);
         glassPanel(g, px, py, pw, ph, 12);
         spaced(g, 'SKILL HALL', px + 24, py + 30, TITLEF(22), '#fff6dc', 'left', 3);
-        text(g, 'Learn from the bottom up. Points come from claiming regions and beating raids.', px + 210, py + 30, FONT(12, 700), 'rgba(255,255,255,.6)');
+        if (tl) wrapTo(g, 'Learn from the bottom up. Points come from claiming regions and beating raids.', pw - 48, FONT(13, 700)).forEach((l, i) => text(g, l, px + 24, py + 58 + i * 17, FONT(13, 700), 'rgba(255,255,255,.6)'));
+        else text(g, 'Learn from the bottom up. Points come from claiming regions and beating raids.', px + 210, py + 30, FONT(12, 700), 'rgba(255,255,255,.6)');
         text(g, camp.sp + ' point' + (camp.sp === 1 ? '' : 's'), px + pw - 24, py + 30, FONT(16, 900), camp.sp ? GOLD : 'rgba(255,255,255,.5)', 'right');
-        const B = CF.SKILLS.branches, colW = (pw - 48) / 4, top = py + 74, step = 76;
-        const pos = (n) => { const N = CF.SKILLS.nodes[n], bi = B.findIndex((b) => b.id === N.branch); return [px + 24 + bi * colW + colW / 2, top + (4 - N.tier) * step + 24]; };
+        const B = CF.SKILLS.branches, edge = tl ? 6 : 24, colW = (pw - edge * 2) / 4, top = py + (tl ? 122 : 74), step = tl ? 102 : 76;
+        const pos = (n) => { const N = CF.SKILLS.nodes[n], bi = B.findIndex((b) => b.id === N.branch); return [px + edge + bi * colW + colW / 2, top + (4 - N.tier) * step + 24]; };
+        const learn = (n) => { const N = CF.SKILLS.nodes[n], res = CF.learnSkill(camp, n); if (!res.ok) { baseMsg = { s: res.reason, t: 2 }; return; } saveCamp(); ctx.achieve('first-skill'); if (N.tier === 4) ctx.achieve('capstone'); baseMsg = { s: N.name + ' learned!', t: 2 }; ctx.audio.tone({ freq: 784, type: 'triangle', dur: 0.12, vol: 0.08 }); ctx.audio.tone({ freq: 1175, type: 'triangle', dur: 0.2, vol: 0.07, delay: 0.1 }); };
         B.forEach((br, bi) => {
-          const cx = px + 24 + bi * colW + colW / 2;
+          const cx = px + edge + bi * colW + colW / 2;
           spaced(g, br.name.toUpperCase(), cx, top - 14, FONT(12, 900), br.col, 'center', 3);
           // the line up the branch, lit as far as you have learned
           const nodes = CF.SKILL_LIST.filter((n) => CF.SKILLS.nodes[n].branch === br.id).sort((a, b) => CF.SKILLS.nodes[a].tier - CF.SKILLS.nodes[b].tier);
-          for (let i = 0; i < nodes.length - 1; i++) { const [x1, y1] = pos(nodes[i]), [x2, y2] = pos(nodes[i + 1]); g.strokeStyle = CF.hasSkill(camp, nodes[i + 1]) ? br.col : 'rgba(255,255,255,.15)'; g.lineWidth = 4; g.beginPath(); g.moveTo(x1, y1 - 26); g.lineTo(x2, y2 + 26); g.stroke(); }
+          for (let i = 0; i < nodes.length - 1; i++) { const [x1, y1] = pos(nodes[i]), [x2, y2] = pos(nodes[i + 1]); g.strokeStyle = CF.hasSkill(camp, nodes[i + 1]) ? br.col : 'rgba(255,255,255,.15)'; g.lineWidth = 4; g.beginPath(); g.moveTo(x1, y1 - 26); g.lineTo(x2, y2 + (tl ? 50 : 26)); g.stroke(); }
           for (const n of nodes) {
-            const N = CF.SKILLS.nodes[n], [x, y] = pos(n), has = CF.hasSkill(camp, n), ready = CF.skillReady(camp, n, false), hov = basePanel.hover === n, r = N.tier === 4 ? 28 : 24;
+            const N = CF.SKILLS.nodes[n], [x, y] = pos(n), has = CF.hasSkill(camp, n), ready = CF.skillReady(camp, n, false), hov = (tl ? basePanel.pick : basePanel.hover) === n, r = (N.tier === 4 ? 28 : 24) + (tl ? 4 : 0);
             if (ready) { const p = 0.5 + 0.5 * Math.sin(menuT * 4); g.strokeStyle = br.col; g.globalAlpha = 0.4 + 0.5 * p; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r + 5 + p * 2, 0, 6.283); g.stroke(); g.globalAlpha = 1; }
             g.save(); if (has) { g.shadowColor = br.col; g.shadowBlur = 16; }
             g.fillStyle = has ? br.col : 'rgba(30,38,30,.95)'; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); g.restore();
             g.lineWidth = hov ? 3 : 2; g.strokeStyle = has ? '#fff' : ready ? br.col : 'rgba(255,255,255,.2)'; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.stroke();
             drawSkillIcon(g, br.id, N.tier, x, y, has ? '#fff' : ready ? br.col : 'rgba(255,255,255,.3)');
             text(g, N.name, x, y + r + 12, FONT(11, 900), has ? '#fff' : ready ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.4)', 'center');
-            mHits.push({ x: x - r, y: y - r, w: r * 2, h: r * 2, skill: n, fn: () => { const res = CF.learnSkill(camp, n); if (!res.ok) { baseMsg = { s: res.reason, t: 2 }; return; } saveCamp(); ctx.achieve('first-skill'); if (N.tier === 4) ctx.achieve('capstone'); baseMsg = { s: N.name + ' learned!', t: 2 }; ctx.audio.tone({ freq: 784, type: 'triangle', dur: 0.12, vol: 0.08 }); ctx.audio.tone({ freq: 1175, type: 'triangle', dur: 0.2, vol: 0.07, delay: 0.1 }); }, off: has, sound: 700 });
+            mHits.push({ x: x - r, y: y - r, w: r * 2, h: r * 2, skill: n, fn: () => { if (tl) basePanel.pick = n; else learn(n); }, off: has && !tl, sound: 700 });
           }
         });
         // what the skill under the mouse does
         const hv = basePanel.hover && CF.SKILLS.nodes[basePanel.hover];
-        g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(px + 20, py + ph - 70, pw - 40, 1);
+        g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(px + 20, py + ph - (tl ? 196 : 70), pw - 40, 1);
+        if (tl) { // (K11-R: a finger can't point first: a tap picks a skill to read, the gold button learns it)
+          const pk = CF.SKILLS.nodes[basePanel.pick] ? basePanel.pick : null, N = pk && CF.SKILLS.nodes[pk], has = pk && CF.hasSkill(camp, pk), y1 = py + ph - 172;
+          if (N) { text(g, N.name + (has ? '  (learned)' : '  \u00B7  ' + N.cost + ' point' + (N.cost === 1 ? '' : 's')), px + 16, y1, FONT(16, 900), GOLD); wrapTo(g, N.info, pw - 32, FONT(14, 700)).slice(0, 2).forEach((l, i) => text(g, l, px + 16, y1 + 22 + i * 18, FONT(14, 700), '#fff')); }
+          else text(g, 'Tap a skill to read what it does.', px + 16, y1 + 10, FONT(15, 700), 'rgba(255,255,255,.6)');
+          goldButton(g, has ? 'LEARNED' : 'LEARN IT', px + 12, py + ph - 122, pw - 24, 52, () => learn(pk), !pk || has || !CF.skillReady(camp, pk, false));
+          plainButton(g, 'CLOSE', px + pw - 12 - 170, py + ph - 62, 170, 52, () => { basePanel = null; });
+          const off = !camp.skills.length || camp.crowns < CF.SKILLS.resetCost; g.save(); if (off) g.globalAlpha = 0.45;
+          plainButton(g, 'Unlearn all (' + CF.SKILLS.resetCost + ')', px + 12, py + ph - 62, 190, 52, () => { const r2 = CF.resetSkills(camp); if (r2.ok) { saveCamp(); baseMsg = { s: 'Every point is back. Choose again!', t: 2.2 }; } });
+          g.restore(); mHits[mHits.length - 1].off = off; return;
+        }
         if (hv) { text(g, hv.name + (CF.hasSkill(camp, basePanel.hover) ? '  (learned)' : '  \u00B7  ' + hv.cost + ' point' + (hv.cost === 1 ? '' : 's')), px + 24, py + ph - 50, FONT(14, 900), GOLD); text(g, hv.info, px + 24, py + ph - 28, FONT(13, 700), '#fff'); }
         else text(g, kf('Point at a skill to read it; [[place:click|press {place}]] to learn it.'), px + 24, py + ph - 40, FONT(13, 700), 'rgba(255,255,255,.5)');
         { const bx = px + pw - 140, by = py + ph - 58, bw = 116, bh = 36; rrect(g, bx, by, bw, bh, 6); g.fillStyle = 'rgba(255,255,255,.08)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1; g.stroke(); text(g, 'CLOSE', bx + bw / 2, by + bh / 2, FONT(13, 900), '#fff', 'center'); mHits.push({ x: bx, y: by, w: bw, h: bh, fn: () => { basePanel = null; }, sound: 420 }); }
@@ -1492,7 +1577,10 @@
       function drawSetup(g) {
         backdrop(g, false);
         const surv = optMode === 'survival';
+        const tl = slim(), oy = tl ? slimTop(SETUP_H) : 0; // (K11-R: upright: cards two by two, one option a row, a wide START)
         // header
+        if (tl) { slimHead(g, surv ? 'SURVIVAL' : 'BATTLE', oy, () => { menuPage = 'title'; }); text(g, surv ? 'Pick how big the Raider waves are' : 'Pick how good the bots are', 14, oy + 88, FONT(14, 700), 'rgba(255,255,255,.65)'); }
+        else {
         drawCrest(g, 46, 46, 0.5);
         spaced(g, 'CLAIMFIELD', 76, 30, FONT(11, 900), 'rgba(232,194,106,.75)', 'left', 4);
         spaced(g, surv ? 'SURVIVAL' : 'BATTLE', 76, 58, TITLEF(28), '#fff6dc', 'left', 3);
@@ -1501,6 +1589,7 @@
           rrect(g, bx, by, bw, bh, 6); g.fillStyle = on ? 'rgba(255,255,255,.16)' : 'rgba(255,255,255,.07)'; g.fill(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1; g.stroke();
           text(g, '‹  BACK', bx + bw / 2, by + bh / 2, FONT(13, 900), '#fff', 'center');
           mHits.push({ x: bx, y: by, w: bw, h: bh, fn: () => { menuPage = 'title'; }, sound: 420 }); }
+        }
         // difficulty cards
         for (const c of menuCards()) {
           const on = c.i === diffIdx, D = CF.DIFFICULTY[c.id], col = DCOL[c.id], y = c.y - (on ? 4 : 0);
@@ -1522,22 +1611,22 @@
           text(g, rec, c.x + 18, y + c.h - 15, FONT(11, 800), (surv ? bw : wn) ? GOLD : 'rgba(255,255,255,.35)');
         }
         // the options panel with tabs
-        const px = 40, py = 272, pw = W - 80, ph = 182;
+        const px = tl ? 12 : 40, py = tl ? oy + 438 : 272, pw = tl ? W - 24 : W - 80, ph = tl ? 392 : 182, th = tl ? 52 : 40;
         glassPanel(g, px, py, pw, ph, 10);
         const tabs = [['match', 'MATCH'], ['rules', 'RULES'], ['advanced', 'ADVANCED']];
-        let tx = px + 20;
+        let tx = px + (tl ? 6 : 20);
         for (const [id, label] of tabs) {
           g.font = FONT(13, 900); const w = g.measureText(label).width + 6 * label.length * 0 + 34, on = setupTab === id;
-          spaced(g, label, tx + 10, py + 22, FONT(13, 900), on ? '#fff' : 'rgba(255,255,255,.45)', 'left', 2);
+          spaced(g, label, tx + 10, py + th / 2 + 2, FONT(13, 900), on ? '#fff' : 'rgba(255,255,255,.45)', 'left', 2);
           g.save(); g.letterSpacing = '2px'; g.font = FONT(13, 900); const tw = g.measureText(label).width; g.restore();
-          if (on) { g.fillStyle = GOLD; g.fillRect(tx + 10, py + 34, tw, 2); }
-          mHits.push({ x: tx, y: py + 6, w: tw + 20, h: 32, fn: () => { setupTab = id; }, sound: 520 });
+          if (on) { g.fillStyle = GOLD; g.fillRect(tx + 10, py + th - 6, tw, 2); }
+          mHits.push({ x: tx, y: py + (tl ? 0 : 6), w: tw + (tl ? 36 : 20), h: tl ? th : 32, fn: () => { setupTab = id; }, sound: 520 });
           tx += tw + 40; void w;
         }
-        g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(px + 16, py + 40, pw - 32, 1);
-        const rows = optRows(), colW = (pw - 60) / 2;
+        g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(px + 16, py + th, pw - 32, 1);
+        const rows = optRows(), colW = tl ? pw - 16 : (pw - 60) / 2;
         rows.forEach((r, i) => {
-          const cx = px + 20 + (i % 2) * (colW + 20), cy = py + 48 + Math.floor(i / 2) * 34, rw = colW, rh = 28, hov = hoverRow === r.k && !r.off;
+          const cx = tl ? px + 8 : px + 20 + (i % 2) * (colW + 20), cy = tl ? py + th + 6 + i * 49 : py + 48 + Math.floor(i / 2) * 34, rw = colW, rh = tl ? 45 : 28, hov = hoverRow === r.k && !r.off;
           rrect(g, cx, cy, rw, rh, 6); g.fillStyle = hov ? 'rgba(232,194,106,.12)' : 'rgba(255,255,255,.04)'; g.fill();
           text(g, r.label, cx + 14, cy + rh / 2, FONT(13, 800), r.off ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.85)');
           if (r.off) { text(g, r.off, cx + rw - 14, cy + rh / 2, FONT(12, 700), 'rgba(255,255,255,.3)', 'right'); mHits.push({ x: cx, y: cy, w: rw, h: rh, row: r.k, off: true }); return; }
@@ -1546,24 +1635,26 @@
           text(g, '‹', ax + 10, cy + rh / 2 - 1, FONT(20, 900), hov ? GOLD : 'rgba(255,255,255,.5)', 'center');
           text(g, r.value, ax + 95, cy + rh / 2, FONT(13, 900), '#fff', 'center');
           text(g, '›', ax + 180, cy + rh / 2 - 1, FONT(20, 900), hov ? GOLD : 'rgba(255,255,255,.5)', 'center');
-          mHits.push({ x: ax - 4, y: cy, w: 30, h: rh, fn: () => r.step(-1), row: r.k });
+          mHits.push({ x: ax - (tl ? 24 : 4), y: cy, w: tl ? 66 : 30, h: rh, fn: () => r.step(-1), row: r.k });
           mHits.push({ x: cx, y: cy, w: rw, h: rh, fn: () => r.step(1), row: r.k });
         });
         // what the option under the mouse does
         const hr = rows.find((r) => r.k === hoverRow);
-        text(g, hr ? hr.help : kf('[[place:Click|Press {place} on]] an option (or its arrows) to change it. Your choices are remembered.'), px + 20, py + ph - 13, FONT(12, 700), hr ? 'rgba(232,194,106,.9)' : 'rgba(255,255,255,.4)');
+        if (tl) wrapTo(g, hr ? hr.help : 'Tap an option to change it (\u2039 goes back). Your choices are remembered.', pw - 24, FONT(12, 700)).slice(0, 2).forEach((l, i) => text(g, l, px + 12, py + ph - 26 + i * 15, FONT(12, 700), hr ? 'rgba(232,194,106,.9)' : 'rgba(255,255,255,.5)'));
+        else text(g, hr ? hr.help : kf('[[place:Click|Press {place} on]] an option (or its arrows) to change it. Your choices are remembered.'), px + 20, py + ph - 13, FONT(12, 700), hr ? 'rgba(232,194,106,.9)' : 'rgba(255,255,255,.4)');
         // the summary and the big start button
         const sum = surv ? 'Survival · ' + CF.SIZES[optSize].name + ' map · Raider waves ×' + CF.SURVIVAL.waves[CF.DIFFICULTY_LIST[diffIdx]] + ' · you unlock a unit every ' + CF.SURVIVAL.unlocks.every + ' waves'
           : 'Battle · you and ' + opts.enemies + (opts.enemies === 1 ? ' bot' : ' bots') + ' · ' + CF.SIZES[optSize].name + ' map · ' + (optMin === 'endless' ? 'no time limit' : optMin + ' minutes');
-        text(g, CF.DIFFICULTY[CF.DIFFICULTY_LIST[diffIdx]].name + ' · ' + sum, px + 4, 482, FONT(13, 800), 'rgba(255,255,255,.85)');
-        { const bx = W - 230, by = 462, bw = 190, bh = 40, on = inp.mouse.inside && inp.mouse.x >= bx && inp.mouse.y >= by && inp.mouse.x < bx + bw && inp.mouse.y < by + bh, pulse = 0.5 + 0.5 * Math.sin(menuT * 3);
+        if (tl) wrapTo(g, CF.DIFFICULTY[CF.DIFFICULTY_LIST[diffIdx]].name + ' · ' + sum, W - 32, FONT(13, 800)).slice(0, 2).forEach((l, i) => text(g, l, W / 2, py + ph + 16 + i * 17, FONT(13, 800), 'rgba(255,255,255,.85)', 'center'));
+        else text(g, CF.DIFFICULTY[CF.DIFFICULTY_LIST[diffIdx]].name + ' · ' + sum, px + 4, 482, FONT(13, 800), 'rgba(255,255,255,.85)');
+        { const bx = tl ? 12 : W - 230, by = tl ? py + ph + 44 : 462, bw = tl ? W - 24 : 190, bh = tl ? 56 : 40, on = inp.mouse.inside && inp.mouse.x >= bx && inp.mouse.y >= by && inp.mouse.x < bx + bw && inp.mouse.y < by + bh, pulse = 0.5 + 0.5 * Math.sin(menuT * 3);
           g.save(); g.shadowColor = 'rgba(232,194,106,' + (0.35 + 0.35 * pulse) + ')'; g.shadowBlur = on ? 26 : 14 + 8 * pulse;
           const gr = g.createLinearGradient(0, by, 0, by + bh); gr.addColorStop(0, on ? '#ffe7a6' : '#f6d98a'); gr.addColorStop(1, on ? '#d9a948' : GOLD2);
           rrect(g, bx, by, bw, bh, 8); g.fillStyle = gr; g.fill(); g.restore();
           rrect(g, bx + 0.5, by + 0.5, bw - 1, bh - 1, 8); g.strokeStyle = '#6b4a14'; g.lineWidth = 1; g.stroke();
           spaced(g, 'START  ▸', bx + bw / 2, by + bh / 2 + 1, TITLEF(19), '#2a1c08', 'center', 3);
           mHits.push({ x: bx, y: by, w: bw, h: bh, fn: () => startMatch(diffIdx), sound: 780 }); }
-        footer(g, [['← →', 'Difficulty'], ['1-4', 'Quick start'], ['Enter', 'Start'], ['Backspace', 'Back']]);
+        if (!tl) footer(g, [['← →', 'Difficulty'], ['1-4', 'Quick start'], ['Enter', 'Start'], ['Backspace', 'Back']]);
       }
 
       // step: +1 = in, -1 = out (one wheel notch). The view glides there in update().
@@ -3056,7 +3147,8 @@
       CF.debug = { get match() { return m; }, get me() { return me; }, cam, get camp() { return camp; }, get cos() { return cos; }, campaign: (id, defend) => startCampaign(id, defend), set opt(o) { if (o.mode) optMode = o.mode; if (o.size) optSize = o.size; if (o.minutes) optMin = o.minutes; }, get aiming() { return aiming; }, get rcPlan() { return rcPlan; }, get hudHidden() { return hudHidden; }, get aimR() { return aimR; }, get menu() { return menu; }, start: (i) => startMatch(i == null ? diffIdx : i), get sel() { return sel; }, set sel(v) { sel = v; }, get placing() { return placing; }, get wallA() { return wallA; }, get wallSize() { return wallSize; }, get zones() { return zones; }, get hover() { return hover; }, get zoom() { return z; }, get zoomTarget() { return zT; }, get hudLook() { return UIDARK ? 'modern' : 'classic'; }, get hits() { return hits; }, setZoom, get lastAlert() { return lastAlert; }, get freeCam() { return freeCam; }, get ropeDanger() { return ropeDanger; }, get homePt() { return homePt; } };
 
       // Quit (pause menu) goes back to this start screen first (K2-K)
-      const inMatch = () => !menu;
+      const basePage = () => baseMode && (!!basePanel || !!guide); // (K11-R: a window at the home base is a menu too: upright it gets the whole screen, not the controls' space)
+      const inMatch = () => !menu && !(basePage() && touchOn());
       function back() { if (baseMode) { baseMode = false; basePanel = null; menuPage = 'campaign'; } if (campRun) { campRun = null; campDefend = false; menuPage = 'campaign'; } menu = true; ended = false; aiming = false; placing = null; wallA = null; sel = []; celebrate = null; conf.length = 0; }
       // Dev Mode tools (K3-L): shown in the pause menu when Dev Mode is on. Each returns a message.
       const devGems = { label: '+500 ' + CF.GEMS.name, info: 'for the Wardrobe', fn: () => { cos.gems += 500; saveCos(); return '+500 ' + CF.GEMS.name; } }; // (K5-A)
@@ -3093,9 +3185,9 @@
         if (grab) { box[grab.id] = grab.s0; grab = null; edgeClick = -9; } // don't save an interrupted HUD resize
       }
       // (K11-P) upright on a phone, a match is drawn taller (same width, more map); the menus keep their shape
-      const tallNow = () => (menu ? (menuPage === 'title' && !guide ? Math.max(480, Math.round(800 / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))) : false) : 960); // (K11-Q: the title page too)
+      const tallNow = () => (menu ? (menuPage === 'title' && !guide ? Math.max(480, Math.round(800 / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))) : guide ? slimW(GUIDE_H) : slimW(menuPage === 'campaign' ? CAMP_H : menuPage === 'shop' ? SHOP_H : SETUP_H, 500)) : basePage() ? (guide ? slimW(GUIDE_H) : basePanel.kind === 'skills' ? slimW(SKILL_H) : 536) : baseMode ? 620 : 960); // (K11-Q: the title page too; K11-R: every menu, and the home base closer)
       function onResize() { if (!(ctx.width > 0 && ctx.height > 0) || (ctx.width === CW && ctx.height === CH)) return; CW = ctx.width; CH = ctx.height; if (!inHud) { W = CW; H = CH; } vw = W / z; vh = H / z; }
-      return { dev: devTools, update, render, inMatch, back, padSpots, padAim, touchIdle, touchNames, touchCancel, tallNow, onResize, onPause() {}, destroy() { ctx.audio.music.stop(); setCursor(''); CW = 960; CH = 540; W = CW; H = CH; } };
+      return { dev: devTools, update, render, inMatch, back, padSpots, padAim, touchIdle, touchNames, touchCancel, tallNow, tallRows: () => (baseMode ? 1 : null), onResize, onPause() {}, destroy() { ctx.audio.music.stop(); setCursor(''); CW = 960; CH = 540; W = CW; H = CH; } };
     },
   });
 })();

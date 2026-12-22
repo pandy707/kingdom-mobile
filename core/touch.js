@@ -27,7 +27,7 @@
     claimfield: { drawTall: 960, buttons: ['a:sprint', 'a:defendArea', 'a:direct', 'a:selectAll', 'k:Backspace'], tallButtons: ['a:sprint', 'a:defendArea', 'a:direct', 'a:selectAll', 'a:build1', 'a:build2', 'a:build3', 'a:build4', 'a:buildHouse', 'a:buy1', 'a:buy2', 'a:buy3', 'a:buy4', 'a:buy5', 'a:buy6', 'a:buyBuilder', 'a:stance', 'a:clearAll', 'k:Backspace'],
       names: { multi: 'Multi', wallSize: 'Wall size', sprint: 'Sprint', selectAll: 'Army', direct: 'Attack', defendArea: 'Defend', walkMouse: 'Walk to', 'k:Backspace': 'Map', build1: 'Factory', build2: 'Barracks', build3: 'Tower', build4: 'Wall', buildHouse: 'House', buy1: 'Soldier', buy2: 'Archer', buy3: 'Ram', buy4: 'Priest', buy5: 'Scout', buy6: 'Sapper', buyBuilder: 'Builder', stance: 'Stance', clearAll: 'Clear all' } },
     lightline: { tap: 'aim', pad: false, buttons: ['a:boost', 'a:turnLeft', 'a:turnRight', 'a:skipRound'], rclick: false, names: { turnLeft: 'Turn ◀', turnRight: 'Turn ▶', skipRound: 'Skip' } },
-    tictactoe: { stick: false, buttons: [], rclick: false },
+    tictactoe: { drawTall: 480, stick: false, buttons: [], rclick: false },
     puttsoccer: { stick: false, buttons: [], names: { cancel: 'Un-aim', nextDisc: 'Disc', shoot: 'GO', clearAims: 'Clear', up: 'Power +', down: 'Power −', left: 'Aim ◀', right: 'Aim ▶' } }, // (GO and Clear are on screen)
     brickslide: { stick: false, buttons: [], rclick: false },
     catabolt: { buttons: [], wheel: false, names: { look: 'Look', fast: 'Fast' } }, // (shop, fast and the ammo slots are on screen)
@@ -228,6 +228,7 @@
     if (on === menu) return;
     menu = on;
     if (layer) layer.classList.toggle('t-menu', on);
+    document.body.classList.toggle('t-inmenu', on); // (K11-R: upright, a menu's captions go under the picture, off its buttons)
     if (!editing) cancelAll();
     if (!on) resetView();
     idleKey = ''; idleT = -Infinity;
@@ -313,12 +314,13 @@
   // (K11-P) upright, a game with many shortcut buttons gets a taller band, 40px a row of them, so they keep their size
   const gridRows = (id) => { const t = TUNED[id] || {}, n = t.aimStick || alt() || !t.tallButtons ? 0 : t.tallButtons.length - (t.tallButtons.length <= 6 ? t.tallButtons.length : 4); return n > 0 ? Math.ceil(n / 5) : 0; };
   // How much room the host keeps for the controls when it sizes the picture: sideways a column each side, past the notch.
-  T.reserve = (d, tallW) => {
+  T.reserve = (d, tallW, rows) => {
+    if (typeof document !== 'undefined' && document.body) document.body.classList.toggle('t-bare', rows === -1); // (K11-T: a match with no controls: captions go under the picture there too)
     if (!d || d !== def || !T.active() || d.width < d.height) return null;
     const I = insets();
     if (phoneWide()) { const a = colW(false), b = colW(true), [l, r] = S().leftHanded ? [b, a] : [a, b]; return { x: I.l + I.r + l + r, y: 0, l: I.l + l, r: I.r + r }; } // (left-handed: the columns swap sides)
     // (K11-N) in the game's own menus only ❚❚ and ••• show, so the picture takes nearly all the screen
-    if (tallW && innerHeight > innerWidth * 1.05 && T.tallOk(d.id) && TUNED[d.id] && TUNED[d.id].drawTall && !(TUNED[d.id].aimStick && alt())) return { x: 0, y: I.t + I.b + (KP.host.inMatch ? (TUNED[d.id].aimStick ? BAND + 40 : BAND + gridRows(d.id) * 40) : 64), tallW: typeof tallW === 'number' ? tallW : TUNED[d.id].drawTall };
+    if (tallW && innerHeight > innerWidth * 1.05 && T.tallOk(d.id) && TUNED[d.id] && TUNED[d.id].drawTall && !(TUNED[d.id].aimStick && alt()) && !(rows === -1 && KP.host.inMatch && alt())) return { x: 0, y: I.t + I.b + (KP.host.inMatch && rows !== -1 ? (TUNED[d.id].aimStick ? BAND + 40 : BAND + (rows == null ? gridRows(d.id) : rows) * 40) : 64), tallW: typeof tallW === 'number' ? tallW : TUNED[d.id].drawTall };
     return null;
   };
   function geo() {
@@ -1044,12 +1046,12 @@
     window.addEventListener('touchmove', hubMove, { capture: true, passive: false });
     window.addEventListener('touchend', hubEnd, true); window.addEventListener('touchcancel', hubEnd, true);
     for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false }); // (iPhone Safari's own page zoom)
-    KP.on('game:start', (d) => { def = d; gid = d.id; menu = false; if (layer) layer.classList.remove('t-menu'); rotOk = false; built = false; editing = false; if (T.wanted()) { build(); goFull(); awake(); } else show(); });
+    KP.on('game:start', (d) => { def = d; gid = d.id; menu = false; document.body.classList.remove('t-inmenu'); if (layer) layer.classList.remove('t-menu'); rotOk = false; built = false; editing = false; if (T.wanted()) { build(); goFull(); awake(); } else show(); });
     KP.on('game:exit', () => {
       resetView(); stopEdit(); closeDrawer(); cancelAll();
       def = null; gid = null; built = false; G = null;
       layer.replaceChildren(); layer.hidden = true; els.clear();
-      document.body.classList.remove('touch-on', 't-tall');
+      document.body.classList.remove('touch-on', 't-tall', 't-inmenu', 't-bare');
       document.body.style.removeProperty('--t-picture');
       if (rot) { rot.remove(); rot = null; } sleep();
     });

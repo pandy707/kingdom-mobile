@@ -104,7 +104,7 @@
     let W = S.def.width, H = S.def.height, aw = window.innerWidth, ah = window.innerHeight - (KP.padHints ? KP.padHints.height : 0); // (K6-G: the controller hints have a place of their own)
     // (K11-M) on a phone the touch controls keep room of their own: sideways a column each side (rv.l / rv.r px, past the notch),
     // and a game that draws tall (inst.tallNow) gets a picture rv.tallW wide and as tall as fits, while it plays upright
-    const rv = KP.touch && KP.touch.reserve ? KP.touch.reserve(S.def, tallWanted()) : null;
+    const rv = KP.touch && KP.touch.reserve ? KP.touch.reserve(S.def, tallWanted(), tallRows()) : null;
     if (rv) { aw = Math.max(80, aw - (rv.x || 0)); ah = Math.max(80, ah - (rv.y || 0)); if (rv.tallW) { W = rv.tallW; H = Math.max(6, Math.round((rv.tallW * ah) / aw / 6) * 6); } }
     stage.style.paddingLeft = (rv && rv.l || 0) + 'px'; stage.style.paddingRight = (rv && rv.r || 0) + 'px'; // (K11-L: the picture sits between the columns)
     S.tallOn = !!(rv && rv.tallW); S.view = { w: W, h: H };
@@ -131,6 +131,9 @@
   }
   // (K11-N) a game may say how wide to draw tall (a number, its picture's width), or just true for its usual width
   function tallWanted() { try { const v = S.inst && typeof S.inst.tallNow === 'function' && S.inst.tallNow(); return v ? (typeof v === 'number' ? v : true) : false; } catch (e) { return false; } }
+
+  // (K11-R) how many rows of shortcut buttons a tall game needs room for on this screen (inst.tallRows; nothing said: all of them)
+  function tallRows() { try { const n = S.inst && typeof S.inst.tallRows === 'function' ? S.inst.tallRows() : null; return Number.isFinite(n) ? Math.max(-1, n) : null; /* (K11-T: -1 is no controls at all, only the two corner buttons) */ } catch (e) { return null; } }
 
   function safe(fn, a, b) {
     if (!S.inst || typeof S.inst[fn] !== 'function') return;

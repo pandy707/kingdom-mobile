@@ -338,7 +338,8 @@
     }
 
     /* ---------- SETTINGS: a side panel with tabs over the live game ---------- */
-    const PW = 130, RW = PW - 6, px = () => (o.side === 'left' ? 2 : IK.VW - PW - 2);
+    // (K11-S) upright on a phone the panel is as wide as the picture, with thumb-size rows
+    const tl = () => IK.VH > IK.VW, pw = () => (tl() ? IK.VW - 4 : 130), px = () => (tl() || o.side === 'left' ? 2 : IK.VW - pw() - 2);
     const cyc = (k, name, vals, names, more) => Object.assign({ k, name, vals, names }, more || {});
     const ONOFF = [[true, false], ['ON', 'OFF']];
     const TABS = () => [
@@ -365,31 +366,32 @@
     function seeSet(v) { change('see', Math.max(0, Math.min(SEE_MAX, v))); }
     function setLayout() {
       if (set.peek) { btn({ x: 0, y: 0, w: IK.VW, h: IK.VH, id: 'peek', label: '', ghost: true, fn: () => { set.peek = false; relayout(); } }); return; }
-      const X = px(), tabs = TABS(), tw0 = Math.floor(RW / tabs.length);
-      tabs.forEach((tb, i) => btn({ x: X + 3 + i * tw0, y: 15, w: tw0 - 1, h: 11, id: 'tab' + i, label: tb.name, tab: i === set.tab, isTab: true, fn: () => { set.tab = i; relayout(); } }));
-      let n = 0; const Y = () => 29 + n++ * 12, T = tabs[set.tab];
+      const X = px(), PW = pw(), RW = PW - 6, tabs = TABS(), tw0 = Math.floor(RW / tabs.length), T = tabs[set.tab], big = tl();
+      const y0 = big ? 46 : 29, rows = T.keys ? 1 + (cfg.keyList || []).length : T.rows.length, step0 = big ? Math.max(12, Math.min(28, Math.floor((IK.VH - 80 - y0) / rows))) : 12, rh = step0 - (big ? 3 : 1), sq = big ? 34 : 14;
+      tabs.forEach((tb, i) => btn({ x: X + 3 + i * tw0, y: 15, w: tw0 - 1, h: big ? 26 : 11, id: 'tab' + i, label: tb.name, tab: i === set.tab, isTab: true, fn: () => { set.tab = i; relayout(); } }));
+      let n = 0; const Y = () => y0 + n++ * step0;
       if (T.keys) {
-        btn({ x: X + 3, y: Y(), w: RW, h: 11, id: 'keyhub', label: 'CHANGE KEYS: PAUSE > CONTROLS', main: true, tip: 'THE HUB SETS EVERY KEY AND CONTROLLER BUTTON. THIS OPENS ITS PAUSE MENU: PICK CONTROLS', fn: () => ctx.pause() });
-        for (const [name, a] of cfg.keyList || []) btn({ x: X + 3, y: Y(), w: RW, h: 11, id: 'key' + a, label: name + ': ' + keyOf(a), off: true });
+        btn({ x: X + 3, y: Y(), w: RW, h: rh, id: 'keyhub', label: 'CHANGE KEYS: PAUSE > CONTROLS', main: true, tip: 'THE HUB SETS EVERY KEY AND CONTROLLER BUTTON. THIS OPENS ITS PAUSE MENU: PICK CONTROLS', fn: () => ctx.pause() });
+        for (const [name, a] of cfg.keyList || []) btn({ x: X + 3, y: Y(), w: RW, h: rh, id: 'key' + a, label: name + ': ' + keyOf(a), off: true });
       } else for (const r of T.rows) {
         if (r.see) {
           const y = Y();
-          btn({ x: X + 3, y, w: 14, h: 11, id: 'see-', label: '-', rep: true, hl: r.hl, tip: r.tip, off: o.see <= 0, fn: () => seeSet(o.see - 1) });
-          btn({ x: X + 18, y, w: RW - 30, h: 11, id: 'see', label: 'SEE-THRU: ' + o.see + '%', hl: r.hl, tip: r.tip, lr: (d) => seeSet(o.see + d * 5), fn: () => { const v = SEE.find((q) => q > o.see); seeSet(v == null ? 0 : v); } });
-          btn({ x: X + RW - 11, y, w: 14, h: 11, id: 'see+', label: '+', rep: true, hl: r.hl, tip: r.tip, off: o.see >= SEE_MAX, fn: () => seeSet(o.see + 1) });
+          btn({ x: X + 3, y, w: sq, h: rh, id: 'see-', label: '-', rep: true, hl: r.hl, tip: r.tip, off: o.see <= 0, fn: () => seeSet(o.see - 1) });
+          btn({ x: X + 4 + sq, y, w: RW - 2 - 2 * sq, h: rh, id: 'see', label: 'SEE-THRU: ' + o.see + '%', hl: r.hl, tip: r.tip, lr: (d) => seeSet(o.see + d * 5), fn: () => { const v = SEE.find((q) => q > o.see); seeSet(v == null ? 0 : v); } });
+          btn({ x: X + 3 + RW - sq, y, w: sq, h: rh, id: 'see+', label: '+', rep: true, hl: r.hl, tip: r.tip, off: o.see >= SEE_MAX, fn: () => seeSet(o.see + 1) });
           continue;
         }
-        if (r.act) { btn({ x: X + 3, y: Y(), w: RW, h: 11, id: r.act, label: r.act, main: r.main, tip: r.tip, fn: () => { r.fn(); relayout(); } }); continue; }
+        if (r.act) { btn({ x: X + 3, y: Y(), w: RW, h: rh, id: r.act, label: r.act, main: r.main, tip: r.tip, fn: () => { r.fn(); relayout(); } }); continue; }
         const i = Math.max(0, r.vals.indexOf(o[r.k])), step = (d) => change(r.k, r.vals[(i + d + r.vals.length) % r.vals.length]);
-        btn({ x: X + 3, y: Y(), w: RW, h: 11, id: r.k, label: r.name + ': ' + r.names[i], hl: r.hl, tip: r.tip, lr: step, fn: () => step(1) });
+        btn({ x: X + 3, y: Y(), w: RW, h: rh, id: r.k, label: r.name + ': ' + r.names[i], hl: r.hl, tip: r.tip, lr: step, fn: () => step(1) });
       }
       // one font size per list: if any row needs the small font to fit, all rows (and all tabs) use it
       for (const grp of [btns.filter((q) => q.isTab), btns.filter((q) => !q.isTab && q.w > 40)]) if (grp.some((q) => tw(q.label, 1) > q.w - 4)) grp.forEach((q) => { q.sm = true; });
-      const by = IK.VH - 15;
-      btn({ x: X + 3, y: by, w: 42, h: 11, id: 'reset', label: set.sure > 0 ? 'SURE?' : 'RESET ALL', tip: 'EVERY SETTING BACK TO START (KEYS ARE THE HUB\'S)', fn: () => { if (!(set.sure > 0)) { set.sure = 3; relayout(); return; } set.sure = 0; Object.assign(o, OPT0); store(); syncSound(); if (cfg.onOpt) cfg.onOpt('*'); relayout(); } });
-      btn({ x: X + 47, y: by, w: 28, h: 11, id: 'peek', label: 'PEEK', tip: 'HIDE THIS PANEL TO SEE IT ALL', fn: () => { set.peek = true; relayout(); } });
-      btn({ x: X + 77, y: by, w: 14, h: 11, id: 'side', label: o.side === 'left' ? '>' : '<', tip: 'MOVE THIS PANEL TO THE OTHER SIDE', fn: () => change('side', o.side === 'left' ? 'right' : 'left') });
-      btn({ x: X + 93, y: by, w: PW - 96, h: 11, id: 'back', label: 'BACK', fn: closeSettings });
+      const by = IK.VH - (big ? 34 : 15), bh = big ? 28 : 11, b3 = Math.floor((RW - 6) / 3);
+      btn({ x: X + 3, y: by, w: big ? b3 : 42, h: bh, id: 'reset', label: set.sure > 0 ? 'SURE?' : 'RESET ALL', tip: 'EVERY SETTING BACK TO START (KEYS ARE THE HUB\'S)', fn: () => { if (!(set.sure > 0)) { set.sure = 3; relayout(); return; } set.sure = 0; Object.assign(o, OPT0); store(); syncSound(); if (cfg.onOpt) cfg.onOpt('*'); relayout(); } });
+      btn({ x: X + (big ? 6 + b3 : 47), y: by, w: big ? b3 : 28, h: bh, id: 'peek', label: 'PEEK', tip: 'HIDE THIS PANEL TO SEE IT ALL', fn: () => { set.peek = true; relayout(); } });
+      if (!big) btn({ x: X + 77, y: by, w: 14, h: 11, id: 'side', label: o.side === 'left' ? '>' : '<', tip: 'MOVE THIS PANEL TO THE OTHER SIDE', fn: () => change('side', o.side === 'left' ? 'right' : 'left') });
+      btn({ x: X + (big ? 9 + b3 * 2 : 93), y: by, w: big ? b3 : PW - 96, h: bh, id: 'back', label: 'BACK', fn: closeSettings });
     }
 
     /* ---------- the HUD layer ---------- */
@@ -448,12 +450,13 @@
     }
     function draw(g, t) {
       T = t; const h = hot();
-      if (set && !set.peek) { const X = px(); panel(g, X, 1, PW, IK.VH - 2); text(g, 'SETTINGS', X + 5, 5, GOLD, { sm: msm() }); }
+      if (set && !set.peek) { const X = px(); panel(g, X, 1, pw(), IK.VH - 2); text(g, 'SETTINGS', X + 5, 5, GOLD, { sm: msm() }); }
       btns.forEach((q, i) => drawB(g, q, i === h));
       if (set && set.peek) text(g, 'CLICK ANYWHERE TO GO BACK', IK.VW / 2, IK.VH - 10, GOLD, { a: 'c' });
       if (set && !set.peek && h >= 0) {
         const q = btns[h];
-        let under = false; const X = px();
+        let under = false; const X = px(), PW = pw();
+        if (tl()) { if (q.tip && o.tips !== 'off') tipBox(g, q.tip, IK.VW / 2, IK.VH - 70, IK.VW - 24); return; } // (K11-S: nothing shows beside the panel)
         if (q.hl) for (const id in pk) if (q.hl === '*' || q.hl === id) for (const p of pk[id]) { if (q.hl !== '*' && p.x + p.w > X && p.x < X + PW) under = true; else ants(g, p, t); }
         const words = under ? 'IT IS BEHIND THIS PANEL: PRESS ' + (o.side === 'left' ? '>' : '<') + ' OR PEEK' : q.tip;
         if (words && (o.tips !== 'off' || under)) { const free = o.side === 'left' ? (PW + IK.VW) / 2 : (IK.VW - PW) / 2; tipBox(g, words, free, IK.VH - 30, IK.VW - PW - 30); }

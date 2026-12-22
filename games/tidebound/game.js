@@ -161,7 +161,7 @@
       const seaName = (n) => TB.seaName(n);
 
       /* ================= the chart and its stops ================= */
-      const chartPos = (s) => { const L = TB.VOYAGE.layers; return [130 + s.x * 640, 470 - (s.layer / L) * 380]; };
+      const chartPos = (s) => { const L = TB.VOYAGE.layers; if (H > W) return [50 + s.x * (W - 100), H - 236 - (s.layer / L) * (H - 466)]; return [130 + s.x * 640, 470 - (s.layer / L) * 380]; };
       function goStop(s) {
         const out = TB.sailTo(st, voy, s.id);
         if (!out) return;
@@ -482,18 +482,181 @@
         else if (screen === 'battle') drawBattle(g);
         else if (screen === 'result') drawResult(g);
         if (card && screen === 'chart') drawCard(g);
-        if (toast) { g.font = FONT(14, 800); const w = g.measureText(toast.s).width + 36; panel(g, W / 2 - w / 2, H - 92, w, 32); text(g, toast.s, W / 2, H - 76, FONT(14, 800), toast.col, 'center'); }
-        if (hover && hover.tip) { g.font = FONT(12, 700); const w = Math.min(360, g.measureText(hover.tip).width + 20), x = Math.min(W - w - 6, Math.max(6, hover.x)), y = hover.y > 70 ? hover.y - 30 : hover.y + hover.h + 6; panel(g, x, y, w, 24); text(g, hover.tip, x + 10, y + 12, FONT(12, 700), C.text); }
+        if (toast) { g.font = FONT(14, 800); const w = g.measureText(toast.s).width + 36, ty = slim() && screen !== 'battle' ? 130 : H - 92; panel(g, W / 2 - w / 2, ty, w, 32); text(g, toast.s, W / 2, ty + 16, FONT(14, 800), toast.col, 'center'); }
+        if (hover && hover.tip && !(slim() && screen !== 'battle')) { g.font = FONT(12, 700); const w = Math.min(360, g.measureText(hover.tip).width + 20), x = Math.min(W - w - 6, Math.max(6, hover.x)), y = hover.y > 70 ? hover.y - 30 : hover.y + hover.h + 6; panel(g, x, y, w, 24); text(g, hover.tip, x + 10, y + 12, FONT(12, 700), C.text); }
       }
 
       function topBar(g) {
-        const s = TB.stats(st, voy ? voy.loot : 0);
-        panel(g, 10, 8, W - 20, 36);
-        if (screen === 'port') button(g, 16, 12, 112, 28, '\u2039  Tidebound', toMenu, { size: 13, tip: 'Back to the menu: Open Sea or Voyages' }); else text(g, 'Tidebound', 24, 26, SERIF(20), C.gold);
+        const s = TB.stats(st, voy ? voy.loot : 0), tl = slim(); /* (K11-S: upright, two rows) */
+        panel(g, tl ? 8 : 10, 8, W - (tl ? 16 : 20), tl ? 62 : 36);
+        if (screen === 'port') button(g, tl ? 14 : 16, tl ? 14 : 12, tl ? 124 : 112, tl ? 48 : 28, '\u2039  Tidebound', toMenu, { size: tl ? 15 : 13, tip: 'Back to the menu: Open Sea or Voyages' }); else if (!tl) text(g, 'Tidebound', 24, 26, SERIF(20), C.gold);
         const items = [['Gold', String(st.gold), C.gold], ['Food', String(Math.floor(st.food)) + (st.crew.length ? '  (' + Math.floor(st.food / (st.crew.length * s.food || 1)) + ' days)' : ''), '#bff0a0'], ['Hull', Math.round(st.hull) + ' / ' + s.hullMax, st.hull < s.hullMax * 0.35 ? '#ff8a7a' : C.text], ['Crew', st.crew.length + ' / ' + s.beds + ' beds', C.text]];
         if (voy) items.push(['Hold', voy.loot + ' / ' + s.hold, C.text], ['Day', String(voy.day), C.text]);
+        if (tl) { const p = screen === 'port', n = p ? 2 : 3, x0 = p ? 152 : 24, cw = (W - x0 - 12) / n; items.forEach(([k, v, col], i) => { const x = x0 + (i % n) * cw, y = 26 + Math.floor(i / n) * 26; text(g, k, x, y, FONT(13, 800), C.dim); const kw = g.measureText(k).width; text(g, fit(g, v, cw - kw - 8, FONT(15, 900)), x + kw + 6, y, FONT(15, 900), col); }); return; }
         let x = 150;
         for (const [k, v, col] of items) { text(g, k, x, 26, FONT(11, 800), C.dim); g.font = FONT(11, 800); const kw = g.measureText(k).width; text(g, v, x + kw + 6, 26, FONT(14, 900), col); g.font = FONT(14, 900); x += kw + g.measureText(v).width + 26; }
+      }
+
+      /* ---------- (K11-S) upright on a phone: the port, the chart, the cards and the result are drawn tall ---------- */
+      const slim = () => H > W;
+      const slimW = (h, min) => Math.max(min, Math.round(h / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))); // (how wide to draw so a page h high fits)
+      const touchOn = () => { try { return !!(typeof KP !== 'undefined' && KP.touch && KP.touch.active && KP.touch.active()); } catch (e) { return false; } };
+      const PORT_H = 868, CHART_H = 880;
+      function placeDeck() { if (slim()) Object.assign(DECK, { x: 34, y: 184, s: 50 }); else Object.assign(DECK, { x: 92, y: 84, s: 46 }); }
+      let sure = null, chartSel = null; // (what was tapped once and wants a second tap, and the stop picked on the chart)
+      const twice = (id, fn) => () => { if (sure && sure.id === id && t - sure.t < 4) { sure = null; fn(); } else sure = { id, t }; };
+      const asking = (id) => !!(sure && sure.id === id && t - sure.t < 4);
+      function para(g, s, x, y, w, size, col, lh, max) { const f = FONT(size, 700), ls = wrapLines(g, s, w, f).slice(0, max || 99); ls.forEach((l, i) => text(g, l, x, y + i * lh, f, col)); return y + ls.length * lh; }
+      function portTall(g) {
+        const w = (W - 16 - 5 * 5) / 6;
+        [['ship', 'Ship'], ['crew', 'Crew (' + st.crew.length + ')'], ['rivals', 'Rivals'], ['relics', 'Relics' + (st.relics.length ? ' (' + st.relics.length + ')' : '')], ['log', 'Log'], ['voyage', 'Set sail']].forEach(([id, label], i) => button(g, 8 + i * (w + 5), 76, w, 48, label, () => { tab = id; hold = null; sure = null; }, { primary: tab === id, size: 14 }));
+        if (tab !== 'ship') panel(g, 8, 134, W - 16, H - 142);
+        if (tab === 'ship') shipTall(g); else if (tab === 'crew') crewTall(g); else if (tab === 'rivals') rivalsTall(g); else if (tab === 'relics') relicsTall(g); else if (tab === 'log') logTall(g); else voyageTall(g);
+      }
+      function shipTall(g) {
+        const s = TB.stats(st), rx = 320, rw = W - rx - 20;
+        panel(g, rx - 12, 134, W - rx + 4, 484);
+        text(g, 'THIS SHIP', rx, 154, FONT(13, 900), C.dim);
+        [['Speed', s.speed.toFixed(0), s.speed / 130], ['Turning', (s.turn * 100).toFixed(0), s.turn / 1.2], ['Hull', String(s.hullMax), 1], ['Cannons', s.guns.L.length + ' left \u00B7 ' + s.guns.R.length + ' right', (s.guns.L.length + s.guns.R.length) / 10], ['Hold', s.hold + ' crates', s.hold / 40], ['Beds', String(s.beds), s.beds / 8], ['Weight', s.weight.toFixed(0), s.weight / 70]]
+          .forEach(([k, v, f], i) => { const y = 180 + i * 34; text(g, k, rx, y, FONT(14, 800), C.dim); text(g, v, rx + rw, y, FONT(14, 900), C.text, 'right'); bar(g, rx, y + 11, rw, 5, f, i === 6 ? '#c9a06a' : '#7fc6e0'); });
+        text(g, 'NOTES', rx, 430, FONT(13, 900), C.dim);
+        let y = 454; for (const n of s.warnings.length ? s.warnings : ['Well balanced. Ready to sail.']) { if (y > 580) break; y = para(g, (s.warnings.length ? '\u26A0 ' : '\u2713 ') + n, rx, y, rw, 13, s.warnings.length ? '#ffd6a0' : '#bff0a0', 17, Math.floor((612 - y) / 17)) + 5; }
+        const py = 628, ph = H - py - 8;
+        panel(g, 8, py, W - 16, ph);
+        if (hold && hold.from) {
+          const back = Math.floor(TB.PARTS[hold.k].cost * TB.SELL_BACK), bw = (W - 50) / 2;
+          text(g, 'Holding: ' + TB.PARTS[hold.k].name, 22, py + 26, FONT(17, 900), C.text);
+          para(g, 'Tap a square on the deck to move it there.', 22, py + 52, W - 44, 14, C.dim, 18, 2);
+          button(g, 20, py + 84, bw, 60, 'Sell (+' + back + ' gold)', () => { const [c, r] = hold.from, res = TB.sell(st, c, r); if (res.ok) { ctx.audio.play('coin', { caption: false }); hold = null; afterBuild(); } else msg(res.reason, '#ffb4a8'); }, { size: 16 });
+          button(g, 30 + bw, py + 84, bw, 60, 'Put back', () => { hold = null; }, { size: 16 });
+          return;
+        }
+        if (hold && hold.buy) { const f = FONT(14, 700), P = TB.PARTS[hold.k]; wrapLines(g, P.name + ': ' + P.info + ' Now tap a square.', W - 44, f).slice(0, 2).forEach((l, i) => text(g, l, 22, py + 16 + i * 17, f, C.text)); }
+        else text(g, 'Tap a part, then a square. Tap the deck to move or sell.', 22, py + 24, FONT(14, 700), C.dim);
+        const list = TB.PART_LIST.filter((k) => TB.partOpen(st, k)), cw = (W - 32 - 18) / 4, rows = Math.max(2, Math.ceil(list.length / 4)), ch = Math.min(76, Math.floor((ph - 50) / rows) - 6);
+        list.forEach((k, i) => {
+          const P = TB.PARTS[k], bx = 16 + (i % 4) * (cw + 6), by = py + 44 + Math.floor(i / 4) * (ch + 6), on = hold && hold.buy && hold.k === k, can = st.gold >= P.cost, yy = by + (ch - 40) / 2;
+          rr(g, bx, by, cw, ch, 8); g.fillStyle = on ? '#5a4432' : P.legend ? '#2c3a34' : '#3a2c22'; g.fill(); g.lineWidth = on ? 3 : 1.5; g.strokeStyle = on ? C.gold : P.legend ? '#7dffc0' : '#6b4a2a'; g.stroke();
+          rr(g, bx + 5, yy, 40, 40, 6); g.fillStyle = '#c08a52'; g.fill(); drawPart(g, k, bx + 5, yy, 40);
+          const nm = wrapLines(g, P.name, cw - 53, FONT(13, 900)).slice(0, 2), ny = by + ch / 2 - nm.length * 8; nm.forEach((l, j) => text(g, fit(g, l, cw - 53, FONT(13, 900)), bx + 50, ny + j * 15, FONT(13, 900), C.text)); text(g, P.cost + ' gold', bx + 50, ny + nm.length * 15 + 2, FONT(13, 800), can ? C.gold : '#a08a70');
+          hits.push({ x: bx, y: by, w: cw, h: ch, fn: () => { hold = on ? null : { buy: true, k }; } });
+        });
+      }
+      function crewTall(g) {
+        const jobs = TB.jobs(st), s = TB.stats(st), x0 = 18, iw = W - 36;
+        text(g, 'YOUR CREW \u00B7 ' + st.crew.length + ' of ' + s.beds + ' beds', x0 + 4, 152, FONT(14, 900), C.dim);
+        if (!st.crew.length) text(g, 'Nobody aboard yet. Hire someone below.', x0 + 4, 190, FONT(15, 700), C.text);
+        st.crew.slice(0, 6).forEach((c, i) => {
+          const y = 168 + i * 74, job = jobs.L.includes(c) ? 'Gunner (left)' : jobs.R.includes(c) ? 'Gunner (right)' : jobs.carpenter === c ? 'Carpenter' : 'Sailor', mood = c.morale == null ? 70 : c.morale, id = 'go' + c.id;
+          rr(g, x0, y, iw, 68, 8); g.fillStyle = '#3a2c22'; g.fill();
+          g.fillStyle = ['#e8b48a', '#c98b5e', '#8a5a3a', '#f0c8a0'][c.id % 4]; g.beginPath(); g.arc(x0 + 24, y + 28, 14, 0, 6.283); g.fill(); g.fillStyle = ['#2f6f8f', '#a8322a', '#3f8a3a', '#7a4a8a'][c.id % 4]; g.fillRect(x0 + 13, y + 38, 22, 9);
+          bar(g, x0 + 10, y + 54, 28, 4, c.hp / 100, c.hp > 50 ? '#7fd15a' : '#ff8a7a');
+          text(g, fit(g, c.name, 176, FONT(15, 900)), x0 + 48, y + 16, FONT(15, 900), C.text);
+          text(g, fit(g, job + (c.traits.length ? ' \u00B7 ' + c.traits.map((k) => TB.TRAITS[k].name).join(', ') : ''), 176, FONT(12, 700)), x0 + 48, y + 36, FONT(12, 700), C.dim);
+          text(g, 'Mood', x0 + 48, y + 54, FONT(12, 800), C.dim); bar(g, x0 + 86, y + 51, 40, 6, mood / 100, mood >= 55 ? '#7fd15a' : mood >= 35 ? '#e0b83a' : '#ff8a7a'); text(g, TB.moraleWord(mood), x0 + 132, y + 54, FONT(12, 800), C.text);
+          [['Gun', c.gun], ['Sail', c.sail], ['Carp', c.carp]].forEach(([k, v], j) => skillBar(g, x0 + 238, y + 15 + j * 19, k, v));
+          button(g, x0 + iw - 82, y + 9, 74, 48, asking(id) ? 'Sure?' : 'Let go', twice(id, () => { if (TB.dismiss(st, c.id)) { msg(c.name + ' leaves the ship.', C.dim); save(); } }), { size: 13, primary: asking(id) });
+        });
+        const ry = 168 + Math.max(1, Math.min(6, st.crew.length)) * 74 + 16, full = st.crew.length >= s.beds;
+        text(g, 'IN THE TAVERN \u00B7 ' + (full ? 'no free bed (build a bunk)' : 'wages ' + TB.PORT.wage + ' gold a voyage'), x0 + 4, ry, FONT(14, 900), C.dim);
+        st.recruits.forEach((c, i) => {
+          const y = ry + 14 + i * 74;
+          rr(g, x0, y, iw, 68, 8); g.fillStyle = '#3a2c22'; g.fill();
+          text(g, c.name, x0 + 12, y + 16, FONT(15, 900), C.text);
+          text(g, fit(g, c.traits.map((k) => TB.TRAITS[k].name + ': ' + TB.TRAITS[k].info).join('  '), iw - 160, FONT(12, 700)), x0 + 12, y + 36, FONT(12, 700), C.dim);
+          text(g, 'Gun ' + TB.skillWord(c.gun) + ' \u00B7 Sail ' + TB.skillWord(c.sail) + ' \u00B7 Carp ' + TB.skillWord(c.carp), x0 + 12, y + 54, FONT(12, 700), '#d9c9a8');
+          button(g, x0 + iw - 134, y + 9, 126, 48, 'Hire (' + TB.PORT.hire + 'g)', () => { const r = TB.hire(st, i); if (r.ok) { msg(r.crew.name + ' joins the crew!', '#bff0a0'); tone(660); checkCrewAch(); save(); } else msg(r.reason, '#ffb4a8'); }, { size: 15, off: st.gold < TB.PORT.hire || full });
+        });
+        if (!st.recruits.length) para(g, 'Nobody else is looking for work. Come back after a voyage.', x0 + 4, ry + 32, iw - 8, 15, C.text, 20);
+      }
+      function rivalsTall(g) {
+        const x0 = 18, iw = W - 36, y1 = para(g, 'Rival captains sail between your voyages, grow stronger, and remember you.', x0 + 4, 154, iw - 8, 14, C.dim, 18), rh = Math.min(124, Math.floor((H - y1 - 14) / Math.max(1, st.rivals.length)) - 6);
+        st.rivals.forEach((rv, i) => {
+          const y = y1 + i * (rh + 6), tx = x0 + 52, tw = iw - 64;
+          rr(g, x0, y, iw, rh, 8); g.fillStyle = '#3a2c22'; g.fill();
+          g.fillStyle = rv.sail; g.beginPath(); g.moveTo(x0 + 17, y + 12); g.quadraticCurveTo(x0 + 38, y + 30, x0 + 17, y + 48); g.closePath(); g.fill(); g.fillStyle = '#5c3a1e'; g.fillRect(x0 + 14, y + 10, 4, 42);
+          if (!(rv.met > 0)) { text(g, '???', tx, y + rh / 2 - 12, FONT(16, 900), C.dim); text(g, 'Not met yet \u00B7 sails the ' + seaName(rv.sea), tx, y + rh / 2 + 12, FONT(14, 700), C.dim); return; }
+          const col = rv.grudge < -10 ? '#7fd15a' : rv.grudge < 20 ? '#e0b83a' : '#ff6a5a', last = rv.mem[rv.mem.length - 1];
+          text(g, fit(g, TB.rivalName(rv), tw - 100, FONT(16, 900)), tx, y + 18, FONT(16, 900), C.text); text(g, TB.grudgeWord(rv.grudge), x0 + iw - 12, y + 18, FONT(14, 900), col, 'right');
+          text(g, fit(g, rv.nature[0].toUpperCase() + rv.nature.slice(1) + ' \u00B7 the ' + seaName(rv.sea), tw, FONT(13, 700)), tx, y + 40, FONT(13, 700), C.dim);
+          text(g, rv.guns + ' cannon' + (rv.guns === 1 ? '' : 's') + ' a side \u00B7 hull ' + rv.hull + ' \u00B7 beaten ' + rv.beaten + ' \u00B7 beat you ' + rv.beatYou, tx, y + 59, FONT(13, 700), C.dim);
+          para(g, (rv.down ? 'Mending their ship. ' : '') + (last ? 'Last time: ' + last.txt + '.' : ''), tx, y + 79, tw, 13, '#d9c9a8', 17, Math.max(1, Math.floor((rh - 72) / 17)));
+        });
+      }
+      function relicsTall(g) {
+        const x0 = 18, iw = W - 36;
+        text(g, 'RELICS \u00B7 ' + st.relics.length + ' of ' + TB.RELIC_RULES.max + ' \u00B7 found at shrines', x0 + 4, 154, FONT(14, 900), C.dim);
+        if (!st.relics.length) { para(g, 'You carry no relics yet. Look for shrines on the chart: they offer old and strange things. Some are cursed: strong, but with a catch, and they won\u2019t leave you until you lay them down at another shrine.', x0 + 4, 190, iw - 8, 16, C.text, 24); return; }
+        st.relics.forEach((k, i) => {
+          const Rl = TB.RELICS[k], y = 172 + i * 190;
+          rr(g, x0, y, iw, 180, 8); g.fillStyle = Rl.cursed ? '#33243c' : '#3a2c22'; g.fill(); g.lineWidth = 1.5; g.strokeStyle = Rl.cursed ? '#a070d0' : '#6b4a2a'; g.stroke();
+          drawRelic(g, k, x0 + 38, y + 42, 24);
+          text(g, Rl.name + (Rl.cursed ? '  (cursed)' : ''), x0 + 76, y + 22, FONT(17, 900), Rl.cursed ? '#d8b8ff' : C.gold);
+          const y2 = para(g, Rl.info, x0 + 76, y + 48, iw - 90, 14, '#bff0a0', 18, 2);
+          if (Rl.cursed) para(g, 'But: ' + Rl.curse, x0 + 76, y2 + 4, iw - 90, 14, '#ffb4a8', 18, 2);
+          if (Rl.cursed) text(g, 'It won\u2019t let go. Lay it down at a shrine.', x0 + iw / 2, y + 148, FONT(14, 800), C.dim, 'center');
+          else button(g, x0 + 12, y + 122, iw - 24, 48, asking('r' + k) ? 'Sure? It is gone for good' : 'Throw overboard', twice('r' + k, () => { const r2 = TB.dropRelic(st, k, false); if (r2.ok) { msg('Splash. The ' + Rl.name + ' is gone.', C.dim); save(); } else msg(r2.reason, '#ffb4a8'); }), { size: 15, primary: asking('r' + k) });
+        });
+      }
+      function logTall(g) {
+        const x0 = 18, iw = W - 36, L = TB.careerLines(st), half = Math.ceil(L.length / 2), cw = (iw - 24) / 2;
+        text(g, 'CAPTAIN\u2019S LOG', x0 + 4, 154, FONT(14, 900), C.dim);
+        L.forEach(([k, v], i) => { const x = x0 + 4 + (i >= half ? cw + 16 : 0), y = 182 + (i % half) * 24; text(g, k, x, y, FONT(14, 700), C.dim); text(g, String(v), x + cw, y, FONT(14, 900), C.text, 'right'); });
+        const py = 182 + half * 24, ph = H - py - 20;
+        rr(g, x0, py, iw, ph, 8); g.fillStyle = C.paper; g.fill(); g.strokeStyle = '#7a5228'; g.lineWidth = 2; g.stroke();
+        text(g, 'Lately', x0 + 14, py + 24, SERIF(19), C.ink);
+        if (!st.log.length) { text(g, 'Nothing written yet. Set sail!', x0 + 14, py + 56, FONT(15, 700), '#6b4a2a'); return; }
+        let y = py + 54;
+        for (const e of st.log.slice().reverse()) {
+          const lines = wrapLines(g, e.txt, iw - 62, FONT(14, 700));
+          if (y + lines.length * 18 > py + ph - 4) break;
+          text(g, 'V' + e.v, x0 + 14, y, FONT(13, 900), '#8a5a32'); lines.forEach((l, i) => text(g, l, x0 + 46, y + i * 18, FONT(14, 700), C.ink)); y += lines.length * 18 + 8;
+        }
+      }
+      function voyageTall(g) {
+        const s = TB.stats(st), x = 24, iw = W - 48, fix = Math.ceil(s.hullMax - st.hull), days = st.crew.length ? Math.floor(st.food / (st.crew.length * s.food)) : 0, fp = 5 * TB.PORT.foodPrice;
+        text(g, 'SUPPLIES', x, 156, FONT(14, 900), C.dim);
+        text(g, 'Hull ' + Math.round(st.hull) + ' / ' + s.hullMax, x, 188, FONT(17, 900), C.text); bar(g, x, 204, 200, 9, st.hull / s.hullMax, st.hull > s.hullMax * 0.4 ? '#7fd15a' : '#ff8a7a');
+        button(g, W - 24 - 230, 170, 230, 54, fix ? 'Repair all (' + fix * TB.PORT.repairPrice + ' gold)' : 'Hull is sound', () => { const n = Math.min(fix, Math.floor(st.gold / TB.PORT.repairPrice)); if (n <= 0) return; st.hull += n; st.gold -= n * TB.PORT.repairPrice; tone(500); save(); }, { size: 15, off: !fix || st.gold < TB.PORT.repairPrice });
+        text(g, 'Food ' + Math.floor(st.food), x, 254, FONT(17, 900), C.text); text(g, 'about ' + days + ' days for ' + st.crew.length + ' crew', x, 276, FONT(14, 700), C.dim);
+        button(g, W - 24 - 230, 238, 230, 54, '+5 food (' + fp + ' gold)', () => { if (st.gold < fp) return; st.food += 5; st.gold -= fp; tone(700); save(); }, { size: 15, off: st.gold < fp });
+        text(g, 'Wages at the end of the voyage: ' + st.crew.reduce((n, c) => n + TB.wage(c), 0) + ' gold', x, 318, FONT(14, 700), C.dim);
+        text(g, 'VOYAGE', x, 356, FONT(14, 900), C.dim);
+        const n8 = Math.min(8, st.unlocked), bw = (iw - 30) / 4;
+        for (let n = 1; n <= n8; n++) button(g, x + ((n - 1) % 4) * (bw + 10), 374 + Math.floor((n - 1) / 4) * 62, bw, 54, String(n), () => { pick = n; }, { primary: pick === n, size: 20 });
+        const lk = Object.keys(TB.LEGENDS).find((k) => TB.LEGENDS[k].voyage === pick && !st.legends.includes(k)); let y = 374 + Math.ceil(n8 / 4) * 62 + 18;
+        text(g, 'The ' + seaName(pick), x, y, SERIF(21), C.text); y += 28;
+        y = para(g, 'Ruled by ' + (lk ? TB.LEGENDS[lk].name + ' (a legend!)' : TB.BOSSES[(pick - 1) % TB.BOSSES.length]) + '. ' + (pick > 1 ? 'Pirates are ' + Math.round((TB.voyageScale(pick) - 1) * 100) + '% tougher.' : 'A gentle start.'), x, y, iw, 15, C.text, 20, 3) + 4;
+        y = para(g, TB.SEAS[TB.seaKey(pick)].info, x, y, iw, 15, '#bfe6f2', 20, 4) + 8;
+        text(g, 'Best: voyage ' + (st.best || 0) + ' \u00B7 voyages done: ' + st.done, x, y, FONT(14, 700), C.dim); y += 24;
+        if (s.warnings.length) para(g, '\u26A0 ' + s.warnings[0], x, y, iw, 14, '#ffd6a0', 18, 2);
+        button(g, x, H - 100, iw, 72, 'Set sail \u2192', setSail, { primary: true, size: 24 });
+      }
+      function chartTall(g) {
+        const next = voy.over ? [] : TB.nextStops(voy), jobs = TB.jobs(st);
+        text(g, 'Voyage ' + voy.n + ' \u00B7 the ' + seaName(voy.n), W / 2, 98, SERIF(20), C.ink, 'center');
+        st.crew.slice(0, 6).forEach((c, i) => { const cw = (W - 56) / 3, x = 30 + (i % 3) * cw, y = 126 + Math.floor(i / 3) * 40; text(g, fit(g, c.name.split(' ')[0] + ' \u00B7 ' + (jobs.L.includes(c) || jobs.R.includes(c) ? 'gunner' : jobs.carpenter === c ? 'carpenter' : 'sailor'), cw - 8, FONT(13, 800)), x, y, FONT(13, 800), C.ink); bar(g, x, y + 11, cw - 26, 5, c.hp / 100, c.hp > 50 ? '#3f8a3a' : '#a8322a', 'rgba(74,47,22,.2)'); });
+        const port = [W / 2, H - 186], link = (a, b, col) => { g.strokeStyle = col; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); g.setLineDash([]); };
+        for (const s of voy.stops) for (const id of s.next) link(chartPos(s), chartPos(TB.stopById(voy, id)), 'rgba(90,58,30,.45)');
+        if (!voy.at) { for (const id of voy.start) link(port, chartPos(TB.stopById(voy, id)), 'rgba(168,50,42,.6)'); g.fillStyle = C.paper; g.fillRect(port[0] - 26, port[1] - 2, 52, 22); text(g, 'Port', port[0], port[1] + 9, SERIF(17), C.ink, 'center'); }
+        if (!next.some((s) => s.id === chartSel)) chartSel = null;
+        const at = voy.at ? TB.stopById(voy, voy.at).layer : 0;
+        for (const s of voy.stops) {
+          const [x, y] = chartPos(s), here = s.id === voy.at, can = next.includes(s), r = s.kind === 'boss' ? 25 : 19;
+          if (s.id === chartSel) { g.fillStyle = 'rgba(242,193,78,.55)'; g.beginPath(); g.arc(x, y, r + 11, 0, 6.283); g.fill(); }
+          if (can) { g.strokeStyle = 'rgba(168,50,42,' + (0.5 + 0.4 * Math.sin(t * 5)) + ')'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, r + 7, 0, 6.283); g.stroke(); }
+          g.save(); g.translate(x, y); g.scale(1.35, 1.35); stopIcon(g, s.kind === 'boss' && voy.legend ? 'legend_' + voy.legend : s.kind, 0, 0, r / 1.35, s.layer < at && !here); g.restore();
+          if (here) { g.fillStyle = C.red; g.beginPath(); g.moveTo(x, y - r - 3); g.lineTo(x - 8, y - r - 16); g.lineTo(x + 8, y - r - 16); g.closePath(); g.fill(); }
+          if (can) hits.push({ x: x - 40, y: y - 33, w: 80, h: 66, fn: () => { if (!card) chartSel = s.id; } });
+        }
+        /* the stop you tapped, and the two buttons */
+        const s = next.find((q) => q.id === chartSel), by = H - 158;
+        panel(g, 14, by, W - 28, 146);
+        if (s) { stopIcon(g, s.kind === 'boss' && voy.legend ? 'legend_' + voy.legend : s.kind, 44, by + 34, 17, false); text(g, TB.STOPS[s.kind].name + (s.kind === 'boss' ? ': ' + voy.captain : ''), 74, by + 24, FONT(17, 900), C.gold); text(g, fit(g, TB.STOPS[s.kind].info, W - 110, FONT(14, 700)), 74, by + 48, FONT(14, 700), C.text); }
+        else para(g, next.length ? 'Tap a circled stop to see what it is.' : '', 30, by + 36, W - 60, 16, C.text, 20);
+        button(g, 24, by + 76, 150, 58, asking('home') ? 'Sure?' : 'Sail home', twice('home', () => { if (card) return; endVoyage(false, 'You sailed home early.', null, true); }), { size: 16 });
+        button(g, 184, by + 76, W - 208, 58, s ? 'Sail there \u2192' : 'Pick a stop', () => { if (s && !card) { chartSel = null; goStop(s); } }, { size: 19, primary: true, off: !s });
+        if (asking('home')) { rr(g, 24, by - 40, W - 48, 34, 8); g.fillStyle = 'rgba(30,22,16,.95)'; g.fill(); text(g, 'Your loot is sold, but no reward for the captain.', W / 2, by - 23, FONT(14, 700), '#ffd6a0', 'center'); }
       }
 
       function drawPort(g) {
@@ -503,6 +666,7 @@
         g.fillStyle = '#7a5a3a'; g.fillRect(0, 50, 46, H - 50); for (let y = 60; y < H; y += 26) { g.fillStyle = '#6b4f30'; g.fillRect(0, y, 46, 3); }
         g.fillStyle = '#5c3a1e'; for (let y = 90; y < H; y += 120) g.fillRect(40, y, 10, 14);
         topBar(g);
+        if (slim() && tab !== 'ship') { portTall(g); return; }
         // the ship's hull round the deck, bow up
         const { x, y, s } = DECK, w = TB.DECK_W * s, h = TB.DECK_H * s;
         g.fillStyle = 'rgba(0,0,0,.25)'; g.beginPath(); g.moveTo(x + w / 2 + 8, y - 36 + 8); g.quadraticCurveTo(x + w + 26 + 8, y + 40, x + w + 14 + 8, y + h + 14); g.lineTo(x - 14 + 8, y + h + 14); g.quadraticCurveTo(x - 26 + 8, y + 40, x + w / 2 + 8, y - 36 + 8); g.fill();
@@ -524,11 +688,12 @@
           const [c, r] = hc, cx = x + c * s, cy = y + r * s, ok = hold.from ? (c === hold.from[0] && r === hold.from[1]) || !TB.canPlace(st, hold.k, c, r) || false : !TB.canPlace(st, hold.k, c, r);
           g.globalAlpha = 0.75; drawPart(g, hold.k, cx, cy, s); g.globalAlpha = 1;
           g.lineWidth = 2; g.strokeStyle = ok ? '#7dff8a' : '#ff6a5a'; g.strokeRect(cx + 1, cy + 1, s - 2, s - 2);
-        } else if (placing && mo.inside) { g.globalAlpha = 0.75; drawPart(g, hold.k, mo.x - s / 2, mo.y - s / 2, s); g.globalAlpha = 1; }
+        } else if (placing && mo.inside && !slim()) { g.globalAlpha = 0.75; drawPart(g, hold.k, mo.x - s / 2, mo.y - s / 2, s); g.globalAlpha = 1; }
         // the cannons' firing sides
         g.fillStyle = 'rgba(255,255,255,.55)'; text(g, '◀ left', x - 8, y + h + 24, FONT(11, 800), C.dim, 'left'); text(g, 'right ▶', x + w + 8, y + h + 24, FONT(11, 800), C.dim, 'right');
         text(g, 'BOW', x + w / 2, y - 22, FONT(10, 900), '#3a2410', 'center');
         void ps;
+        if (slim()) { portTall(g); return; }
         // the right side: tabs
         const px = 392, py = 54, pw = W - px - 12, ph = H - py - 12;
         panel(g, px, py, pw, ph);
@@ -689,6 +854,7 @@
         g.strokeStyle = '#8a6a3a'; g.lineWidth = 3; g.strokeRect(20, 50, W - 40, H - 62);
         g.strokeStyle = 'rgba(122,82,40,.25)'; g.lineWidth = 1; for (let x = 60; x < W - 20; x += 60) { g.beginPath(); g.moveTo(x, 54); g.lineTo(x, H - 16); g.stroke(); } for (let y = 90; y < H - 12; y += 60) { g.beginPath(); g.moveTo(24, y); g.lineTo(W - 24, y); g.stroke(); }
         topBar(g);
+        if (slim()) { chartTall(g); return; }
         text(g, 'Voyage ' + voy.n + ' · the ' + seaName(voy.n), 40, 72, SERIF(18), C.ink);
         // the compass rose
         g.save(); g.translate(W - 90, H - 80); g.strokeStyle = C.ink; g.fillStyle = C.ink; g.globalAlpha = 0.5; g.lineWidth = 1.5; g.beginPath(); g.arc(0, 0, 34, 0, 6.283); g.stroke();
@@ -703,13 +869,14 @@
           if (can) { g.strokeStyle = 'rgba(168,50,42,' + (0.5 + 0.4 * Math.sin(t * 5)) + ')'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, r + 6, 0, 6.283); g.stroke(); }
           stopIcon(g, s.kind === 'boss' && voy.legend ? 'legend_' + voy.legend : s.kind, x, y, r, s.layer < (voy.at ? TB.stopById(voy, voy.at).layer : 0) && !here);
           if (here) { g.fillStyle = C.red; g.beginPath(); g.moveTo(x, y - r - 4); g.lineTo(x - 7, y - r - 16); g.lineTo(x + 7, y - r - 16); g.closePath(); g.fill(); }
-          if (can) hits.push({ x: x - r - 6, y: y - r - 6, w: (r + 6) * 2, h: (r + 6) * 2, fn: () => { if (!card) goStop(s); }, tip: TB.STOPS[s.kind].name + ': ' + TB.STOPS[s.kind].info + (s.kind === 'boss' ? ' (' + voy.captain + ')' : '') });
+          const q = r + (touchOn() ? 12 : 6); if (can) hits.push({ x: x - q, y: y - q, w: q * 2, h: q * 2, fn: () => { if (!card) goStop(s); }, tip: TB.STOPS[s.kind].name + ': ' + TB.STOPS[s.kind].info + (s.kind === 'boss' ? ' (' + voy.captain + ')' : '') });
         }
         text(g, next.length ? kf('[[click:Click|Press {click} on]] the next stop (circled)') : '', 40, H - 30, FONT(13, 800), C.ink);
         // the crew strip
         const jobs = TB.jobs(st);
         st.crew.slice(0, 6).forEach((c, i) => { const x = 40 + i * 120, y = 96; text(g, c.name.split(' ')[0], x, y, FONT(11, 800), C.ink); bar(g, x, y + 8, 80, 4, c.hp / 100, c.hp > 50 ? '#3f8a3a' : '#a8322a', 'rgba(74,47,22,.2)'); text(g, jobs.L.includes(c) || jobs.R.includes(c) ? 'gunner' : jobs.carpenter === c ? 'carpenter' : 'sailor', x, y + 20, FONT(10, 700), '#7a5a3a'); });
-        button(g, W - 170, H - 168, 130, 30, 'Sail home', () => { if (card) return; endVoyage(false, 'You sailed home early.', null, true); }, { size: 12, tip: 'Go back to port now: your loot is sold, but there is no reward for the captain.' });
+        const goHome = () => { if (card) return; endVoyage(false, 'You sailed home early.', null, true); }, tch = touchOn(); /* (K11-S: a finger has to tap it twice) */
+        button(g, W - 170, H - (tch ? 176 : 168), 130, tch ? 46 : 30, tch && asking('home') ? 'Sure?' : 'Sail home', tch ? twice('home', goHome) : goHome, { size: 12, tip: 'Go back to port now: your loot is sold, but there is no reward for the captain.' });
       }
       function stopIcon(g, k, x, y, r, past) {
         const col = { calm: '#4fa6c4', merchant: '#e0b83a', wreck: '#8a6a4a', storm: '#5a5f78', island: '#5fa548', pirate: '#3a2a22', boss: '#2a1a30', convoy: '#3a6a9a', reef: '#8a7a6a', shrine: '#5a3a7a', legend_drowned: '#123028', legend_kraken: '#2a0f2a' }[k];
@@ -733,9 +900,9 @@
       function drawCard(g) {
         g.fillStyle = 'rgba(20,14,8,.45)'; g.fillRect(0, 0, W, H);
         // every line is wrapped first, so the card is just tall enough and nothing overlaps
-        const w = 560, lines = [];
-        card.lines.forEach((l, i) => { for (const ln of wrapLines(g, l, w - 56, FONT(14, 700))) lines.push(ln); if (i < card.lines.length - 1) lines.push(''); });
-        const h = 116 + lines.reduce((n, ln) => n + (ln ? 19 : 8), 0) + 50, x = W / 2 - w / 2, y = Math.max(52, H / 2 - h / 2);
+        const tl = slim(), w = tl ? W - 28 : 560, lines = [], fs = tl ? 17 : 14, lh = tl ? 23 : 19, bs = card.buttons; /* (K11-S: upright, big buttons one above the other) */
+        card.lines.forEach((l, i) => { for (const ln of wrapLines(g, l, w - 56, FONT(fs, 700))) lines.push(ln); if (i < card.lines.length - 1) lines.push(''); });
+        const h = 116 + lines.reduce((n, ln) => n + (ln ? lh : 8), 0) + (tl ? bs.length * 64 : 50), x = W / 2 - w / 2, y = Math.max(52, H / 2 - h / 2);
         g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x + 6, y + 8, w, h);
         g.fillStyle = C.paper; g.fillRect(x, y, w, h); g.strokeStyle = '#7a5228'; g.lineWidth = 3; g.strokeRect(x, y, w, h);
         const k = card.kind === 'after' ? 'pirate' : card.kind === 'boss' && voy && voy.legend ? 'legend_' + voy.legend : card.kind;
@@ -744,8 +911,9 @@
         const title = card.kind === 'after' ? 'After the battle' : card.rival ? TB.rivalName(card.rival) : TB.STOPS[card.kind].name + (card.kind === 'boss' ? ': ' + voy.captain : '');
         text(g, fit(g, title, w - 150, SERIF(22)), x + 80, y + 44, SERIF(22), C.ink);
         let ly = y + 92;
-        for (const ln of lines) { if (ln) text(g, ln, x + 28, ly, FONT(14, 700), C.ink); ly += ln ? 19 : 8; }
-        const bs = card.buttons, bw = Math.min(160, (w - 40 - (bs.length - 1) * 10) / bs.length);
+        for (const ln of lines) { if (ln) text(g, ln, x + 28, ly, FONT(fs, 700), C.ink); ly += ln ? lh : 8; }
+        if (tl) { bs.forEach(([label, fn, can], i) => button(g, x + 20, y + h - 10 - (bs.length - i) * 64, w - 40, 54, label, fn, { off: can ? !can() : false, primary: i === 0, size: 18 })); return; }
+        const bw = Math.min(160, (w - 40 - (bs.length - 1) * 10) / bs.length);
         bs.forEach(([label, fn, can], i) => button(g, x + 20 + i * (bw + 10), y + h - 52, bw, 36, label, fn, { off: can ? !can() : false, primary: i === bs.length - 1 && bs.length > 1 ? false : i === 0, size: 13 }));
       }
       // a line cut to fit a width (with an ellipsis)
@@ -911,25 +1079,28 @@
       function drawResult(g) {
         const r = result;
         g.fillStyle = '#123c52'; g.fillRect(0, 0, W, H); drawSea(g, t * 6, 0);
-        panel(g, W / 2 - 280, 70, 560, 380);
+        const tl = slim(), hw = tl ? W / 2 - 12 : 280, rx = tl ? hw - 24 : 220; g.save(); /* (K11-S: upright it sits in the middle; the button is moved the same way below) */
+        const oy = tl ? Math.round((H - 420) / 2) - 60 : 0; g.translate(0, oy);
+        panel(g, W / 2 - hw, 70, hw * 2, tl ? 420 : 380);
         text(g, r.won ? 'Voyage ' + r.n + ' won!' : r.home ? 'Home again' : 'Shipwrecked', W / 2, 112, SERIF(34), r.won ? C.gold : r.home ? C.text : '#ffb4a8', 'center');
-        wrapCenter(g, r.why, W / 2, 152, 480, C.text);
+        wrapCenter(g, r.why, W / 2, 152, tl ? W - 70 : 480, C.text);
         const o = r.out, rows = [['Days at sea', String(r.days)]];
         if (r.won) rows.push(['Loot sold at home', '+' + o.gold + ' gold'], ['Reward for the captain', '+' + o.bonus + ' gold']);
         else if (r.home) rows.push(['Loot sold at home', '+' + o.gold + ' gold']);
         else rows.push(['Loot lost', r.lootLost + ' crates'], ['Towed home', 'hull at ' + Math.round(TB.WRECKED.hullLeft * 100) + '%']);
         rows.push(['Wages paid', '-' + o.wages + ' gold'], ['Gold now', String(st.gold)]);
-        rows.forEach(([k, v], i) => { text(g, k, W / 2 - 220, 200 + i * 28, FONT(14, 700), C.dim); text(g, v, W / 2 + 220, 200 + i * 28, FONT(15, 900), C.text, 'right'); });
+        rows.forEach(([k, v], i) => { text(g, k, W / 2 - rx, 200 + i * 28, FONT(tl ? 16 : 14, 700), C.dim); text(g, v, W / 2 + rx, 200 + i * 28, FONT(15, 900), C.text, 'right'); });
         const best = st.crew.slice().sort((a, b) => Math.max(b.gun, b.sail, b.carp) - Math.max(a.gun, a.sail, a.carp))[0];
         if (best) text(g, best.name + ' is now ' + TB.skillWord(Math.max(best.gun, best.sail, best.carp)).toLowerCase() + ' at ' + (best.gun >= best.sail && best.gun >= best.carp ? 'the guns' : best.sail >= best.carp ? 'sailing' : 'carpentry') + '.', W / 2, 200 + rows.length * 28 + 10, FONT(13, 700), '#bff0a0', 'center');
         if (r.gone && r.gone.length) text(g, r.gone.join(' and ') + (r.gone.length === 1 ? ' has' : ' have') + ' had enough and left the ship.', W / 2, 200 + rows.length * 28 + 50, FONT(13, 800), '#ffb4a8', 'center');
         if (r.won) text(g, 'The ' + seaName(r.n + 1) + ' are open.' + (r.unlock ? ' New part: ' + TB.PARTS[r.unlock].name + '!' : ''), W / 2, 200 + rows.length * 28 + 30, FONT(14, 800), C.gold, 'center');
-        button(g, W / 2 - 110, 398, 220, 44, 'Back to port', () => { screen = 'port'; tab = 'ship'; result = null; save(); }, { primary: true, size: 16 });
+        g.restore();
+        button(g, W / 2 - (tl ? 160 : 110), oy + (tl ? 410 : 398), tl ? 320 : 220, tl ? 62 : 44, 'Back to port', () => { screen = 'port'; tab = 'ship'; result = null; save(); }, { primary: true, size: tl ? 20 : 16 });
       }
       function wrapCenter(g, s, cx, y, w, col) { g.font = FONT(14, 700); const words = String(s || '').split(' '); let line = '', yy = y; for (const wd of words) { const t2 = line ? line + ' ' + wd : wd; if (g.measureText(t2).width > w) { text(g, line, cx, yy, FONT(14, 700), col, 'center'); yy += 18; line = wd; } else line = t2; } if (line) text(g, line, cx, yy, FONT(14, 700), col, 'center'); }
 
       /* ================= host hooks ================= */
-      const inMatch = () => screen !== 'port' && screen !== 'menu'; // (K11-Q: the menu is drawn tall upright too, see tallNow)
+      const inMatch = () => screen !== 'port' && screen !== 'menu' && !((screen === 'chart' || screen === 'result') && touchOn()); /* (K11-S: on a phone the chart needs no sea controls, so it gets the whole screen) */ // (K11-Q: the menu is drawn tall upright too, see tallNow)
       function back() {
         if (screen === 'io') { toMenu(); return; }
         if (screen === 'battle' && battle) { if (battle.over) { finishBattle('plunder'); return; } battle = null; boarding = null; screen = 'chart'; pendingCard(); return; } // (leaving mid-fight: the fight is still waiting on the chart)
@@ -982,8 +1153,8 @@
         return r;
       };
       // (K11-P) upright on a phone, a sea battle and Open Sea are drawn taller (same width, more sea); the other screens keep their shape
-      const tallNow = () => (screen === 'menu' ? Math.max(420, Math.round(760 / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))) : screen === 'battle' && boarding ? 960 : screen === 'io' || screen === 'battle' ? 640 : false); // (their readouts fit 640 wide: half as big again; the boarding deck is 840 wide)
-      function onResize() { if (ctx.width > 0 && ctx.height > 0) { W = ctx.width; H = ctx.height; } } // (a host without a size keeps 960 x 540)
+      const tallNow = () => (screen === 'menu' ? Math.max(420, Math.round(760 / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))) : screen === 'battle' && boarding ? 960 : screen === 'io' || screen === 'battle' ? 640 : slimW(screen === 'chart' ? CHART_H : screen === 'port' ? PORT_H : 700, 500)); // (their readouts fit 640 wide: half as big again; the boarding deck is 840 wide)
+      function onResize() { if (ctx.width > 0 && ctx.height > 0) { W = ctx.width; H = ctx.height; placeDeck(); } } // (a host without a size keeps 960 x 540)
       return { dev: devTools, update, render, inMatch, back, padSpots, padItems, touchIdle, touchNames, tallNow, onResize, onPause() {}, destroy() { if (io && !io.over) io.finish(); save(); ctx.audio.music.stop(); W = 960; H = 540; } };
     },
   });
