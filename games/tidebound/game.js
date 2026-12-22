@@ -320,12 +320,13 @@
         if (!demo) demo = TB.IO.CLASSES.map((c, i) => { const s2 = { level: c.at, up: {}, color: [0, 2, 3, 1, 5, 4][i], a: 0, hitT: 0, v: c.speed, hull: 1, max: 0, x: -120 + i * 205, y: [466, 300, 22, 392, 215, 330][i], k: 26 - i * 2 }; for (const k of TB.IO.UP_LIST) s2.up[k] = Math.min(TB.IO.UPGRADES[k].max, i); TB.IO._refit(s2); return s2; });
         for (const s2 of demo) { const x = (s2.x + t * s2.k) % (W + 260) - 130; g.fillStyle = 'rgba(220,244,250,.18)'; for (let j = 1; j < 7; j++) g.fillRect(x - s2.len / 2 - j * 11, s2.y - j * 1.6 + Math.sin(t * 2 + j) * 2, 7, j * 3.2); g.save(); g.translate(x, s2.y + Math.sin(t * 1.4 + s2.len) * 2); TB.ioDrawShip(g, s2, t); g.restore(); }
         g.fillStyle = 'rgba(8,32,46,.42)'; g.fillRect(0, 0, W, H);
-        g.lineWidth = 8; g.strokeStyle = 'rgba(10,28,40,.7)'; g.font = SERIF(62); g.textAlign = 'center'; g.textBaseline = 'middle'; g.strokeText('TIDEBOUND', W / 2, 78);
-        text(g, 'TIDEBOUND', W / 2, 78, SERIF(62), '#f6e3b0', 'center');
-        text(g, 'Pick your sea', W / 2, 124, FONT(15, 700), C.foam, 'center');
-        const rec = TB.IO.cleanSave(ctx.save.get('io', null)), cw = 380, ch = 300, y = 152;
+        const tl = H > W, oy = tl ? Math.max(0, Math.round((H - 754) / 2)) : 0; // (K11-Q: upright, the two cards one above the other)
+        g.lineWidth = 8; g.strokeStyle = 'rgba(10,28,40,.7)'; g.font = SERIF(tl ? 48 : 62); g.textAlign = 'center'; g.textBaseline = 'middle';         g.strokeText('TIDEBOUND', W / 2, tl ? oy + 52 : 78);
+        text(g, 'TIDEBOUND', W / 2, tl ? oy + 52 : 78, SERIF(tl ? 48 : 62), '#f6e3b0', 'center');
+        text(g, 'Pick your sea', W / 2, tl ? oy + 92 : 124, FONT(15, 700), C.foam, 'center');
+        const rec = TB.IO.cleanSave(ctx.save.get('io', null)), cw = 380, ch = 300;
         [0, 1].forEach((i) => {
-          const x = i ? W / 2 + 16 : W / 2 - 16 - cw, on = menuSel === i, M2 = MODES[i];
+          const x = tl ? W / 2 - cw / 2 : i ? W / 2 + 16 : W / 2 - 16 - cw, y = tl ? oy + 112 + i * (ch + 12) : 152, on = menuSel === i, M2 = MODES[i];
           rr(g, x, y + 5, cw, ch, 14); g.fillStyle = 'rgba(0,0,0,.35)'; g.fill();
           rr(g, x, y, cw, ch, 14); g.fillStyle = 'rgba(30,22,16,.94)'; g.fill(); g.lineWidth = on ? 3.5 : 2; g.strokeStyle = on ? C.gold : '#7a5228'; g.stroke();
           g.save(); rr(g, x + 12, y + 12, cw - 24, 108, 9); g.clip(); g.translate(x + 12, y + 12);
@@ -350,8 +351,8 @@
           button(g, x + 22, y + ch - 48, cw - 44, 36, i ? (voy ? 'Continue the voyage' : 'To port') : 'Set sail', M2.go, { primary: on, size: 16 }); hits[hits.length - 1].mode = i;
           hits.push({ x, y, w: cw, h: ch, fn: M2.go, mode: i, card: true });
         });
-        text(g, kf('{left} / {right} and {next}, or [[click:click|{click}]]'), W / 2, H - 46, FONT(12, 700), 'rgba(230,244,250,.75)', 'center');
-        text(g, 'Every other captain is a bot. Both modes keep their own saves.', W / 2, H - 26, FONT(11, 600), 'rgba(230,244,250,.5)', 'center');
+        if (!tl) text(g, kf('{left} / {right} and {next}, or [[click:click|{click}]]'), W / 2, H - 46, FONT(12, 700), 'rgba(230,244,250,.75)', 'center');
+        text(g, 'Every other captain is a bot. Both modes keep their own saves.', W / 2, tl ? oy + 740 : H - 26, FONT(11, 600), 'rgba(230,244,250,.5)', 'center');
       }
 
       /* ================= update ================= */
@@ -928,7 +929,7 @@
       function wrapCenter(g, s, cx, y, w, col) { g.font = FONT(14, 700); const words = String(s || '').split(' '); let line = '', yy = y; for (const wd of words) { const t2 = line ? line + ' ' + wd : wd; if (g.measureText(t2).width > w) { text(g, line, cx, yy, FONT(14, 700), col, 'center'); yy += 18; line = wd; } else line = t2; } if (line) text(g, line, cx, yy, FONT(14, 700), col, 'center'); }
 
       /* ================= host hooks ================= */
-      const inMatch = () => screen !== 'port' && screen !== 'menu';
+      const inMatch = () => screen !== 'port' && screen !== 'menu'; // (K11-Q: the menu is drawn tall upright too, see tallNow)
       function back() {
         if (screen === 'io') { toMenu(); return; }
         if (screen === 'battle' && battle) { if (battle.over) { finishBattle('plunder'); return; } battle = null; boarding = null; screen = 'chart'; pendingCard(); return; } // (leaving mid-fight: the fight is still waiting on the chart)
@@ -981,8 +982,8 @@
         return r;
       };
       // (K11-P) upright on a phone, a sea battle and Open Sea are drawn taller (same width, more sea); the other screens keep their shape
-      const tallNow = () => (screen === 'battle' && boarding ? 960 : screen === 'io' || screen === 'battle' ? 640 : false); // (their readouts fit 640 wide: half as big again; the boarding deck is 840 wide)
-      function onResize() { W = ctx.width; H = ctx.height; }
+      const tallNow = () => (screen === 'menu' ? Math.max(420, Math.round(760 / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))) : screen === 'battle' && boarding ? 960 : screen === 'io' || screen === 'battle' ? 640 : false); // (their readouts fit 640 wide: half as big again; the boarding deck is 840 wide)
+      function onResize() { if (ctx.width > 0 && ctx.height > 0) { W = ctx.width; H = ctx.height; } } // (a host without a size keeps 960 x 540)
       return { dev: devTools, update, render, inMatch, back, padSpots, padItems, touchIdle, touchNames, tallNow, onResize, onPause() {}, destroy() { if (io && !io.over) io.finish(); save(); ctx.audio.music.stop(); W = 960; H = 540; } };
     },
   });

@@ -4,6 +4,11 @@
 (function (KP) {
   'use strict';
   KP.UPDATES = [
+    { id: 'K11-Q', date: '2026-12-21', title: 'Phones: Tidebound, Claimfield and Banner War menus drawn tall upright', items: [
+      ['tidebound', 'Upright on a phone, the start screen puts Open Sea above Voyages, big enough to fill the screen.'],
+      ['tidebound', 'Fixed: in Open Sea the start tip could leave the picture faded out after it went away.'],
+      ['claimfield', 'Upright on a phone, the title page puts the logo, the menu and your records one under the other, filling the screen.'],
+      ['banner-war', 'Upright on a phone, the campaign screen is one column: the battles, the chosen map, then difficulty and the start buttons.'] ] },
     { id: 'K11-P', date: '2026-12-21', title: 'Phones: Tidebound, Claimfield and Banner War drawn taller upright', items: [
       ['tidebound', 'Upright on a phone, a sea battle and Open Sea are drawn tall and half as big again. Boarding keeps its full width so the whole deck shows.'],
       ['claimfield', 'Upright on a phone, a match shows about half as much map again above the buttons. The menus keep their shape.'],

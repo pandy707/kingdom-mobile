@@ -881,12 +881,16 @@
       }
       function drawTitle(g) {
         backdrop(g, true);
+        const tl = H > W, oy = tl ? Math.max(0, Math.round((H - 780) / 2)) : 0; // (K11-Q: upright: logo, menu and records one under the other)
+        if (tl) { drawCrest(g, 62, oy + 66, 0.8); const lw2 = drawLogo(g, 106, oy + 82, 40); spaced(g, 'ROPE  ·  LAND  ·  KEEPS', 109, oy + 104, FONT(12, 800), 'rgba(232,194,106,.85)', 'left', 4); diamondRule(g, 30, oy + 126, Math.max(lw2 + 80, W - 60)); }
+        else {
         drawCrest(g, 92, 104, 1.05);
         const lw = drawLogo(g, 150, 122, 58);
         spaced(g, 'ROPE  ·  LAND  ·  KEEPS', 154, 146, FONT(12, 800), 'rgba(232,194,106,.85)', 'left', 4);
         diamondRule(g, 40, 170, lw + 140);
+        }
         // the main menu
-        const x = 56, y0 = 196, iw = 360, ih = 50, gap = 6, ty = y0 + titleIdx * (ih + gap); // (K5-A: five items now, a little closer together)
+        const x = tl ? 16 : 56, y0 = tl ? oy + 196 : 196, iw = 360, ih = 50, gap = 6, ty = y0 + titleIdx * (ih + gap); // (K5-A: five items now, a little closer together)
         selY = selY == null ? ty : selY + (ty - selY) * 0.25;
         // the highlight glides to the chosen item
         { const gr = g.createLinearGradient(x, 0, x + iw, 0); gr.addColorStop(0, 'rgba(232,194,106,.30)'); gr.addColorStop(0.7, 'rgba(232,194,106,.08)'); gr.addColorStop(1, 'rgba(232,194,106,0)'); g.fillStyle = gr; g.fillRect(x, selY, iw, ih); g.fillStyle = GOLD; g.fillRect(x, selY, 4, ih); }
@@ -898,7 +902,7 @@
           mHits.push({ x, y, w: iw, h: ih, title: i });
         });
         // records
-        const px = 600, py = 206, pw = 320, ph = 236;
+        const pw = 320, ph = 236, px = tl ? Math.round((W - pw) / 2) : 600, py = tl ? y0 + TITLE_ITEMS.length * (ih + gap) + 14 : 206;
         glassPanel(g, px, py, pw, ph, 10);
         spaced(g, 'YOUR RECORDS', px + 20, py + 26, FONT(12, 900), GOLD, 'left', 3);
         text(g, 'Wins', px + 196, py + 26, FONT(11, 800), 'rgba(255,255,255,.5)', 'center'); text(g, 'Best wave', px + 268, py + 26, FONT(11, 800), 'rgba(255,255,255,.5)', 'center');
@@ -912,8 +916,8 @@
         });
         const total = CF.DIFFICULTY_LIST.reduce((n, id) => n + (wins[id] || 0), 0);
         text(g, total ? total + ' battle' + (total === 1 ? '' : 's') + ' won in all' : 'No battles won yet. Your land awaits.', px + pw / 2, py + ph - 20, FONT(12, 700), 'rgba(232,194,106,.8)', 'center');
-        gemPurse(g, 760, 150); // (K5-A)
-        footer(g, [['↑ ↓', 'Choose'], ['Enter / ' + kl('sprint'), 'Select'], ['Esc', 'Pause']]);
+        gemPurse(g, tl ? Math.round(W / 2 - 80) : 760, tl ? oy + 142 : 150); // (K5-A)
+        if (!tl) footer(g, [['↑ ↓', 'Choose'], ['Enter / ' + kl('sprint'), 'Select'], ['Esc', 'Pause']]);
       }
       // header for the campaign pages: crest, title, Crowns, Back
       function campHeader(g, title, backTo) {
@@ -3089,8 +3093,8 @@
         if (grab) { box[grab.id] = grab.s0; grab = null; edgeClick = -9; } // don't save an interrupted HUD resize
       }
       // (K11-P) upright on a phone, a match is drawn taller (same width, more map); the menus keep their shape
-      const tallNow = () => (menu ? false : 960);
-      function onResize() { if (ctx.width === CW && ctx.height === CH) return; CW = ctx.width; CH = ctx.height; if (!inHud) { W = CW; H = CH; } vw = W / z; vh = H / z; }
+      const tallNow = () => (menu ? (menuPage === 'title' && !guide ? Math.max(480, Math.round(800 / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))) : false) : 960); // (K11-Q: the title page too)
+      function onResize() { if (!(ctx.width > 0 && ctx.height > 0) || (ctx.width === CW && ctx.height === CH)) return; CW = ctx.width; CH = ctx.height; if (!inHud) { W = CW; H = CH; } vw = W / z; vh = H / z; }
       return { dev: devTools, update, render, inMatch, back, padSpots, padAim, touchIdle, touchNames, touchCancel, tallNow, onResize, onPause() {}, destroy() { ctx.audio.music.stop(); setCursor(''); CW = 960; CH = 540; W = CW; H = CH; } };
     },
   });

@@ -301,6 +301,9 @@
         const vg = g.createRadialGradient(W / 2, 0, 50, W / 2, 0, 700);
         vg.addColorStop(0, '#3d3129'); vg.addColorStop(1, '#1a1512');
         g.fillStyle = vg; g.fillRect(0, 0, W, H);
+        // (K11-Q) upright on a phone: one column (list, then the map's details, then difficulty and the buttons), in the middle
+        const tl = H > W, TX = tl ? Math.round((W - 500) / 2) : 0, TY = tl ? Math.max(0, Math.round((H - 1000) / 2)) : 0;
+        g.save(); g.translate(TX, TY);
         g.save(); g.shadowColor = '#6b4a12'; g.shadowOffsetY = 3;
         text(g, 'BANNER WAR', 40, 44, SERIF(38), '#f4c542');
         g.restore();
@@ -308,7 +311,7 @@
 
         // (K5-S) the chapters
         BW.CHAPTERS.forEach((c, k) => {
-          const x = 262 + k * 100, y = 22, w = 96, h = 40, on = chapter === c.id, first = BW.MAPS.findIndex((m) => BW.chapterOf(m) === c.id), open = mapOpen(prog, first), done = BW.MAPS.filter((m) => BW.chapterOf(m) === c.id && prog.beaten.includes(m.id)).length, all = BW.MAPS.filter((m) => BW.chapterOf(m) === c.id).length;
+          const x = (tl ? 40 : 262) + k * 100, y = tl ? 92 : 22, w = 96, h = 40, on = chapter === c.id, first = BW.MAPS.findIndex((m) => BW.chapterOf(m) === c.id), open = mapOpen(prog, first), done = BW.MAPS.filter((m) => BW.chapterOf(m) === c.id && prog.beaten.includes(m.id)).length, all = BW.MAPS.filter((m) => BW.chapterOf(m) === c.id).length;
           panel(g, x, y, w, h, { top: on ? '#4a3a2a' : '#2e2721', border: on ? '#f4c542' : hover && hover.id === 'chap' + c.id ? '#d8b26a' : '#8c6a3a', bw: on ? 3 : 2 });
           text(g, c.name, x + w / 2, y + 14, FONT(13, 800), open ? '#f3e6c8' : '#8a7a66', 'center');
           text(g, open ? done + ' / ' + all + (done === all ? ' ★' : '') : 'locked', x + w / 2, y + 30, FONT(10, 700), open ? '#c9b48f' : '#8a7a66', 'center');
@@ -316,7 +319,7 @@
         });
         BW.MAPS.filter((m) => BW.chapterOf(m) === chapter).forEach((m, row) => {
           const i = BW.MAPS.indexOf(m);
-          const x = 40, y = 98 + row * 69, w = 420, h = 64, open = mapOpen(prog, i), sel = i === selMap;
+          const x = 40, y = (tl ? 146 : 98) + row * 69, w = 420, h = 64, open = mapOpen(prog, i), sel = i === selMap;
           panel(g, x, y, w, h, { top: sel ? '#4a3a2a' : '#2e2721', border: sel ? '#f4c542' : '#8c6a3a', bw: sel ? 3 : 2 });
           const tc = thumb(m), tw = Math.min(110, Math.round((56 * m.w) / m.h)), th = Math.round((tw * m.h) / m.w);
           g.imageSmoothingEnabled = true;
@@ -331,7 +334,7 @@
         });
 
         // details
-        const m = BW.MAPS[selMap], dx = 490, dy = 100;
+        const m = BW.MAPS[selMap], dx = tl ? 35 : 490, dy = tl ? 497 : 100;
         panel(g, dx, dy, 430, 340);
         const tc = thumb(m), tw = 410, th = Math.min(140, Math.round((tw * m.h) / m.w)), tw2 = Math.round((th * m.w) / m.h);
         g.imageSmoothingEnabled = true;
@@ -352,26 +355,27 @@
         text(g, 'Your army', dx + 14, dy + th + 134, FONT(12, 700), '#c9b48f');
 
         // difficulty + start
-        text(g, 'Difficulty', 40, 452, FONT(13, 700), '#c9b48f');
+        const DY = tl ? 410 : 0; text(g, 'Difficulty', 40, 452 + DY, FONT(13, 700), '#c9b48f');
         ['easy', 'normal', 'hard'].forEach((d, i) => {
-          const x = 40 + i * 104, y = 466, w = 96, h = 40, on = prog.difficulty === d;
+          const x = 40 + i * 104, y = 466 + DY, w = 96, h = 40, on = prog.difficulty === d;
           panel(g, x, y, w, h, { top: on ? '#8b1e1e' : '#2e2721', bottom: on ? '#5a1010' : '#15110e', border: on ? '#f4c542' : '#8c6a3a' });
           text(g, BW.DIFFICULTY[d].name, x + w / 2, y + h / 2, FONT(15), on ? '#fbe9b7' : '#e6d6b8', 'center');
           hits.push({ x, y, w, h, fn: () => { prog.difficulty = d; ctx.save.set('progress', prog); } });
         });
-        const bx = 740, by = 452, bw = 180, bh = 56, hov = hover && hover.id === 'start';
+        const bx = tl ? 280 : 740, by = tl ? 932 : 452, bw = 180, bh = 56, hov = hover && hover.id === 'start';
         panel(g, bx, by, bw, bh, { top: hov ? '#c23a2e' : '#a3262a', bottom: '#5e1414', border: '#f4c542', bw: 3 });
         text(g, '⚔ Start battle', bx + bw / 2, by + bh / 2, FONT(19), '#fff6dc', 'center');
         hits.push({ id: 'start', x: bx, y: by, w: bw, h: bh, fn: () => startBattle() });
         // Custom Battle (K3-H): your own rules on any map; it doesn't count for the campaign
-        { const cx = 545, hov2 = hover && hover.id === 'custom';
+        { const cx = tl ? 40 : 545, hov2 = hover && hover.id === 'custom';
           panel(g, cx, by, 180, bh, { top: hov2 ? '#4a3a2a' : '#2e2721', border: '#f4c542', bw: 2 });
           text(g, '⚙ Custom Battle', cx + 90, by + 22, FONT(17), '#fff6dc', 'center');
           text(g, 'your own rules, any map', cx + 90, by + 41, FONT(11, 600), '#c9b48f', 'center');
           hits.push({ id: 'custom', x: cx, y: by, w: 180, h: bh, fn: openCustom }); }
-        text(g, km('{panUp+panLeft+panDown+panRight} camera · [[pad:wheel|{wheel}]] zoom · [[select:drag|hold {select}]] to select · [[select:double-click|{select} twice:]] a type · [[command:right-click|{command}]] move/attack · {unitMiner+unit1+unit2}[[pad: ...|]] troops · {orderAttack+orderDefend+orderRally+orderRetreat} orders · {upgradeKeep} keep · {speed} speed'),
+        if (!tl) text(g, km('{panUp+panLeft+panDown+panRight} camera · [[pad:wheel|{wheel}]] zoom · [[select:drag|hold {select}]] to select · [[select:double-click|{select} twice:]] a type · [[command:right-click|{command}]] move/attack · {unitMiner+unit1+unit2}[[pad: ...|]] troops · {orderAttack+orderDefend+orderRally+orderRetreat} orders · {upgradeKeep} keep · {speed} speed'),
           W / 2, 528, FONT(11, 500), '#9c8a6e', 'center');
-        return { have, x: dx + 14, y: dy + th + 142 };
+        g.restore(); if (TX || TY) for (const q of hits) { q.x += TX; q.y += TY; }
+        return { have, x: dx + 14 + TX, y: dy + th + 142 + TY };
       }
 
       /* ---------------- Custom Battle window (K3-H) ---------------- */
@@ -1576,8 +1580,8 @@
         touchNames: () => { if (mode !== 'battle' || !s) return null; const o = {}; CARD_ACTIONS.forEach((a, i) => { const ty = BW.PLAYER_ROSTER[i]; if (BW.UNITS[ty]) o[a] = BW.UNITS[ty].name + ' ' + BW.unitCost(s, ty); }); return o; },
         onPause() { drag = null; },
         // (K11-P) upright on a phone, a battle is drawn taller (same width, more field); the campaign screens keep their shape
-        tallNow: () => (mode === 'battle' ? 960 : false),
-        onResize() { if (ctx.width === W && ctx.height === H) return; W = ctx.width; H = ctx.height; setWorldSize(); },
+        tallNow: () => (mode === 'battle' ? 960 : mode === 'campaign' ? Math.max(500, Math.round(1010 / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))) : false), // (K11-Q: the campaign screen too)
+        onResize() { if (!(ctx.width > 0 && ctx.height > 0) || (ctx.width === W && ctx.height === H)) return; W = ctx.width; H = ctx.height; setWorldSize(); },
         destroy() { if (customBox) customBox.close(); ctx.audio.music.stop(); W = VW * S; H = VH * S; },
       };
     },
