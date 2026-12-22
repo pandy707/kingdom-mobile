@@ -5,7 +5,7 @@
   const kl = (a, short) => KP.input.label(a, 'banner-war', short), km = (str) => KP.input.fill(str, 'banner-war', true), kf = (str) => KP.input.fill(str, 'banner-war'); // (K5-I: the keys you really play with)
   const BW = window.BW;
   const VW = BW.VIEW.w, VH = BW.VIEW.h, S = BW.VIEW.scale;
-  const W = VW * S, H = VH * S;
+  let W = VW * S, H = VH * S; // (K11-P: H grows upright on a phone in a battle: a taller picture, same width)
   const TOP = 34, BOT = 64;
   const ORDERS = [
     { k: 'attack', label: 'Attack', action: 'orderAttack' },
@@ -1575,7 +1575,10 @@
         touchIdle: () => { if (mode !== 'battle' || !s) return []; const B = s.teams.blue; return CARD_ACTIONS.filter((a, i) => !B.roster.includes(BW.PLAYER_ROSTER[i])); },
         touchNames: () => { if (mode !== 'battle' || !s) return null; const o = {}; CARD_ACTIONS.forEach((a, i) => { const ty = BW.PLAYER_ROSTER[i]; if (BW.UNITS[ty]) o[a] = BW.UNITS[ty].name + ' ' + BW.unitCost(s, ty); }); return o; },
         onPause() { drag = null; },
-        destroy() { if (customBox) customBox.close(); ctx.audio.music.stop(); },
+        // (K11-P) upright on a phone, a battle is drawn taller (same width, more field); the campaign screens keep their shape
+        tallNow: () => (mode === 'battle' ? 960 : false),
+        onResize() { if (ctx.width === W && ctx.height === H) return; W = ctx.width; H = ctx.height; setWorldSize(); },
+        destroy() { if (customBox) customBox.close(); ctx.audio.music.stop(); W = VW * S; H = VH * S; },
       };
     },
   });

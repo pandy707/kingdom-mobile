@@ -4,7 +4,7 @@
   'use strict';
   const kl = (a, short) => KP.input.label(a, 'tidebound', short), kf = (str) => KP.input.fill(str, 'tidebound'); // (K5-I: the keys you really play with)
   const TB = window.TB;
-  const W = 960, H = 540, BZOOM = 1.35;
+  let W = 960, H = 540; const BZOOM = 1.35; // (K11-P: H grows upright on a phone in a sea battle or Open Sea: a taller picture, same width)
   const FONT = (px, w) => (w || 800) + ' ' + px + 'px "Segoe UI", system-ui, sans-serif';
   const SERIF = (px, w) => (w || 700) + ' ' + px + 'px Georgia, "Palatino Linotype", serif';
   function text(g, s, x, y, font, col, align) { g.font = font; g.fillStyle = col; g.textAlign = align || 'left'; g.textBaseline = 'middle'; g.fillText(s, x, y); }
@@ -304,7 +304,7 @@
         { id: 'voyages', name: 'Voyages', go: openVoyages },
       ];
       let demo = null, menuOver = -1;
-      function startIo() { if (io && !io.over) io.finish(); menuSel = 0; ctx.save.set('mode', 'open'); io = TB.ioGame({ ctx, W, H, FONT, SERIF, text, rr, C, kl, kf, again: startIo, exit: toMenu }); screen = 'io'; toast = null; hits = []; tone(392, 0.12); tone(587, 0.2, 'triangle', 0.07, 0.12); }
+      function startIo() { if (io && !io.over) io.finish(); menuSel = 0; ctx.save.set('mode', 'open'); io = TB.ioGame({ ctx, get W() { return W; }, get H() { return H; }, FONT, SERIF, text, rr, C, kl, kf, again: startIo, exit: toMenu }); screen = 'io'; toast = null; hits = []; tone(392, 0.12); tone(587, 0.2, 'triangle', 0.07, 0.12); }
       function openVoyages() { menuSel = 1; ctx.save.set('mode', 'voyages'); screen = voy ? 'chart' : 'port'; hold = null; }
       function toMenu() { if (io && !io.over) io.finish(); io = null; screen = 'menu'; hold = null; hits = []; }
       function menuInput() {
@@ -864,7 +864,7 @@
         g.fillStyle = '#ffd166'; g.fillRect(mx + me.x * sc - 2, my + me.y * sc - 2, 4, 4); if (b.rocks) { g.fillStyle = '#8a8070'; for (const o of b.rocks) g.fillRect(mx + o.x * sc - 1.5, my + o.y * sc - 1.5, 3, 3); }
         if (!foe.ghost && !(b.fogT > 0 && Math.hypot(foe.x - me.x, foe.y - me.y) > (b.sight || 260))) { g.fillStyle = '#ff6a5a'; g.fillRect(mx + foe.x * sc - 2, my + foe.y * sc - 2, 4, 4); } // (K4-C: fog and a faded ghost hide it)
         if (!b.over && TB.canBoard(b)) { const pulse = 0.6 + 0.4 * Math.sin(t * 8); panel(g, W / 2 - 120, H - 124, 240, 40); g.globalAlpha = pulse; text(g, kl('board', true) + '  \u2192  BOARD THEM!', W / 2, H - 104, FONT(17, 900), C.gold, 'center'); g.globalAlpha = 1; }
-        if (b.t < 6 && !b.over) text(g, kf('Steer {left} / {right} · sails {up} / {down} · fire {fireL} (left) and {fireR} (right) when the enemy is beside you'), W / 2, 94, FONT(13, 800), '#ffffff', 'center');
+        if (b.t < 6 && !b.over) { const s = kf('Steer {left} / {right} · sails {up} / {down} · fire {fireL} (left) and {fireR} (right) when the enemy is beside you'), i = s.indexOf(' · fire'); if (W < 900 && i > 0) { text(g, s.slice(0, i), W / 2, 94, FONT(13, 800), '#ffffff', 'center'); text(g, s.slice(i + 3), W / 2, 112, FONT(13, 800), '#ffffff', 'center'); } else text(g, s, W / 2, 94, FONT(13, 800), '#ffffff', 'center'); } // (K11-P: narrow: two lines);
         if (b.over) {
           const o = b.over, s2 = o.win ? (o.surrender ? 'THEY SURRENDER!' : b.foe.kind === 'kraken' ? 'THE KRAKEN SINKS!' : 'ENEMY SUNK!') : o.sunk ? 'YOUR SHIP IS SINKING' : o.escaped ? 'YOU GOT AWAY' : o.gotAway ? 'THEY GOT AWAY' : 'THEY BREAK OFF';
           panel(g, W / 2 - 200, 96, 400, 92);
@@ -980,7 +980,10 @@
         if (o) o.items.forEach((it, i) => { r['pick' + (i + 1)] = it[1]; });
         return r;
       };
-      return { dev: devTools, update, render, inMatch, back, padSpots, padItems, touchIdle, touchNames, onPause() {}, destroy() { if (io && !io.over) io.finish(); save(); ctx.audio.music.stop(); } };
+      // (K11-P) upright on a phone, a sea battle and Open Sea are drawn taller (same width, more sea); the other screens keep their shape
+      const tallNow = () => (screen === 'battle' && boarding ? 960 : screen === 'io' || screen === 'battle' ? 640 : false); // (their readouts fit 640 wide: half as big again; the boarding deck is 840 wide)
+      function onResize() { W = ctx.width; H = ctx.height; }
+      return { dev: devTools, update, render, inMatch, back, padSpots, padItems, touchIdle, touchNames, tallNow, onResize, onPause() {}, destroy() { if (io && !io.over) io.finish(); save(); ctx.audio.music.stop(); W = 960; H = 540; } };
     },
   });
 })();

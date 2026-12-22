@@ -70,7 +70,7 @@
   };
 
   TB.ioGame = function (api) {
-    const { ctx, W, H, FONT, SERIF, text, rr, C, kl, kf } = api, inp = ctx.input;
+    const { ctx, FONT, SERIF, text, rr, C, kl, kf } = api, inp = ctx.input; let W = api.W, H = api.H; // (K11-P: the picture can change shape; read again each frame)
     const save = IO.cleanSave(ctx.save.get('io', null));
     let M = IO.make({ seed: api.seed == null ? (Date.now() % 1e9) | 0 : api.seed }), me = M.me;
     let t = 0, fx = [], pops = [], feed = [], hits = [], hover = null, banner = null, shake = 0, flash = 0, lootRun = 0, lootT = 0, mouse = !KP.PAD.state.used, god = false, overT = 0, result = null, fightT = 0, crownDone = false, hint = save.seen ? 4 : 16, wasMouse = [0, 0], cardPress = false;
@@ -175,7 +175,7 @@
     }
 
     /* ---------- update ---------- */
-    function update(dt) {
+    function update(dt) { W = api.W; H = api.H;
       t += dt;
       const mo = inp.mouse;
       hover = null; for (const h of hits) if (mo.inside && mo.x >= h.x && mo.y >= h.y && mo.x < h.x + h.w && mo.y < h.y + h.h) { hover = h; break; }
@@ -311,7 +311,7 @@
       if (banner) { const a = Math.min(1, banner.t * 3); g.save(); g.globalAlpha = a; g.textAlign = 'center'; g.textBaseline = 'middle'; const y = banner.big ? 118 : 106, f = SERIF(banner.big ? 44 : 28); g.font = f; g.lineWidth = 6; g.strokeStyle = 'rgba(8,24,34,.75)'; g.strokeText(banner.s, W / 2, y); text(g, banner.s, W / 2, y, f, banner.col, 'center'); if (banner.sub) { g.font = FONT(14, 800); g.lineWidth = 4; g.strokeText(banner.sub, W / 2, y + (banner.big ? 36 : 26)); text(g, banner.sub, W / 2, y + (banner.big ? 36 : 26), FONT(14, 800), '#fff6dc', 'center'); } g.restore(); }
       if (hint > 0 && !M.over) {
         const s = [KP.PAD.state.used ? 'Sail with the left stick' : kf('Point where you want to sail, or use {up+left+down+right}'), kf('{click} or {next} fires both sides ({fireL} left, {fireR} right) · {dash} or {cancel}: full sail'), 'Collect what floats, sink who you can (green names are weaker, red ones stronger), and grow'];
-        g.save(); g.globalAlpha = Math.min(1, hint); g.font = FONT(12, 800); const w = Math.max(...s.map((x) => g.measureText(x).width)) + 28, z = Math.min(1, 566 / w); g.translate(W / 2, 10); g.scale(z, z); glass(g, -w / 2, 0, w, 66, 10); s.forEach((x, i) => text(g, x, 0, 16 + i * 17, FONT(12, i === 2 ? 700 : 800), i === 2 ? C.dim : '#fff6dc', 'center')); g.restore();
+        g.save(); g.globalAlpha = Math.min(1, hint); g.font = FONT(12, 800); const w = Math.max(...s.map((x) => g.measureText(x).width)) + 28, z = Math.min(1, (W < 900 ? W - 20 : 566) / w); g.translate(W / 2, W < 900 ? H - 150 - 66 * z : 10); // (K11-P: narrow: above the hull bar, clear of the corners) g.scale(z, z); glass(g, -w / 2, 0, w, 66, 10); s.forEach((x, i) => text(g, x, 0, 16 + i * 17, FONT(12, i === 2 ? 700 : 800), i === 2 ? C.dim : '#fff6dc', 'center')); g.restore();
       }
     }
     function drawShipPanel(g) {
@@ -356,7 +356,7 @@
       btn(x + 30, 'Sail again', () => api.again(), true); btn(x + w - 230, 'Menu', () => api.exit());
       g.restore();
     }
-    function render(g) { drawWorld(g); drawHud(g); if (M.over && result) drawResult(g); }
+    function render(g) { W = api.W; H = api.H; drawWorld(g); drawHud(g); if (M.over && result) drawResult(g); }
 
     return {
       update, render, get hits() { return hits; }, get over() { return !!M.over; }, get fighting() { return fightT > 0 && !M.over; }, get M() { return M; }, get result() { return result; }, finish, choose,

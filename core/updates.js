@@ -4,6 +4,12 @@
 (function (KP) {
   'use strict';
   KP.UPDATES = [
+    { id: 'K11-P', date: '2026-12-21', title: 'Phones: Tidebound, Claimfield and Banner War drawn taller upright', items: [
+      ['tidebound', 'Upright on a phone, a sea battle and Open Sea are drawn tall and half as big again. Boarding keeps its full width so the whole deck shows.'],
+      ['claimfield', 'Upright on a phone, a match shows about half as much map again above the buttons. The menus keep their shape.'],
+      ['banner-war', 'Upright on a phone, a battle shows more of the field above the buttons. The campaign screens keep their shape.'],
+      ['bilgeblade', 'Fixed: upright, the Settings buttons were also drawn a second time at the top of the dock board.'],
+      ['hub', 'Upright, a game with many shortcut buttons keeps room for them, so the buttons stay full size.'] ] },
     { id: 'K11-O', date: '2026-12-21', title: 'Phones: Bilge Blade and Ink Knight drawn tall upright', items: [
       ['bilgeblade', 'Upright on a phone, a level is drawn tall and closer, and the dock board is two columns of levels that fill the screen.'],
       ['inkknight', 'Upright on a phone, a page and the title are drawn tall and a third bigger. The writing desk and How to play keep their wide shape for now.'],

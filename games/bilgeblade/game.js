@@ -292,7 +292,7 @@
         txt(g, 'Doubloons: ' + P.data().coins + '   ·   Levels won: ' + P.cleared() + ' of ' + BL.LEVELS.length, W / 2, 104, 16, '#c8d6e4');
         g.restore();
         const o = at();
-        btns.forEach((q, i) => {
+        if (!over) btns.forEach((q, i) => { // (K11-P: under Settings the list is Settings' own buttons, drawn by it)
           const hot = i === o;
           if (q.lvl) {
             const L = BL.LEVELS[q.lvl - 1], w = P.data().won[q.lvl];

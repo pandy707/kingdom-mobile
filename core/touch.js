@@ -22,16 +22,16 @@
   // stick drives the game's own marker; tallTap = how a finger works upright. (tall: false would still ask to turn the phone.)
   // (K11-I) A button is only here if the game has nothing on screen to tap for it and a finger can't already do it.
   const TUNED = {
-    'banner-war': { buttons: ['a:selectAll'], tallButtons: ['a:selectAll', 'a:orderAttack', 'a:orderDefend', 'a:orderRally', 'a:orderRetreat', 'a:clearSel', 'a:upgradeKeep', 'a:speed', 'a:unitMiner', 'a:unit1', 'a:unit2', 'a:unit4', 'a:unit5', 'a:unit6', 'a:unit7', 'a:unit8', 'a:unit9', 'a:unit10', 'a:unit11', 'a:unit12', 'a:unit13'],
+    'banner-war': { drawTall: 960, buttons: ['a:selectAll'], tallButtons: ['a:selectAll', 'a:orderAttack', 'a:orderDefend', 'a:orderRally', 'a:orderRetreat', 'a:clearSel', 'a:upgradeKeep', 'a:speed', 'a:unitMiner', 'a:unit1', 'a:unit2', 'a:unit4', 'a:unit5', 'a:unit6', 'a:unit7', 'a:unit8', 'a:unit9', 'a:unit10', 'a:unit11', 'a:unit12', 'a:unit13'],
       names: { attackArea: 'Target', defendArea: 'Guard', drawArea: 'Outline', keepView: 'Home', 'k:ShiftLeft': 'Add', selectAll: 'Army', command: 'Move', orderAttack: 'Attack', orderDefend: 'Defend', orderRally: 'Rally', orderRetreat: 'Retreat', clearSel: 'Clear', upgradeKeep: 'Keep +', speed: 'Speed', unitMiner: 'Miner', unit1: 'Footman', unit2: 'Archer', unit4: 'Mage', unit5: 'Catapult', unit6: 'Knight', unit7: 'Healer', unit8: 'Horse Archer', unit9: 'Berserker', unit10: 'Crossbow', unit11: 'Bomber', unit12: 'Banner', unit13: 'Golem' } }, // (sideways the orders and unit cards are on screen)
-    claimfield: { buttons: ['a:sprint', 'a:defendArea', 'a:direct', 'a:selectAll', 'k:Backspace'], tallButtons: ['a:sprint', 'a:defendArea', 'a:direct', 'a:selectAll', 'a:build1', 'a:build2', 'a:build3', 'a:build4', 'a:buildHouse', 'a:buy1', 'a:buy2', 'a:buy3', 'a:buy4', 'a:buy5', 'a:buy6', 'a:buyBuilder', 'a:stance', 'a:clearAll', 'k:Backspace'],
+    claimfield: { drawTall: 960, buttons: ['a:sprint', 'a:defendArea', 'a:direct', 'a:selectAll', 'k:Backspace'], tallButtons: ['a:sprint', 'a:defendArea', 'a:direct', 'a:selectAll', 'a:build1', 'a:build2', 'a:build3', 'a:build4', 'a:buildHouse', 'a:buy1', 'a:buy2', 'a:buy3', 'a:buy4', 'a:buy5', 'a:buy6', 'a:buyBuilder', 'a:stance', 'a:clearAll', 'k:Backspace'],
       names: { multi: 'Multi', wallSize: 'Wall size', sprint: 'Sprint', selectAll: 'Army', direct: 'Attack', defendArea: 'Defend', walkMouse: 'Walk to', 'k:Backspace': 'Map', build1: 'Factory', build2: 'Barracks', build3: 'Tower', build4: 'Wall', buildHouse: 'House', buy1: 'Soldier', buy2: 'Archer', buy3: 'Ram', buy4: 'Priest', buy5: 'Scout', buy6: 'Sapper', buyBuilder: 'Builder', stance: 'Stance', clearAll: 'Clear all' } },
     lightline: { tap: 'aim', pad: false, buttons: ['a:boost', 'a:turnLeft', 'a:turnRight', 'a:skipRound'], rclick: false, names: { turnLeft: 'Turn ◀', turnRight: 'Turn ▶', skipRound: 'Skip' } },
     tictactoe: { stick: false, buttons: [], rclick: false },
     puttsoccer: { stick: false, buttons: [], names: { cancel: 'Un-aim', nextDisc: 'Disc', shoot: 'GO', clearAims: 'Clear', up: 'Power +', down: 'Power −', left: 'Aim ◀', right: 'Aim ▶' } }, // (GO and Clear are on screen)
     brickslide: { stick: false, buttons: [], rclick: false },
     catabolt: { buttons: [], wheel: false, names: { look: 'Look', fast: 'Fast' } }, // (shop, fast and the ammo slots are on screen)
-    tidebound: { buttons: ['a:fireL', 'a:fireR', 'a:dash', 'a:board', 'a:next'], tallButtons: ['a:next', 'a:fireL', 'a:fireR', 'a:dash', 'a:board', 'a:pick1', 'a:pick2', 'a:pick3'], rclick: false,
+    tidebound: { drawTall: 960, buttons: ['a:fireL', 'a:fireR', 'a:dash', 'a:board', 'a:next'], tallButtons: ['a:next', 'a:fireL', 'a:fireR', 'a:dash', 'a:board', 'a:pick1', 'a:pick2', 'a:pick3'], rclick: false,
       names: { next: 'Fire both', fireL: 'Fire ◀', fireR: 'Fire ▶', dash: 'Full sail', board: 'Board', pick1: 'Pick 1', pick2: 'Pick 2', pick3: 'Pick 3' } },
     dyeland: { stick: false, buttons: [], wheel: false, tallStick: true, tallRclick: false, moves: ['@curUp', '@curDown', '@curLeft', '@curRight'], tallButtons: ['a:drop', 'a:turnL', 'a:turnR', 'a:info', 'a:card1', 'a:card2', 'a:card3', 'a:card4', 'a:cardPrev', 'a:cardNext'],
       names: { cancel: 'Info', drop: 'Play', turnL: 'Turn ◀', turnR: 'Turn ▶', info: 'Info', card1: 'Card 1', card2: 'Card 2', card3: 'Card 3', card4: 'Card 4', cardPrev: 'Card ◀', cardNext: 'Card ▶' } }, // (sideways: drag on the cloth; upright: the stick moves the marker)
@@ -310,13 +310,15 @@
     if (right) return alt() && gid === 'tictactoe' ? 164 : alt() && gid === 'claimfield' ? 120 : TUNED[gid] && TUNED[gid].aimStick && !alt() ? sw : w;
     return n ? Math.max(w, Math.round(Math.min(BASE + 7, 50) * (n === 2 ? 2 : 3) + 8)) : hasStick() ? sw : w; }; // (arrows: the cross, or two side by side, fit in the left column)
   const BAND = 300; // (upright, while a game draws tall: the controls' own space under the picture, without the home bar)
+  // (K11-P) upright, a game with many shortcut buttons gets a taller band, 40px a row of them, so they keep their size
+  const gridRows = (id) => { const t = TUNED[id] || {}, n = t.aimStick || alt() || !t.tallButtons ? 0 : t.tallButtons.length - (t.tallButtons.length <= 6 ? t.tallButtons.length : 4); return n > 0 ? Math.ceil(n / 5) : 0; };
   // How much room the host keeps for the controls when it sizes the picture: sideways a column each side, past the notch.
   T.reserve = (d, tallW) => {
     if (!d || d !== def || !T.active() || d.width < d.height) return null;
     const I = insets();
     if (phoneWide()) { const a = colW(false), b = colW(true), [l, r] = S().leftHanded ? [b, a] : [a, b]; return { x: I.l + I.r + l + r, y: 0, l: I.l + l, r: I.r + r }; } // (left-handed: the columns swap sides)
     // (K11-N) in the game's own menus only ❚❚ and ••• show, so the picture takes nearly all the screen
-    if (tallW && innerHeight > innerWidth * 1.05 && T.tallOk(d.id) && TUNED[d.id] && TUNED[d.id].drawTall && !(TUNED[d.id].aimStick && alt())) return { x: 0, y: I.t + I.b + (KP.host.inMatch ? (TUNED[d.id].aimStick ? BAND + 40 : BAND) : 64), tallW: typeof tallW === 'number' ? tallW : TUNED[d.id].drawTall };
+    if (tallW && innerHeight > innerWidth * 1.05 && T.tallOk(d.id) && TUNED[d.id] && TUNED[d.id].drawTall && !(TUNED[d.id].aimStick && alt())) return { x: 0, y: I.t + I.b + (KP.host.inMatch ? (TUNED[d.id].aimStick ? BAND + 40 : BAND + gridRows(d.id) * 40) : 64), tallW: typeof tallW === 'number' ? tallW : TUNED[d.id].drawTall };
     return null;
   };
   function geo() {

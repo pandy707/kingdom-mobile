@@ -6,7 +6,7 @@
   const CF = window.CF;
   // (K4-Z) W and H are the size things are laid out for. That is the canvas (CW x CH), except while the in-match HUD is
   // being drawn at another size: then they are CW / k and CH / k (see drawHUD), and are put back straight after.
-  const CW = 960, CH = 540, BAR = 58;
+  let CW = 960, CH = 540; const BAR = 58; // (K11-P: CH grows upright on a phone in a match: a taller picture, same width)
   let W = CW, H = CH;
   const ZMIN = 0.5, ZMAX = 1.6, ZSTEP = 1.12, ZFAR = 0.2; // (K3-U: with lots of land you can zoom out past ZMIN, down to ZFAR) // smooth zoom: range, and how much one wheel notch zooms
   const FONT = (px, w) => (w || 700) + ' ' + px + 'px "Segoe UI", system-ui, sans-serif';
@@ -3088,7 +3088,10 @@
         drag = null;
         if (grab) { box[grab.id] = grab.s0; grab = null; edgeClick = -9; } // don't save an interrupted HUD resize
       }
-      return { dev: devTools, update, render, inMatch, back, padSpots, padAim, touchIdle, touchNames, touchCancel, onPause() {}, destroy() { ctx.audio.music.stop(); setCursor(''); } };
+      // (K11-P) upright on a phone, a match is drawn taller (same width, more map); the menus keep their shape
+      const tallNow = () => (menu ? false : 960);
+      function onResize() { if (ctx.width === CW && ctx.height === CH) return; CW = ctx.width; CH = ctx.height; if (!inHud) { W = CW; H = CH; } vw = W / z; vh = H / z; }
+      return { dev: devTools, update, render, inMatch, back, padSpots, padAim, touchIdle, touchNames, touchCancel, tallNow, onResize, onPause() {}, destroy() { ctx.audio.music.stop(); setCursor(''); CW = 960; CH = 540; W = CW; H = CH; } };
     },
   });
 })();
