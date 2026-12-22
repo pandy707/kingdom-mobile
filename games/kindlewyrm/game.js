@@ -1,7 +1,9 @@
 /* Kindlewyrm - the screen: menu, the 30 beacon levels, the climb, the results. Rules: sim.js. Numbers: data.js. Drawings: art.js. */
 (function () {
   'use strict';
-  const KW = window.KW, A = KW.art, B = KW.BOARD, ID = 'kindlewyrm', W = 1066, H = 600, OX = 353, HY = 420; // HY: where the head is on the board
+  const KW = window.KW, A = KW.art, B = KW.BOARD, ID = 'kindlewyrm', HY = 420; // HY: where the head is on the board
+  let W = 1066, H = 600, OX = 353; // (K11-U: taller than wide when a phone is held upright; OX: where the board starts)
+  const slimW = (h, min) => Math.max(min, Math.round(h / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))); // (how wide to draw so a page h high fits)
   const { cl, mix, rr, poly, ell, vg, txt, SER } = A;
   const kl = (a, short) => KP.input.label(a, ID, short), kf = (s) => KP.input.fill(s, ID);
   const GOLD = '#ffd76a', PALE = '#e6f5ff', SOFT = '#a9d4ec', INK = '#4a1712';
@@ -69,6 +71,7 @@
     create(ctx) {
       const inp = ctx.input, P = KW.makeProgress(ctx.save), tone = (f, d, type, v, o) => ctx.audio.tone(Object.assign({ freq: f, dur: d || 0.08, type: type || 'triangle', vol: v || 0.06 }, o));
       let mode = 'menu', t = 0, at = 0, btns = [], S = null, run = null, res = null, from = Math.min(P.beacons(), ctx.save.get('from', 0) | 0), lvl = Math.min(KW.LEVELS, P.cleared() + 1);
+      const tl = () => H > W; let ry = 0; // (ry: upright, how far down the result card is)
       let path = [], px = 0, py = 0, parts = [], pops = [], hot = new Map(), hold = 0, endT = 0, steer = '', mx = -1, shake = 0, kinds = new Set(), saved = false, back2 = null, g = null, sign = null, flash = 0, oldArea = -1, fade = 0;
       const area = () => KW.AREAS[S ? S.area : KW.areaAt(from * KW.BEACON.every + 1)];
 
@@ -135,9 +138,31 @@
       }
 
       /* ---------- buttons ---------- */
+      function layoutTall() { // (K11-U) held upright: wide buttons under each other
+        const x = 30, w = W - 60, o = Math.max(0, Math.round((H - 850) / 2)), n = P.beacons();
+        if (mode === 'menu') {
+          const d = P.daily(today());
+          button('Climb', x, o + 566, n ? w - 148 : w, 72, () => { ctx.save.set('from', from); begin({ mode: 'climb', from }); }, { big: 1, note: n ? (from ? 'beacon ' + from + ' · ' : '') + KW.AREAS[KW.areaAt(from * KW.BEACON.every + 1)].name : 'as far as you can' });
+          if (n) { button('◀', x + w - 138, o + 566, 64, 72, () => { from = (from + n) % (n + 1); tone(480, 0.05); }, { name: 'Start lower' }); button('▶', x + w - 64, o + 566, 64, 72, () => { from = (from + 1) % (n + 1); tone(520, 0.05); }, { name: 'Start higher' }); }
+          button('Daily Pass', x, o + 652, w, 72, () => begin({ mode: 'daily' }), { big: 1, note: d ? 'today’s best ' + d : 'same mountain all day' });
+          button('Beacons', x, o + 738, w, 72, () => go('levels'), { big: 1, note: P.total() + ' of 90 flames' });
+        }
+        if (mode === 'levels') { // (a tap picks a beacon and shows its goals; the wide button starts it)
+          const cw = (W - 24) / 5, ch = Math.min(88, (H - 330) / 6);
+          for (let i = 1; i <= KW.LEVELS; i++) button(String(i), 12 + ((i - 1) % 5) * cw + 4, 80 + Math.floor((i - 1) / 5) * ch, cw - 8, ch - 8, () => { lvl = i; at = i - 1; if (!P.open(i)) tone(150, 0.1, 'square', 0.04); }, { level: i, off: !P.open(i) });
+          button('Back', 16, H - 78, 130, 62, () => go('menu')); if (P.open(lvl)) button('Climb to beacon ' + lvl, 156, H - 78, W - 172, 62, () => begin({ mode: 'level', level: lvl }), { big: 1 });
+        }
+        if (mode === 'result') {
+          const again = rematch || run, won = S && S.over && S.over.won, y = ry + 606, bx = OX + 6; let two = 348;
+          if (won && S.level < KW.LEVELS) button('Next beacon', bx, y, 348, 54, () => { lvl = S.level + 1; begin({ mode: 'level', level: lvl }); }, { big: 1 }); else button(run.mode === 'level' && !won ? 'Try again' : 'Climb again', bx, y, 348, 54, () => begin(again), { big: 1 });
+          if (won && S.level < KW.LEVELS) { two = 169; button('Again', bx + 179, y + 62, 169, 50, () => begin({ mode: 'level', level: S.level })); }
+          button(run.mode === 'level' ? 'Beacons' : 'Menu', bx, y + 62, two, 50, () => { if (S && S.level) lvl = S.level; go(run.mode === 'level' ? 'levels' : 'menu'); });
+        }
+      }
       const button = (label, x, y, w, h, fn, o) => btns.push(Object.assign({ label, x, y, w, h, fn }, o));
       function layout() {
         btns = [];
+        if (tl()) { layoutTall(); if (at >= btns.length) at = 0; return; }
         if (mode === 'menu') {
           const n = P.beacons();
           button('Climb', 64, 238, 250, 54, () => { ctx.save.set('from', from); begin({ mode: 'climb', from }); }, { big: 1, note: n ? (from ? 'beacon ' + from + ' · ' : '') + KW.AREAS[KW.areaAt(from * KW.BEACON.every + 1)].name : 'as far as you can' });
@@ -198,12 +223,37 @@
         btns.forEach((b, i) => {
           const on = i === at; if (b.level) return drawCell(b, on);
           g.fillStyle = b.big ? vg(g, b.y, b.y + b.h, '#ffc65a', '#f58a2a') : on ? 'rgba(60,96,150,.95)' : 'rgba(20,36,76,.9)'; rr(g, b.x, b.y, b.w, b.h, 12); g.fill(); g.strokeStyle = on ? '#fff' : b.big ? '#7a2a14' : '#6d93bd'; g.lineWidth = on ? 3 : 1.6; g.stroke();
-          const c = b.big ? INK : PALE; if (b.note) { txt(g, b.label, b.x + 20, b.y + 20, 20, c, { a: 'left', w: 800 }); txt(g, b.note, b.x + 20, b.y + 40, 13, '#6b2a12', { a: 'left', w: 600 }); } else txt(g, b.label, b.x + b.w / 2, b.y + b.h / 2, b.h < 36 ? 14 : 18, c, { w: 800 });
+          const c = b.big ? INK : PALE; if (b.note && tl()) { txt(g, b.label, b.x + 22, b.y + 27, 25, c, { a: 'left', w: 800 }); txt(g, b.note, b.x + 22, b.y + 52, 17, '#6b2a12', { a: 'left', w: 600 }); } else if (b.note) { txt(g, b.label, b.x + 20, b.y + 20, 20, c, { a: 'left', w: 800 }); txt(g, b.note, b.x + 20, b.y + 40, 13, '#6b2a12', { a: 'left', w: 600 }); } else txt(g, b.label, b.x + b.w / 2, b.y + b.h / 2, b.h < 36 ? 14 : 18, c, { w: 800 });
         });
       }
       const flames = (f, x, y, s, gap) => { for (let i = 0; i < 3; i++) { const fx = x + (i - 1) * gap; if (f >> i & 1) A.flame(g, fx, y, s, ctx.reduceMotion ? 0 : t); else { ell(g, '#2c4468', fx, y, s * 0.7); g.strokeStyle = '#5d7ea6'; g.lineWidth = 1.2; g.stroke(); } } };
       function drawCell(b, on) { const f = P.flames(b.level); g.fillStyle = b.off ? 'rgba(14,24,52,.72)' : f ? vg(g, b.y, b.y + b.h, '#34598f', '#1e3a6b') : vg(g, b.y, b.y + b.h, '#b4ecfa', '#69c6e6'); rr(g, b.x, b.y, b.w, b.h, 10); g.fill(); g.strokeStyle = on ? '#fff' : b.off ? '#35507a' : 'rgba(255,255,255,.55)'; g.lineWidth = on ? 3 : 1.4; g.stroke(); txt(g, b.label, b.x + b.w / 2, b.y + 26, 24, b.off ? '#5d7ea6' : f ? '#fff' : '#0e3a58', { w: 800 }); if (b.off) txt(g, 'Frozen', b.x + b.w / 2, b.y + 53, 13, '#7f9cc0', { w: 600 }); else flames(f, b.x + b.w / 2, b.y + 54, 7, 22); }
+      function menuTall() {
+        const o = Math.max(0, Math.round((H - 850) / 2)), tt = ctx.reduceMotion ? 1 : t; backdrop(); g.save(); g.translate(W / 2 - 800, o - 30);
+        A.beacon(g, 866, 262, 1.7, 1, t); poly(g, '#122a52', 690, 470, 790, 340, 826, 262, 906, 262, 960, 340, 1066, 470); poly(g, '#e7f4fb', 826, 262, 906, 262, 928, 292, 886, 282, 858, 302, 820, 278, 814, 286); A.beacon(g, 866, 266, 1.7, 1, t);
+        [[780, 8], [872, 27], [964, 60]].forEach(([x, n], i) => A.ice(g, x, 408 - i * 8, 88, 82, n, i === 0 ? 0.5 : 0.15)); const at2 = (u) => ({ x: 720 - u * 660, y: 448 + Math.sin(u * 7 + tt * 1.2) * 46 * Math.min(1, u * 4) + u * 74 }), pts = []; for (let i = 0; i < 20; i++) pts.push(at2(i / 30));
+        A.glow(g, 620, 470, 260, 'rgba(255,120,30,.28)'); for (let i = 19; i > 0; i--) { const p = pts[i], q = pts[i - 1]; ell(g, 'rgba(4,12,36,.25)', p.x, p.y + 32, 24, 6); A.lantern(g, p.x, p.y, 25 - i * 0.3, i, Math.atan2(q.y - p.y, q.x - p.x) + Math.PI / 2); } A.wyrmHead(g, 722, 444, 2.5, 1.05, tt); g.restore(); snow(100, W, H);
+        txt(g, 'Kindlewyrm', W / 2, o + 74, 72, GOLD, { f: SER, st: '#47110f', lw: 13 }); txt(g, 'Kindlewyrm', W / 2, o + 71, 72, vg(g, o + 32, o + 104, '#fff6c8', '#ffb23a', '#ee5a22'), { f: SER }); txt(g, 'Spend the fire. Open the pass.', W / 2, o + 136, 24, PALE, { w: 600, f: SER, st: 'rgba(8,16,40,.6)', lw: 5 });
+        if (P.best()) txt(g, 'Best climb ' + P.best() + ' · ' + P.beacons() + ' beacons lit', W / 2, o + 834, 18, PALE, { w: 600, st: 'rgba(8,16,40,.6)', lw: 4 });
+        drawBtns();
+      }
+      function levelsTall() {
+        backdrop(); g.fillStyle = 'rgba(6,12,34,.5)'; g.fillRect(0, 0, W, H); snow(50, W, H); txt(g, 'Beacons', 18, 42, 42, vg(g, 20, 66, '#fff6c8', '#ffb23a', '#ee5a22'), { a: 'left', f: SER, st: '#47110f', lw: 8 }); txt(g, P.total() + ' of 90 flames', W - 20, 44, 19, GOLD, { a: 'right', w: 800 }); drawBtns();
+        const i = lvl, y = H - 240; box(14, y, W - 28, 152, 0.8); txt(g, 'Beacon ' + i, 32, y + 28, 27, '#fff', { a: 'left', f: SER });
+        if (!P.open(i)) { txt(g, 'Light beacon ' + (i - 1) + ' first', 32, y + 76, 20, SOFT, { a: 'left', w: 600 }); return; }
+        const G = KW.goals(i), f = P.flames(i); txt(g, 'You start with ' + Math.round(KW.LEVEL.len + i * KW.LEVEL.lenGrow) + ' lanterns', W - 32, y + 29, 16, SOFT, { a: 'right', w: 600 });
+        [['Reach the beacon', 1], ['Melt ' + G.melt, 2], ['Arrive with ' + G.keep + ' lanterns', 4]].forEach(([s, bit], k) => { const yy = y + 62 + k * 32; if (f & bit) A.flame(g, 44, yy, 10, t); else ell(g, '#2c4468', 44, yy, 8); txt(g, s, 66, yy, 19, f & bit ? '#ffe7a6' : PALE, { a: 'left', w: 600 }); });
+      }
+      // upright, the board fills the picture: the goals under the score, the charms you carry in the bottom corner
+      function overTall() {
+        const tt = ctx.reduceMotion ? 1 : t; g.save(); g.translate(OX, 0);
+        if (S.level) { const G = KW.goals(S.level); txt(g, 'Melt ' + G.melt + ' · arrive with ' + G.keep + ' lanterns', 180, 66, 16, S.score >= G.melt && S.len >= G.keep ? GOLD : '#fff', { w: 800, st: 'rgba(8,16,40,.75)', lw: 5 }); }
+        for (let i = 0; i < KW.POUCH; i++) { const k = S.charms[i], x = 8 + i * 58, y = H - 62; box(x, y, 52, 52, k ? 0.75 : 0.4); if (k) { const first = i === S.charms.findIndex((c) => c && !KW.CHARMS[c].own); g.strokeStyle = first ? GOLD : '#4c6c98'; g.lineWidth = first ? 2.5 : 1.4; g.stroke(); A.charm(g, k, x + 26, y + 29, 0.5, tt); } }
+        KW.CHARM_IDS.filter((k) => KW.CHARMS[k].time && S[k] > 0).slice(0, 4).forEach((k, i) => { const y = H - 32 - i * 30; box(222, y - 13, 130, 26, 0.7); A.charm(g, k, 238, y + 1, 0.22, tt); g.fillStyle = '#22406e'; g.fillRect(256, y - 4, 88, 8); g.fillStyle = '#ff9a4a'; g.fillRect(256, y - 4, 88 * Math.min(1, S[k] / KW.CHARMS[k].time), 8); });
+        g.restore();
+      }
       function drawMenu() {
+        if (tl()) { menuTall(); return; }
         backdrop(); A.beacon(g, 866, 262, 1.7, 1, t); poly(g, '#122a52', 690, 470, 790, 340, 826, 262, 906, 262, 960, 340, W, 470); poly(g, '#e7f4fb', 826, 262, 906, 262, 928, 292, 886, 282, 858, 302, 820, 278, 814, 286); A.beacon(g, 866, 266, 1.7, 1, t);
         [[780, 8], [872, 27], [964, 60]].forEach(([x, n], i) => A.ice(g, x, 408 - i * 8, 88, 82, n, i === 0 ? 0.5 : 0.15)); const tt = ctx.reduceMotion ? 1 : t, at2 = (u) => ({ x: 720 - u * 660, y: 448 + Math.sin(u * 7 + tt * 1.2) * 46 * Math.min(1, u * 4) + u * 74 }), pts = []; for (let i = 0; i < 38; i++) pts.push(at2(i / 30));
         A.glow(g, 620, 470, 260, 'rgba(255,120,30,.28)'); for (let i = 37; i > 0; i--) { const p = pts[i], q = pts[i - 1]; ell(g, 'rgba(4,12,36,.25)', p.x, p.y + 32, 24, 6); A.lantern(g, p.x, p.y, 25 - i * 0.3, i, Math.atan2(q.y - p.y, q.x - p.x) + Math.PI / 2); } A.wyrmHead(g, 722, 444, 2.5, 1.05, tt); snow(100, W, H);
@@ -212,6 +262,7 @@
         drawBtns();
       }
       function drawLevels() {
+        if (tl()) { levelsTall(); return; }
         backdrop(); g.fillStyle = 'rgba(6,12,34,.5)'; g.fillRect(0, 0, W, H); snow(50, W, H); txt(g, 'Beacons', 54, 62, 44, vg(g, 40, 86, '#fff6c8', '#ffb23a', '#ee5a22'), { a: 'left', f: SER, st: '#47110f', lw: 8 }); txt(g, P.total() + ' of 90 flames', 660, 66, 18, GOLD, { a: 'right', w: 800 }); drawBtns();
         const b = btns[at], i = b && b.level ? b.level : lvl; box(706, 112, 306, 408, 0.8); txt(g, 'Beacon ' + i, 859, 148, 30, '#fff', { f: SER }); A.beacon(g, 859, 268, 1.8, P.flames(i) & 1, t);
         if (!P.open(i)) { txt(g, 'Light beacon ' + (i - 1) + ' first', 859, 340, 18, SOFT, { w: 600 }); return; }
@@ -253,12 +304,12 @@
         box(746, 60, 286, 250); txt(g, 'Charms', 768, 92, 26, '#fff6c8', { a: 'left', f: SER }); txt(g, kl('charm'), 1010, 92, 15, GOLD, { a: 'right', w: 800 });
         for (let i = 0; i < KW.POUCH; i++) { const k = S.charms[i], y = 148 + i * 86; g.fillStyle = 'rgba(40,66,112,.6)'; rr(g, 764, y - 34, 68, 68, 12); g.fill(); const first = k && i === S.charms.findIndex((c) => !KW.CHARMS[c].own); g.strokeStyle = first ? GOLD : '#4c6c98'; g.lineWidth = first ? 2.5 : 1.4; g.stroke(); if (k) { A.charm(g, k, 798, y + 4, 0.62, tt); txt(g, KW.CHARMS[k].name, 846, y - 14, 17, '#ffe7a6', { a: 'left', w: 800 }); wrap(KW.CHARMS[k].tip, 22).forEach((s, j) => txt(g, s, 846, y + 7 + j * 17, 13, '#d6ebf7', { a: 'left', w: 600 })); } else txt(g, i ? 'Empty' : 'Find one on the way', 846, y, 14, '#86a6c8', { a: 'left', w: 600 }); }
         KW.CHARM_IDS.filter((k) => KW.CHARMS[k].time && S[k] > 0).slice(0, 5).map((k) => [k, S[k]]).forEach(([k, v], i) => { { const y = 336 + i * 40; box(746, y, 286, 32); A.charm(g, k, 766, y + 17, 0.26, tt); g.fillStyle = '#22406e'; rr(g, 790, y + 11, 222, 10, 5); g.fill(); g.fillStyle = k === 'steam' || k === 'hush' ? '#bfe9f8' : k === 'ram' ? '#b4c0d4' : k === 'lure' ? '#ffd98a' : '#ff9a4a'; rr(g, 790, y + 11, Math.max(10, 222 * Math.min(1, v / KW.CHARMS[k].time)), 10, 5); g.fill(); } });
-        if (KP.settings.data().gameplay.hints) [kf('[[pad:Hold {press} or {left+right}|Stick]] to steer'), kf('{charm} or {cancel}: use a charm')].forEach((s, i) => txt(g, s, W - 34, 552 + i * 22, 14, '#dcefff', { a: 'right', w: 600, st: 'rgba(8,16,40,.7)', lw: 4 }));
+        if (KP.settings.data().gameplay.hints) (KP.touch && KP.touch.active && KP.touch.active() ? ['Hold and drag to steer', 'Charm button: use a charm'] : [kf('[[pad:Hold {press} or {left+right}|Stick]] to steer'), kf('{charm} or {cancel}: use a charm')]).forEach((s, i) => txt(g, s, W - 34, 552 + i * 22, 14, '#dcefff', { a: 'right', w: 600, st: 'rgba(8,16,40,.7)', lw: 4 }));
       }
       const wrap = (s, n) => s.split(' ').reduce((a, w) => { if (a.length && (a[a.length - 1] + ' ' + w).length <= n) a[a.length - 1] += ' ' + w; else a.push(w); return a; }, []);
-      function drawPlay(alpha) { backdrop(area().id); g.fillStyle = 'rgba(6,12,34,.28)'; g.fillRect(0, 0, W, H); drawSides(); drawBoard(alpha); }
+      function drawPlay(alpha) { backdrop(area().id); g.fillStyle = 'rgba(6,12,34,.28)'; g.fillRect(0, 0, W, H); if (tl()) { drawBoard(alpha); overTall(); return; } drawSides(); drawBoard(alpha); }
       function drawResult() {
-        backdrop(); g.save(); g.translate(OX, 0); const won = S.over && S.over.won, n = S.level ? P.cleared() : P.beacons();
+        backdrop(); g.save(); g.translate(OX, tl() ? ry : 0); const won = S.over && S.over.won, n = S.level ? P.cleared() : P.beacons();
         poly(g, '#18315e', -230, 600, -40, 452, 60, 330, 110, 350, 170, 190, 214, 120, 260, 210, 300, 260, 430, 440, 600, 600); poly(g, '#14294f', 214, 120, 260, 210, 300, 260, 430, 440, 600, 600, 250, 600, 226, 300); poly(g, '#eaf6fd', 214, 118, 181, 172, 194, 168, 203, 184, 214, 168, 227, 188, 236, 172, 246, 184);
         const M = [[70, 424], [142, 378], [112, 326], [196, 286], [176, 226], [218, 150]], first = Math.max(0, Math.floor(Math.max(0, n - 1) / 6) * 6), k = n - first; g.save(); g.setLineDash([2, 7]); g.lineCap = 'round'; g.lineWidth = 3; M.slice(1).forEach((b, i) => { g.strokeStyle = i + 1 < k ? 'rgba(255,200,100,.8)' : 'rgba(170,210,240,.45)'; g.beginPath(); g.moveTo(M[i][0], M[i][1]); g.lineTo(b[0], b[1]); g.stroke(); }); g.restore(); M.forEach((b, i) => { A.beacon(g, b[0], b[1], i === k - 1 ? 0.85 : 0.6, i < k, t); txt(g, first + i + 1, b[0] + 22, b[1] - 8, 12, i < k ? '#ffe7a6' : '#86a6c8', { w: 800 }); });
         txt(g, won ? 'Beacon lit!' : 'Burned out', 180, 48, 44, vg(g, 24, 72, '#fff6c8', '#ffb23a', '#ee5a22'), { f: SER, st: '#47110f', lw: 8 });
@@ -289,7 +340,9 @@
           { label: 'Open every level', info: 'one flame each', fn: () => { ctx.save.set('levels', P.levels().map((f) => f | 1)); return 'All 30 open'; } },
         ]),
         get test() { return { get S() { return S; }, get mode() { return mode; }, get btns() { return btns; }, get at() { return at; }, get hold() { return hold; }, get steer() { return steer; }, get res() { return res; }, P, begin, go }; },
-        destroy() { leave(); skies.clear(); },
+        tallNow: () => (mode === 'play' ? Math.max(376, Math.round(560 / Math.max(1, (+globalThis.innerHeight - 221) / +globalThis.innerWidth || 1.6))) : mode === 'result' ? slimW(730, 380) : slimW(870, 480)), tallRows: () => -4,
+        onResize() { if (!(ctx.width > 0 && ctx.height > 0)) return; const o = mx - OX; W = ctx.width; H = ctx.height; OX = tl() ? Math.round((W - B.w) / 2) : 353; ry = Math.max(0, Math.round((H - 724) / 2)); mx = o + OX; skies.clear(); if (mode === 'play') { steer = ''; mx = inp.mouse.x; } else layout(); },
+        destroy() { leave(); skies.clear(); W = 1066; H = 600; OX = 353; },
       };
     },
   });

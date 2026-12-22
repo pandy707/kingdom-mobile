@@ -4,7 +4,8 @@
   'use strict';
   const kl = (a, short) => KP.input.label(a, 'brickslide', short), kf = (str) => KP.input.fill(str, 'brickslide'); // (K5-I: the keys you really play with)
   const BS = window.BS;
-  const W = 960, H = 540;
+  let W = 960, H = 540; // (K11-U: taller than wide when a phone is held upright)
+  const slimW = (h, min) => Math.max(min, Math.round(h / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))); // (how wide to draw so a page h high fits)
   const COL = { red: '#e23b3b', blue: '#2f6fe0', yellow: '#f2b51d', white: '#eef0f4', green: '#3fb04f', purple: '#9b59d0' };
   const DARK = { red: '#9e2222', blue: '#1f4a99', yellow: '#b07f0c', white: '#a9aebb', green: '#267a33', purple: '#673a8f' };
   const FONT = (px, w) => (w || 800) + ' ' + px + 'px "Segoe UI", system-ui, sans-serif';
@@ -107,6 +108,12 @@
       }
       function load(L) {
         cur = L; g = BS.start(L); screen = 'play'; undoLeft = 1; drag = null; sel = null; mode = null; anim = []; pop = []; result = null;
+        placeYard();
+      }
+      const tl = () => H > W;
+      function placeYard() {
+        const L = cur; if (!L) return;
+        if (tl()) { const room = H - 400, S = Math.floor(Math.min((W - 60) / L.w, room / L.h, 100)); layout = { S, ox: Math.round(W / 2 - (L.w * S) / 2), oy: Math.round(132 + (room - L.h * S) / 2) }; return; }
         const S = Math.floor(Math.min(520 / L.w, 296 / L.h, 72)); // (the yard and its frame fit between the top HUD and the hint line)
         layout = { S, ox: Math.round(W / 2 - (L.w * S) / 2), oy: Math.round(108 + (296 - L.h * S) / 2) };
       }
@@ -360,7 +367,61 @@
         if (k === 'glass') { gx.fillStyle = '#3b8de0'; gx.beginPath(); gx.moveTo(-9, -13); gx.lineTo(9, -13); gx.lineTo(-9, 13); gx.lineTo(9, 13); gx.closePath(); gx.fill(); }
         gx.restore();
       }
+      const wrap = (s, n) => s.split(' ').reduce((a, w) => { if (a.length && (a[a.length - 1] + ' ' + w).length <= n) a[a.length - 1] += ' ' + w; else a.push(w); return a; }, []);
+      const undoNow = () => { if (undoLeft > 0 && BS.undo(g)) { undoLeft--; anim = []; tone(400, 0.08); } };
+      function hudTall(gx) { // (K11-U) held upright: the facts on top, big buttons under the yard
+        const w = (W - 40) / 3, x = (i) => 10 + i * (w + 10), left = Math.ceil(g.timeLeft), low = g.timeLeft < 15;
+        for (let i = 0; i < 3; i++) { rr(gx, x(i), 10, w, 46, 12); gx.fillStyle = i === 1 && g.frozenT > 0 ? '#1f4a7a' : '#16122c'; gx.fill(); }
+        gx.fillStyle = '#f4c542'; gx.beginPath(); gx.arc(x(0) + 26, 33, 13, 0, 6.283); gx.fill(); text(gx, String(prog.coins), x(0) + w / 2 + 14, 34, FONT(22, 900), '#fff');
+        text(gx, (g.frozenT > 0 ? '⏸ ' : '⏱ ') + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0'), W / 2, 34, FONT(23, 900), low && !g.frozenT ? '#ff7a7a' : '#fff');
+        text(gx, endless ? 'Yard ' + (endless.cleared + 1) : 'Level ' + (lvlIdx + 1), x(2) + w / 2, 34, FONT(21, 900), endless ? '#ffe58a' : '#cfc8ff');
+        text(gx, BS.left(g) + ' brick' + (BS.left(g) === 1 ? '' : 's') + ' to go · drags ' + g.moves + (cur.par ? ' (best ' + cur.par + ')' : '') + (endless ? ' · best run ' + prog.endlessBest : ''), W / 2, 80, FONT(17, 700), '#cfc8ff');
+        const tip = mode === 'hammer' ? 'Hammer: tap a brick or stone to break it' : mode === 'swap' ? (sel ? 'Swap: now tap a second brick of the same size' : 'Swap: tap the first brick') : 'Slide a brick anywhere it fits, then out of the door of its colour';
+        wrap(tip, 48).forEach((s, i, a) => text(gx, s, W / 2, H - (a.length > 1 ? 226 : 216) + i * 22, FONT(17, 700), '#cfc8ff'));
+        if (helpersOn()) ['hammer', 'swap', 'glass'].forEach((k, i) => {
+          button(gx, x(i), H - 182, w, 80, BS.HELPERS[k].name, '#4fc35a', () => useHelper(k), { on: mode === k, off: prog.helpers[k] <= 0, draw: (cx, cy) => { helperIcon(gx, k, cx, cy - 12); text(gx, BS.HELPERS[k].name, cx, cy + 24, FONT(15, 900), '#fff'); } });
+          gx.fillStyle = prog.helpers[k] > 0 ? '#e23b3b' : '#555'; gx.beginPath(); gx.arc(x(i) + w - 18, H - 162, 15, 0, 6.283); gx.fill(); text(gx, String(prog.helpers[k]), x(i) + w - 18, H - 161, FONT(17, 900), '#fff');
+        }); else text(gx, 'Helpers off', W / 2, H - 142, FONT(16, 700), '#8d86b8');
+        button(gx, x(0), H - 84, w, 66, undoLeft ? 'Undo' : 'Undo used', '#6b5bd6', undoNow, { off: !undoLeft || !g.history.length, size: 19 });
+        button(gx, x(1), H - 84, w, 66, 'Restart', '#8a6bd6', () => (endless ? restartYard() : open(lvlIdx)), { size: 19 }); button(gx, x(2), H - 84, w, 66, 'Map', '#5b5596', goMap, { size: 19 });
+        pop.forEach((p, i) => { gx.save(); gx.globalAlpha = Math.min(1, 2 - p.t); gx.font = FONT(17, 800); const pw = gx.measureText(p.s).width + 28; rr(gx, W / 2 - pw / 2, 96 + i * 38, pw, 32, 14); gx.fillStyle = 'rgba(15,12,30,.92)'; gx.fill(); text(gx, p.s, W / 2, 112 + i * 38, FONT(17, 800), '#ffe58a'); gx.restore(); });
+        if (result) resultTall(gx);
+      }
+      function resultTall(gx) {
+        const c = W / 2, y = Math.round((H - 380) / 2), won = result.won; gx.fillStyle = 'rgba(10,8,25,.6)'; gx.fillRect(0, 0, W, H); hits = []; /* (only the card's own buttons can be tapped) */
+        rr(gx, 30, y, W - 60, 380, 22); gx.fillStyle = '#2f2858'; gx.fill(); gx.strokeStyle = '#8a8fb0'; gx.lineWidth = 3; gx.stroke();
+        text(gx, won ? (result.endless ? 'YARD ' + result.cleared + ' CLEAR!' : 'YARD CLEAR!') : 'OUT OF TIME', c, y + 52, FONT(42, 900), won ? '#ffe58a' : '#ff8a8a');
+        let main = ['Try again', () => open(lvlIdx)];
+        if (result.endless && won) { text(gx, '+' + result.bonus + ' s', c, y + 116, FONT(46, 900), '#7dff8a'); text(gx, Math.ceil(endless.pool) + ' s for the next yard · +' + BS.ENDLESS.coins + ' coins', c, y + 176, FONT(19, 800), '#fff'); main = ['Next yard', () => nextYard()]; }
+        else if (result.endless) { text(gx, result.cleared + (result.cleared === 1 ? ' yard' : ' yards') + ' cleared' + (result.best ? ' · a new best!' : ' · best ' + prog.endlessBest), c, y + 118, FONT(22, 800), '#ffe58a'); text(gx, '+' + endless.coins + ' coins this run', c, y + 160, FONT(19, 700), '#fff'); main = ['Play again', () => startEndless()]; }
+        else if (won) {
+          for (let i = 0; i < 3; i++) text(gx, '★', c - 76 + i * 76, y + 122, FONT(66, 900), i < result.stars ? '#ffd23f' : '#4b4580');
+          text(gx, '+' + result.coins + ' coins' + (result.best ? ' · new best!' : ''), c, y + 186, FONT(20, 800), '#fff');
+          main = lvlIdx + 1 < BS.LEVELS.length ? ['Next level', () => open(lvlIdx + 1)] : ['Finish', () => ctx.end({ outcome: 'win', score: prog.stars.reduce((a, b) => a + b, 0), message: 'Every yard cleared! ' + prog.stars.reduce((a, b) => a + b, 0) + ' stars in all.' })];
+        } else wrap('Try again — or use an Hourglass next time.', 30).forEach((s, i) => text(gx, s, c, y + 118 + i * 28, FONT(20, 700), '#fff'));
+        button(gx, 60, y + 220, W - 120, 64, main[0], '#3aa655', main[1], { size: 22 }); button(gx, 60, y + 298, W - 120, 58, 'Level map', '#5b5596', () => (result.endless ? goMap() : (screen = 'map')), { size: 19 });
+      }
+      function mapTall(gx) {
+        const w = W - 20, half = (w - 10) / 2, per = 30, pages = Math.ceil(BS.LEVELS.length / per), cw = (w + 8) / 5, o = Math.max(0, Math.round((H - 880) / 2));
+        page = Math.max(0, Math.min(pages - 1, page));
+        text(gx, 'BRICKSLIDE', W / 2, o + 38, FONT(44, 900), '#ffe58a'); text(gx, 'Slide every brick out of the door of its own colour.', W / 2, o + 76, FONT(17, 700), '#cfc8ff');
+        button(gx, 10, o + 96, w, 60, 'Endless', '#c0822a', startEndless, { draw: (cx, cy) => { text(gx, 'ENDLESS', cx, cy - 10, FONT(23, 900), '#fff'); text(gx, prog.endlessBest ? 'best ' + prog.endlessBest + ' yards' : 'one clock, no end', cx, cy + 15, FONT(15, 700), '#ffe9c4'); } });
+        for (let k = 0; k < per; k++) {
+          const i = page * per + k; if (i >= BS.LEVELS.length) break;
+          const open_ = unlocked(i), st = prog.stars[i] || 0;
+          button(gx, 10 + (k % 5) * cw, o + 170 + Math.floor(k / 5) * 80, cw - 8, 70, 'L' + (i + 1), open_ ? (st ? '#3d5aa8' : '#6b5bd6') : '#3b3560', open_ ? () => open(i) : () => tone(160, 0.08, 'square'), { off: !open_, draw: (cx, cy) => { text(gx, open_ ? String(i + 1) : '🔒', cx, cy - 9, FONT(open_ ? 26 : 20, 900), open_ ? '#fff' : '#8d86b8'); if (open_) for (let s = 0; s < 3; s++) text(gx, '★', cx - 22 + s * 22, cy + 20, FONT(17, 900), s < st ? '#ffd23f' : 'rgba(255,255,255,.25)'); } });
+        }
+        if (pages > 1) { button(gx, 10, o + 652, 110, 52, '‹', '#5b5596', () => { page--; }, { off: page === 0, size: 32 }); button(gx, W - 120, o + 652, 110, 52, '›', '#5b5596', () => { page++; }, { off: page >= pages - 1, size: 32 }); text(gx, 'Page ' + (page + 1) + ' of ' + pages, W / 2, o + 678, FONT(18, 700), '#cfc8ff'); }
+        const lv = !!KP.settings.get('gameplay.bsHelpers'), en = !!KP.settings.get('gameplay.bsEndlessHelpers'), can = prog.coins >= BS.ECON.helperCost;
+        rr(gx, 10, o + 714, w, 100, 16); gx.fillStyle = '#16122c'; gx.fill(); gx.fillStyle = '#f4c542'; gx.beginPath(); gx.arc(32, o + 732, 10, 0, 6.283); gx.fill();
+        text(gx, prog.coins + ' coins · ' + (lv || en ? 'a helper costs ' + BS.ECON.helperCost : 'helpers are off, switch them on below'), 50, o + 733, FONT(16, 800), '#fff', 'left');
+        if (lv || en) ['hammer', 'swap', 'glass'].forEach((k, i) => { const bw = (w - 32) / 3; button(gx, 18 + i * (bw + 8), o + 750, bw, 56, 'Buy ' + BS.HELPERS[k].name, '#3aa655', () => { if (prog.coins < BS.ECON.helperCost) { tone(160, 0.08, 'square'); return; } prog.coins -= BS.ECON.helperCost; prog.helpers[k]++; save(); tone(880, 0.1); }, { off: !can, draw: (cx, cy) => { helperIcon(gx, k, cx - bw / 2 + 24, cy); text(gx, BS.HELPERS[k].name, cx + 17, cy - 9, FONT(16, 900), can ? '#fff' : '#8d86b8'); text(gx, 'have ' + prog.helpers[k], cx + 17, cy + 13, FONT(15, 700), can ? '#e7ffe9' : '#8d86b8'); } }); });
+        button(gx, 10, o + 822, half, 52, 'Helpers in levels: ' + (lv ? 'On' : 'Off'), lv ? '#3aa655' : '#3b3560', () => { KP.settings.set('gameplay.bsHelpers', !lv); tone(lv ? 420 : 620, 0.06); }, { size: 17 });
+        button(gx, 20 + half, o + 822, half, 52, 'Helpers in Endless: ' + (en ? 'On' : 'Off'), en ? '#3aa655' : '#3b3560', () => { KP.settings.set('gameplay.bsEndlessHelpers', !en); tone(en ? 420 : 620, 0.06); }, { size: 17 });
+      }
+      const onTouch = () => !!(KP.touch && KP.touch.active && KP.touch.active()); // (no key names on a phone)
       function hud(gx) {
+        if (H > W) { hudTall(gx); return; }
         rr(gx, 20, 14, 150, 40, 12); gx.fillStyle = '#16122c'; gx.fill();
         gx.fillStyle = '#f4c542'; gx.beginPath(); gx.arc(44, 34, 12, 0, 6.283); gx.fill(); text(gx, String(prog.coins), 105, 34, FONT(20, 900), '#fff');
         const tl = Math.ceil(g.timeLeft), low = g.timeLeft < 15;
@@ -373,15 +434,15 @@
           const x = 330 + i * 104, y = 460;
           button(gx, x, y, 84, 60, BS.HELPERS[k].name, '#4fc35a', () => useHelper(k), { on: mode === k, off: prog.helpers[k] <= 0, draw: (cx, cy) => helperIcon(gx, k, cx, cy) });
           gx.fillStyle = prog.helpers[k] > 0 ? '#e23b3b' : '#555'; gx.beginPath(); gx.arc(x + 78, y + 54, 12, 0, 6.283); gx.fill(); text(gx, String(prog.helpers[k]), x + 78, y + 54, FONT(13, 900), '#fff');
-          text(gx, kl('helper' + (i + 1), true), x + 12, y + 12, FONT(10, 900), 'rgba(255,255,255,.7)');
+          if (!onTouch()) text(gx, kl('helper' + (i + 1), true), x + 12, y + 12, FONT(10, 900), 'rgba(255,255,255,.7)');
         });
-        button(gx, 30, 470, 110, 44, undoLeft ? kf('Undo ({undo})') : 'Undo used', '#6b5bd6', () => { if (undoLeft > 0 && BS.undo(g)) { undoLeft--; anim = []; tone(400, 0.08); } }, { off: !undoLeft || !g.history.length, size: 14 });
-        button(gx, 150, 470, 110, 44, kf('Restart ({restart})'), '#8a6bd6', () => (endless ? restartYard() : open(lvlIdx)), { size: 14 });
-        button(gx, 820, 470, 110, 44, kf('Map ({map})'), '#5b5596', goMap, { size: 14 });
+        button(gx, 30, 470, 110, 44, undoLeft ? (onTouch() ? 'Undo' : kf('Undo ({undo})')) : 'Undo used', '#6b5bd6', () => { if (undoLeft > 0 && BS.undo(g)) { undoLeft--; anim = []; tone(400, 0.08); } }, { off: !undoLeft || !g.history.length, size: onTouch() ? 17 : 14 });
+        button(gx, 150, 470, 110, 44, onTouch() ? 'Restart' : kf('Restart ({restart})'), '#8a6bd6', () => (endless ? restartYard() : open(lvlIdx)), { size: onTouch() ? 17 : 14 });
+        button(gx, 820, 470, 110, 44, onTouch() ? 'Map' : kf('Map ({map})'), '#5b5596', goMap, { size: onTouch() ? 17 : 14 });
         if (!helpersOn()) text(gx, 'Helpers off', 480, 492, FONT(12, 700), '#6f6a99');
         const hopTip = KP.PAD.state.used && !KP.PAD.state.cursor && KP.PAD.styleOf('brickslide') !== 'normal' ? 'D-pad: go to a brick · stick: ' + (KP.PAD.styleOf('brickslide') === 'hop' ? 'push it' : 'slide it') + ' (through the door of its colour)' : null;
-        const tip = hopTip && !mode ? hopTip : mode === 'hammer' ? kf('Hammer: [[grab:click|press {grab} on]] a brick or stone to break it') : mode === 'swap' ? (sel ? kf('Swap: now [[grab:click|press {grab} on]] a second brick of the same size') : kf('Swap: [[grab:click|press {grab} on]] the first brick')) : kf('[[grab:Drag|Hold {grab} and move]] a brick anywhere it fits, then push it into its door (or [[grab:click|press {grab} on]] it and use [[pad:the arrow keys|the d-pad]])');
-        text(gx, tip, 480, 445, FONT(12, 700), '#cfc8ff');
+        const tip = hopTip && !mode ? hopTip : mode === 'hammer' ? kf('Hammer: [[grab:click|press {grab} on]] a brick or stone to break it') : mode === 'swap' ? (sel ? kf('Swap: now [[grab:click|press {grab} on]] a second brick of the same size') : kf('Swap: [[grab:click|press {grab} on]] the first brick')) : onTouch() ? 'Slide a brick anywhere it fits, then out of the door of its colour' : kf('[[grab:Drag|Hold {grab} and move]] a brick anywhere it fits, then push it into its door (or [[grab:click|press {grab} on]] it and use [[pad:the arrow keys|the d-pad]])');
+        text(gx, tip, 480, 445, FONT(onTouch() ? 15 : 12, 700), '#cfc8ff');
         pop.forEach((p, i) => { gx.save(); gx.globalAlpha = Math.min(1, 2 - p.t); gx.font = FONT(14, 800); const w = gx.measureText(p.s).width + 28; rr(gx, 480 - w / 2, 96 + i * 32, w, 26, 13); gx.fillStyle = 'rgba(15,12,30,.9)'; gx.fill(); text(gx, p.s, 480, 109 + i * 32, FONT(14, 800), '#ffe58a'); gx.restore(); });
         if (result) {
           gx.fillStyle = 'rgba(10,8,25,.6)'; gx.fillRect(0, 0, W, H);
@@ -416,6 +477,7 @@
         }
       }
       function drawMap(gx) {
+        if (tl()) { mapTall(gx); return; }
         text(gx, 'BRICKSLIDE', 480, 50, FONT(40, 900), '#ffe58a');
         text(gx, 'Slide every brick out through the door of its own colour. Faster = more stars.', 480, 86, FONT(14, 700), '#cfc8ff');
         const per = 15, pages = Math.ceil(BS.LEVELS.length / per);
@@ -486,7 +548,8 @@
         }
         drag = null;
       }
-      return { dev: devTools, update, render, inMatch, back, padSpots, padFollow, touchCancel, destroy() {} };
+      return { dev: devTools, update, render, inMatch, back, padSpots, padFollow, touchCancel, tallNow: () => slimW(880, 500), tallRows: () => -1,
+        onResize() { if (ctx.width > 0 && ctx.height > 0) { if (drag) touchCancel(); W = ctx.width; H = ctx.height; placeYard(); } }, destroy() { W = 960; H = 540; } };
     },
   });
 })();

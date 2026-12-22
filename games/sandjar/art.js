@@ -61,7 +61,7 @@
   // the market at dusk: sky, distant domes, awnings, lanterns (they flicker), the counter
   let bgc = null;
   A.bazaar = function (g, W, H, t, calm) {
-    if (!bgc) {
+    if (!bgc || bgc.width !== W || bgc.height !== H) { // (K11-U: again when the phone is turned)
       bgc = document.createElement('canvas'); bgc.width = W; bgc.height = H; const b = bgc.getContext('2d');
       b.fillStyle = A.vg(b, 0, H, '#2e1a47', '#7a3450', '#c9683f', '#e9a25a'); b.fillRect(0, 0, W, H);
       const r = SJ.rng(7); for (let i = 0; i < 60; i++) { b.fillStyle = 'rgba(255,240,200,' + (0.2 + r() * 0.5) + ')'; b.fillRect(r() * W, r() * 160, 1.5, 1.5); }

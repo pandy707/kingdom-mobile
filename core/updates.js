@@ -4,6 +4,13 @@
 (function (KP) {
   'use strict';
   KP.UPDATES = [
+    { id: 'K11-U', date: '2026-12-21', title: 'Phones: Kindlewyrm, Brickslide, Sandjar and Underkeep made for upright', items: [
+      ['kindlewyrm', 'Upright on a phone, the pass fills the screen, with one wide Charm button under it. The menu, the 30 beacons and the result are laid out tall, with big buttons.'],
+      ['brickslide', 'Upright, the yard, the 30 levels a page and the result fill the screen, with wide Undo, Restart and Map buttons.'],
+      ['sandjar', 'Upright, the jars stand on two to four shelves and are easy to tap. The caravan road, the shop and your records fill the screen.'],
+      ['underkeep', 'Upright, the shelf and the ground fill the screen, with Buy, Drop and the upgrades right under your thumb. Tap Odds to see what Buy can give you.'],
+      ['underkeep', 'On a phone, drag the ground up or down to look deeper.'],
+      ['hub', 'These four games no longer talk about keys while you play on a phone.'] ] },
     { id: 'K11-T', date: '2026-12-21', title: 'Phones: Honeycut, Putt Soccer and Lightline made for upright', items: [
       ['honeycut', 'Upright on a phone, the menu, the 40 levels, the bees and the result fill the screen, and the cake is drawn bigger.'],
       ['puttsoccer', 'Upright, the pitch fills the screen, over twice as big as before, with a wide GO, Clear and ability buttons right under it.'],

@@ -2,7 +2,9 @@
    Levels: levels.js. Drawings: art.js. */
 (function () {
   'use strict';
-  const SJ = window.SJ, A = SJ.art, ID = 'sandjar', W = 960, H = 600, TAU = Math.PI * 2;
+  const SJ = window.SJ, A = SJ.art, ID = 'sandjar', TAU = Math.PI * 2;
+  let W = 960, H = 600; // (K11-U: taller than wide when a phone is held upright)
+  const slimW = (h, min) => Math.max(min, Math.round(h / Math.max(1, (+globalThis.innerHeight - 150) / +globalThis.innerWidth || 1.78))); // (how wide to draw so a page h high fits)
   const { rr, txt, ell } = A, kf = (s) => KP.input.fill(s, ID), cl = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
   const INK = '#3b2a1a', CREAM = '#efe0bf', EDGE = '#7a5a32', RED = '#8b1e1e', SOFT = '#6e5638';
   const BOOSTS = [['undo', 'Undo'], ['shake', 'Shake'], ['addjar', '+Jar'], ['restart', 'Start again']], KEYOF = { undo: 'undo', shake: 'shake', addjar: 'jar' };
@@ -76,7 +78,16 @@
       const met = (k) => { const m = ctx.save.get('met', []), a = Array.isArray(m) ? m : []; if (a.includes(k)) return true; ctx.save.set('met', a.concat(k)); return false; };
 
       /* ---------- where the jars stand ---------- */
+      const tl = () => H > W, tallRowsOf = () => Math.max(2, Math.ceil(B.J.filter((_, i) => i !== B.M.urn).length / 4));
+      function spotsTall() { // (K11-U) held upright: up to four jars a row, the urn in the corner
+        const order = B.J.map((_, i) => i).filter((i) => i !== B.M.urn), urn = B.M.urn >= 0, left = 10, right = urn ? W - 92 : W - 10, n = tallRowsOf(), len = order.length, per = Math.ceil(len / n), step = (H - 200) / n, base = [], out = [];
+        for (let k = 0; k < n; k++) { base.push(Math.round(104 + step * (k + 1) - Math.max(16, (step - 130) / 2))); const r = order.slice(Math.ceil(k * len / n), Math.ceil((k + 1) * len / n)), sp = Math.min(100, (right - left) / per), x0 = (left + right) / 2 - (sp * (r.length - 1)) / 2; r.forEach((i, j) => out.push({ i, x: x0 + j * sp, y: base[k], cap: SJ.CAP, sp })); }
+        if (urn) out.push({ i: B.M.urn, x: W - 48, y: base[n - 1], cap: SJ.URN, urn: true });
+        for (const s of out) { const h = A.jarH(s.cap), w = Math.min(A.JW + 24, s.sp || 99); s.r = { x: s.x - w / 2, y: s.y - h - 22, w, h: h + 34 }; }
+        return { list: out, rows: n, base, left: 30, right: right - 20 };
+      }
       function spots() {
+        if (tl()) return spotsTall();
         const order = B.J.map((_, i) => i).filter((i) => i !== B.M.urn), n = order.length, urn = B.M.urn >= 0, left = 54, right = urn ? 788 : 906;
         const rows = n <= 7 ? [order] : [order.slice(0, Math.ceil(n / 2)), order.slice(Math.ceil(n / 2))], base = rows.length === 1 ? [440] : [294, 486], out = [];
         rows.forEach((r, k) => { const sp = Math.min(104, (right - left) / r.length), x0 = (left + right) / 2 - (sp * (r.length - 1)) / 2; r.forEach((i, j) => out.push({ i, x: x0 + j * sp, y: base[k], cap: SJ.CAP })); });
@@ -137,7 +148,7 @@
         const L = spots(), s = spotOf(L, e.i);
         if (e.type === 'cork' && s) { const y = s.y - A.jarH(s.cap); burst(10, s.x, y, ['#ffe7a6', '#f4c542', SJ.SANDS[e.c][1]], 160); fly.push({ x: s.x, y: y - 10, t: 0 }); pops.push({ x: s.x, y: y - 30, t: 0, s: 'Sold!' }); tone(988, 0.1, 'triangle', 0.05); tone(1319, 0.16, 'triangle', 0.05, { delay: 0.08 }); if (e.i === B.M.urn) ctx.achieve('urn'); }
         if (e.type === 'reveal' && s) { const y = s.y - 2 - A.LH * (B.J[e.i].length - 0.5); burst(14, s.x, y, ['#fff6d0', SJ.SANDS[e.c][1], '#ffffff'], 120); tone(1175, 0.12, 'sine', 0.04); }
-        if (e.type === 'win') { winT = 0.001; burst(50, W / 2, 300, ['#f4c542', '#ffe7a6', '#d9534a', '#4b6fd6', '#8fc93a'], 420); }
+        if (e.type === 'win') { winT = 0.001; burst(50, W / 2, H / 2, ['#f4c542', '#ffe7a6', '#d9534a', '#4b6fd6', '#8fc93a'], 420); }
       }
       const burst = (n, x, y, cols, v) => { if (low()) n = Math.ceil(n / 3); for (let i = 0; i < n && parts.length < 260; i++) parts.push({ x, y, vx: (Math.random() - 0.5) * v, vy: (Math.random() - 0.8) * v, a: 0.6 + Math.random() * 0.5, r: 1.5 + Math.random() * 2.5, c: cols[i % cols.length] }); };
       function boost(k) {
@@ -159,6 +170,7 @@
       const button = (label, x, y, w, h, fn, o) => btns.push(Object.assign({ label, x, y, w, h, fn }, o));
       function layout() {
         btns = [];
+        if (tl()) { layoutTall(); if (at >= btns.length) at = 0; return; }
         if (mode === 'road') {
           const n0 = SJ.CHAPTERS[chap][1];
           for (let k = 0; k < 20; k++) { const n = n0 + k, [x, y] = stopXY(k); button(String(n), x - 34, y - 26, 68, 52, () => { if (P.open(n)) begin(n); else { say('Finish level ' + (n - 1) + ' first'); tone(150, 0.1, 'square', 0.04); } }, { stop: n, off: !P.open(n) }); }
@@ -179,7 +191,28 @@
         }
         if (at >= btns.length) at = 0;
       }
-      function stopXY(k) { const r = Math.floor(k / 5), c = k % 5, cc = r % 2 ? 4 - c : c; return [418 + cc * 112, 160 + r * 104]; }
+      const buyOne = (k, l) => { if (P.buy(k)) { tone(988, 0.1); sfx('coin'); say('One more ' + l + ' for your stock'); } else { say(P.data().stock[k] >= SJ.BOOST.max ? 'Your ' + l + ' stock is full' : 'Not enough coins'); tone(150, 0.1, 'square', 0.04); } };
+      const topY = () => Math.max(0, Math.round((H - 876) / 2)), cardAt = () => (tl() ? [Math.round(W / 2 - 480), Math.round(H / 2 - 315)] : [0, 0]); // (where the cards are drawn)
+      function layoutTall() { // (K11-U) held upright: the same buttons, bigger and under each other
+        const o = topY(), w = W - 20;
+        if (mode === 'road') {
+          const n0 = SJ.CHAPTERS[chap][1], nx = P.next();
+          for (let k = 0; k < 20; k++) { const n = n0 + k, [x, y] = stopXY(k); button(String(n), x - 44, y - 28, 88, 56, () => { if (P.open(n)) begin(n); else { say('Finish level ' + (n - 1) + ' first'); tone(150, 0.1, 'square', 0.04); } }, { stop: n, off: !P.open(n) }); }
+          button('', 20, o + 176, 64, 52, () => { chap = Math.max(0, chap - 1); layout(); }, { arrow: -1, off: chap === 0 }); button('', W - 84, o + 176, 64, 52, () => { chap = Math.min(SJ.CHAPTERS.length - 1, chap + 1); layout(); }, { arrow: 1, off: chap === SJ.CHAPTERS.length - 1 });
+          button(P.cleared() >= SJ.LEVELS.length ? 'Play again' : 'Play level ' + nx, 10, o + 92, w, 64, () => begin(nx), { big: 1 });
+          [['undo', 'Undo'], ['shake', 'Shake'], ['jar', '+Jar']].forEach(([k, l], i) => button(l, 10 + i * (w + 8) / 3, o + 722, (w - 16) / 3, 72, () => buyOne(k, l), { shop: k }));
+          button('Records', 10, o + 808, w, 60, () => { if (P.records()) go('records'); else { say('Records open after ' + SJ.RECORDS + ' levels'); tone(150, 0.1, 'square', 0.04); } }, { off: !P.records(), note: P.records() ? 'your best pours and times' : 'open after ' + SJ.RECORDS + ' levels (' + P.cleared() + ' done)' });
+        }
+        if (mode === 'records') button('Back', 16, H - 74, 170, 60, () => go('road'));
+        if (mode === 'play') {
+          const [dx, dy] = cardAt(), b = (l, x, y, bw, h, fn, q) => button(l, x + dx, y + dy, bw, h, fn, q), cw = (w - 24) / 4;
+          if (!over) { BOOSTS.forEach(([k, l], i) => button(k === 'restart' ? 'Restart' : l, 10 + i * (cw + 8), H - 72, cw, 62, () => boost(k), { boost: k })); button('', W - 60, 8, 52, 52, () => { over = 'set'; at = 0; layout(); }, { gear: 1 }); }
+          if (over === 'set') { [['sound', 'Sounds'], ['music', 'Music'], ['shake', 'Wobble on a wrong pour'], ['hint', 'Hint after 20 s stuck']].forEach(([k, l], i) => b(l, 320, 168 + i * 58, 320, 50, () => { P.setOpt(k, !opts()[k]); if (k === 'music') music(); tone(600, 0.05); }, { opt: k })); b('Back to the stall', 320, 404, 320, 54, () => { over = null; layout(); }, { big: 1 }); b('Leave this level', 320, 466, 320, 52, () => go('road')); }
+          if (over === 'stuck') { b('Undo', 312, 326, 160, 58, () => boost('undo'), { boost: 'undo' }); b('+Jar', 488, 326, 160, 58, () => boost('addjar'), { boost: 'addjar' }); b('Start again', 312, 396, 336, 58, () => boost('restart'), { big: 1 }); }
+          if (over === 'win') { const n = lvl, more = n < SJ.LEVELS.length; if (more) b('Next level', 312, 392, 336, 60, () => begin(n + 1), { big: 1 }); b('Again', more ? 312 : 488, 464, 160, 52, () => begin(n)); b('The road', more ? 488 : 312, 464, 160, 52, () => go('road')); }
+        }
+      }
+      function stopXY(k) { if (tl()) { const r = Math.floor(k / 4), c = k % 4; return [Math.round(W / 2 + ((r % 2 ? 3 - c : c) - 1.5) * ((W - 40) / 4)), topY() + 282 + r * 82]; } const r = Math.floor(k / 5), c = k % 5, cc = r % 2 ? 4 - c : c; return [418 + cc * 112, 160 + r * 104]; }
       function nav(dx, dy) { const a = btns[at]; if (!a) return; const cx = a.x + a.w / 2, cy = a.y + a.h / 2; let best = -1, bs = Infinity; btns.forEach((b, i) => { if (i === at) return; const ox = b.x + b.w / 2 - cx, oy = b.y + b.h / 2 - cy, ahead = ox * dx + oy * dy, off = Math.abs(dx ? oy : ox); if (ahead < 5) return; const s = ahead + off * 2.5; if (s < bs) { bs = s; best = i; } }); if (best >= 0) { at = best; tone(440, 0.03); } }
       const dirs = () => [(inp.wasPressed('right') ? 1 : 0) - (inp.wasPressed('left') ? 1 : 0), (inp.wasPressed('down') ? 1 : 0) - (inp.wasPressed('up') ? 1 : 0)];
       const btnAt = (x, y) => btns.findIndex((b) => inR(b, x, y));
@@ -242,13 +275,15 @@
           g.fillStyle = 'rgba(0,0,0,.35)'; rr(g, b.x, b.y + 4, b.w, b.h, 12); g.fill();
           g.fillStyle = b.big ? (hot ? '#ffe28a' : '#f4c542') : hot ? '#fff3cf' : '#f0d6a0'; rr(g, b.x, b.y, b.w, b.h, 12); g.fill(); g.strokeStyle = hot ? '#fff' : EDGE; g.lineWidth = hot ? 3.5 : 2.5; g.stroke();
           if (b.boost) {
-            const k = KEYOF[b.boost], cnt = k && B ? B.count(k) : null; boostIcon(b.boost, b.x + b.w / 2, b.y + 20); txt(g, b.label, b.x + b.w / 2, b.y + b.h - 12, 12, INK, { w: 800 });
+            const k = KEYOF[b.boost], cnt = k && B ? B.count(k) : null; boostIcon(b.boost, b.x + b.w / 2, b.y + 20 + (tl() ? 4 : 0)); txt(g, b.label, b.x + b.w / 2, b.y + b.h - 12, tl() ? 15 : 12, INK, { w: 800 });
             if (cnt != null) { const free = cnt === Infinity; g.fillStyle = cnt ? RED : '#8a7a66'; rr(g, b.x + b.w - (free ? 34 : 22), b.y - 8, free ? 40 : 28, 20, 10); g.fill(); txt(g, free ? 'free' : String(Math.min(cnt, 99)), b.x + b.w - (free ? 14 : 8), b.y + 2, 11, '#fff', { w: 900 }); }
+          } else if (b.shop && tl()) {
+            boostIcon(b.shop === 'jar' ? 'addjar' : b.shop, b.x + 26, b.y + 24); txt(g, b.label, b.x + 88, b.y + 24, 20, INK, { w: 800 }); A.coin(g, b.x + 20, b.y + 53, 8); txt(g, SJ.SHOP[b.shop] + ' · have ' + P.data().stock[b.shop], b.x + 33, b.y + 54, 15, SOFT, { w: 800, a: 'left' });
           } else if (b.shop) {
             boostIcon(b.shop === 'jar' ? 'addjar' : b.shop, b.x + 22, b.y + 22); txt(g, b.label, b.x + 56, b.y + 22, 13, INK, { w: 800 }); A.coin(g, b.x + 24, b.y + 47, 7); txt(g, String(SJ.SHOP[b.shop]), b.x + 52, b.y + 47, 13, INK, { w: 800 });
           } else if (b.opt) {
             const v = opts()[b.opt]; txt(g, b.label, b.x + 18, b.y + b.h / 2, 16, INK, { a: 'left' }); g.fillStyle = v ? '#5fa83a' : '#a89a86'; rr(g, b.x + b.w - 66, b.y + 12, 50, 24, 12); g.fill(); ell(g, '#fff', b.x + b.w - (v ? 28 : 54), b.y + 24, 9); txt(g, v ? 'on' : 'off', b.x + b.w - (v ? 52 : 30), b.y + 24, 10, '#fff', { w: 900 });
-          } else { txt(g, b.label, b.x + b.w / 2, b.y + b.h / 2 - (b.note ? 8 : 0), b.big ? 22 : 17, INK, { w: 800, f: b.big ? A.SER : A.UI }); if (b.note) txt(g, b.note, b.x + b.w / 2, b.y + b.h / 2 + 12, 11, SOFT, { w: 600 }); }
+          } else { txt(g, b.label, b.x + b.w / 2, b.y + b.h / 2 - (b.note ? 8 : 0), (b.big ? 22 : 17) + (tl() ? 3 : 0), INK, { w: 800, f: b.big ? A.SER : A.UI }); if (b.note) txt(g, b.note, b.x + b.w / 2, b.y + b.h / 2 + 12 + (tl() ? 3 : 0), tl() ? 15 : 11, SOFT, { w: 600 }); }
           g.globalAlpha = 1;
         });
       }
@@ -258,7 +293,7 @@
         g.fillStyle = 'rgba(0,0,0,.3)'; rr(g, b.x + 2, b.y + 5, b.w, b.h, 12); g.fill();
         g.fillStyle = b.off ? '#a8977d' : done ? '#5fa83a' : L.kind === 'hard' ? '#7a2b2b' : CREAM; rr(g, b.x, b.y, b.w, b.h, 12); g.fill(); g.strokeStyle = hot ? '#fff' : now ? '#f4c542' : EDGE; g.lineWidth = hot || now ? 4 : 2.5; g.stroke();
         const ink = b.off ? '#5e5244' : done || L.kind === 'hard' ? '#fff' : INK; txt(g, String(n), cx, cy - (done ? 7 : 0), 20, ink, { w: 900 });
-        if (done) txt(g, d.best[n] + ' pours', cx, cy + 13, 10, '#eaffd8', { w: 700 });
+        if (done) txt(g, d.best[n] + ' pours', cx, cy + 13, tl() ? 14 : 10, '#eaffd8', { w: 700 });
         if (b.off) { g.strokeStyle = '#5e5244'; g.lineWidth = 2; g.beginPath(); g.arc(cx + 22, cy - 16, 5, Math.PI, 0); g.stroke(); g.fillStyle = '#5e5244'; g.fillRect(cx + 15, cy - 16, 14, 10); }
         if (L.kind === 'hard') A.skull(g, b.x + 6, b.y + 4, 16); if (L.wet) A.drop(g, b.x + 6, b.y + 6, 16); if (L.urn) A.urnIcon(g, b.x + 6, b.y + 6, 18);
         if (SJ.giftFor(n)) A.present(g, b.x + b.w + 2, b.y + b.h - 2, 18, d.gifts.includes(n));
@@ -266,9 +301,34 @@
       }
       const drawParts = () => { for (const p of parts) { g.globalAlpha = Math.min(1, p.a * 2); g.fillStyle = p.c; g.fillRect(p.x, p.y, p.r * 1.6, p.r * 1.6); } g.globalAlpha = 1; };
       function purse(x, y) { const d = P.data(); g.fillStyle = '#3b2a1a'; rr(g, x, y, 128, 34, 17); g.fill(); const s = 1 + purseT; g.save(); g.translate(x + 18, y + 17); g.scale(s, s); A.coin(g, 0, 0, 10); g.restore(); txt(g, d.coins.toLocaleString('en-GB'), x + 76, y + 18, 15, '#ffe7a6', { w: 800 }); }
-      function toast(y) { if (msgT <= 0) return; g.globalAlpha = Math.min(1, msgT * 3); g.font = '700 16px ' + A.UI; const w = g.measureText(msg).width + 36; g.fillStyle = 'rgba(40,20,10,.88)'; rr(g, W / 2 - w / 2, y, w, 34, 17); g.fill(); txt(g, msg, W / 2, y + 17, 16, '#ffe7a6'); g.globalAlpha = 1; }
+      const wrap = (s, n) => s.split(' ').reduce((a, w) => { if (a.length && (a[a.length - 1] + ' ' + w).length <= n) a[a.length - 1] += ' ' + w; else a.push(w); return a; }, []);
+      function toast(y) { if (msgT <= 0) return; if (tl()) { const L = wrap(msg, 30), w = Math.max(...L.map((s) => s.length)) * 10 + 36, h = L.length * 22 + 14; g.globalAlpha = Math.min(1, msgT * 3); g.fillStyle = 'rgba(40,20,10,.92)'; rr(g, W / 2 - w / 2, H - 92 - h, w, h, 14); g.fill(); L.forEach((s, i) => txt(g, s, W / 2, H - 74 - h + i * 22, 18, '#ffe7a6')); g.globalAlpha = 1; return; } g.globalAlpha = Math.min(1, msgT * 3); g.font = '700 16px ' + A.UI; const w = g.measureText(msg).width + 36; g.fillStyle = 'rgba(40,20,10,.88)'; rr(g, W / 2 - w / 2, y, w, 34, 17); g.fill(); txt(g, msg, W / 2, y + 17, 16, '#ffe7a6'); g.globalAlpha = 1; }
 
+      function levelText(n, sep) { const L = SJ.LEVELS[n - 1], d = P.data(), best = d.best[n], gift = SJ.giftFor(n); return 'Level ' + n + ' · ' + SJ.KINDS[L.kind].name + (L.kind === 'hard' ? ' x3' : '') + ' · ' + SJ.sandsIn(L) + ' sands' + (L.urn ? ' · tall urn' : '') + (L.wet ? ' · wet sand' : '') + (best ? ' · best ' + best + ' pours' : '') + (gift && !d.gifts.includes(n) ? ' · a present' : ''); }
+      function roadTall() {
+        const o = topY(); A.bazaar(g, W, H, t, calm()); panel(10, o + 8, W - 20, 76, 16); A.tortoise(g, 62, o + 66, t, happy > 0 ? 1 : 0, calm()); txt(g, 'Sandjar', 222, o + 47, 42, '#c8463a', { w: 900, f: A.SER, st: '#fff3cf', lw: 6 }); purse(W - 148, o + 30);
+        g.fillStyle = 'rgba(243,217,164,.94)'; rr(g, 10, o + 166, W - 20, 512, 16); g.fill(); g.strokeStyle = EDGE; g.lineWidth = 3; g.stroke();
+        g.strokeStyle = '#a5763e'; g.lineWidth = 12; g.lineCap = 'round'; g.setLineDash([2, 14]); g.beginPath(); for (let k = 0; k < 20; k++) { const [x, y] = stopXY(k); if (k) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke(); g.setLineDash([]); g.lineCap = 'butt';
+        const [name, a, b] = SJ.CHAPTERS[chap]; txt(g, name, W / 2, o + 192, 27, INK, { w: 900, f: A.SER }); txt(g, 'levels ' + a + '–' + b, W / 2, o + 219, 16, SOFT, { w: 700 });
+        drawBtns(); const s = btns[at], n = s && s.stop ? s.stop : P.next(); txt(g, levelText(n), W / 2, o + 660, levelText(n).length > 52 ? 13 : 16, INK, { w: 700 });
+        txt(g, 'The shop: one more for your stock', W / 2, o + 702, 17, '#ffe7a6', { w: 700, st: 'rgba(40,20,10,.7)', lw: 4 });
+        drawParts(); toast();
+      }
+      function recordsTall() {
+        A.bazaar(g, W, H, t, calm()); panel(8, 8, W - 16, H - 16, 16); txt(g, 'Your records', W / 2, 42, 34, '#c8463a', { w: 900, f: A.SER });
+        const d = P.data(), ns = Object.keys(d.best).map(Number), sum = ns.reduce((s, n) => s + d.best[n], 0), tm = Object.values(d.time).reduce((s, v) => s + v, 0), hard = ns.filter((n) => SJ.LEVELS[n - 1].kind === 'hard').length, clock = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+        txt(g, ns.length + ' levels · ' + sum + ' pours in all · ' + clock(tm), W / 2, 78, 17, SOFT, { w: 700 }); txt(g, hard + ' Hard levels · ' + d.earned.toLocaleString('en-GB') + ' coins earned', W / 2, 101, 17, SOFT, { w: 700 });
+        const cw = (W - 32) / 6, ch = Math.min(68, (H - 208) / 10);
+        for (let n = 1; n <= SJ.LEVELS.length; n++) { const i = n - 1, x = 18 + (i % 6) * cw, y = 120 + Math.floor(i / 6) * ch, L = SJ.LEVELS[i]; g.fillStyle = d.best[n] ? '#fdf3dc' : 'rgba(0,0,0,.06)'; rr(g, x, y, cw - 6, ch - 6, 8); g.fill(); g.strokeStyle = L.kind === 'hard' ? '#8b1e1e' : '#c9ac7a'; g.lineWidth = 1.5; g.stroke(); txt(g, String(n), x + 13, y + 13, 13, SOFT, { w: 800 }); if (d.best[n]) { txt(g, d.best[n] + '', x + cw / 2 + 4, y + ch / 2 - 9, 22, INK, { w: 900 }); txt(g, (d.time[n] ? clock(d.time[n]) : '–') + ' · ' + L.moves, x + cw / 2 - 3, y + ch - 18, 13, SOFT, { w: 600 }); } else txt(g, '–', x + cw / 2 - 3, y + ch / 2, 18, '#a89a86'); }
+        ['Big: your fewest pours.', 'Small: best time · the solver’s pours.'].forEach((s, i) => txt(g, s, W / 2 + 92, H - 54 + i * 22, 15, SOFT, { w: 600 })); drawBtns();
+      }
+      function headTall(Lv) { // the level, the purse; the gear is a button
+        g.fillStyle = CREAM; rr(g, 8, 8, 146, 52, 12); g.fill(); g.strokeStyle = EDGE; g.lineWidth = 3; g.stroke(); let tx = 98;
+        txt(g, 'Level ' + lvl, 18, 27, 19, INK, { w: 900, f: A.SER, a: 'left' }); txt(g, 'Pours ' + B.pours, 18, 47, 14, SOFT, { w: 800, a: 'left' });
+        if (Lv.kind === 'hard') { ell(g, RED, tx + 6, 26, 12); A.skull(g, tx + 6, 28, 16); txt(g, 'x3', tx + 32, 27, 15, RED, { w: 900 }); } if (Lv.wet) A.drop(g, tx + 38, 46, 18); if (Lv.kind === 'easy') txt(g, 'Easy', tx + 26, 28, 15, '#3f7a2a', { w: 900 }); purse(W - 200, 17);
+      }
       function drawRoad() {
+        if (tl()) { roadTall(); return; }
         A.bazaar(g, W, H, t, calm());
         panel(14, 56, 304, 530, 16); txt(g, 'Sandjar', 166, 104, 46, '#c8463a', { w: 900, f: A.SER, st: '#fff3cf', lw: 6 }); txt(g, 'Pour the sand back where it belongs.', 166, 140, 13, SOFT, { w: 600 });
         A.tortoise(g, 76, 200, t, happy > 0 ? 1 : 0, calm()); purse(176, 186);
@@ -284,6 +344,7 @@
         drawParts(); toast(500);
       }
       function drawRecords() {
+        if (tl()) { recordsTall(); return; }
         A.bazaar(g, W, H, t, calm()); panel(30, 50, 900, 540, 16); txt(g, 'Your records', 480, 86, 30, '#c8463a', { w: 900, f: A.SER });
         const d = P.data(), ns = Object.keys(d.best).map(Number), sum = ns.reduce((s, n) => s + d.best[n], 0), tm = Object.values(d.time).reduce((s, v) => s + v, 0), hard = ns.filter((n) => SJ.LEVELS[n - 1].kind === 'hard').length;
         const clock = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
@@ -295,7 +356,7 @@
         A.bazaar(g, W, H, t, calm());
         g.save(); if (shake) g.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
         const L = spots(), Lv = SJ.LEVELS[lvl - 1], mo = inp.mouse;
-        if (L.rows === 1) A.shelf(g, L.left - 30, L.right + 30, L.base[0]); else { A.shelf(g, L.left - 30, L.right + 30, L.base[0]); A.shelf(g, L.left - 30, L.right + 30, L.base[1]); }
+        if (L.rows === 1) A.shelf(g, L.left - 30, L.right + 30, L.base[0]); else L.base.forEach((y) => A.shelf(g, L.left - 30, L.right + 30, y));
         if (B.M.urn >= 0) { const s = L.list[L.list.length - 1]; A.plinth(g, s.x, s.y, B.M.urnC); }
         const flying = anim ? anim.a : drag && drag.moved && sel === drag.i ? drag.i : -1, hov = !keys && !over && mo.inside ? jarAt(mo.x, mo.y) : -1;
         L.list.forEach((s, k) => {
@@ -312,6 +373,7 @@
         for (const p of pops) { g.globalAlpha = Math.min(1, (1.1 - p.t) * 2); txt(g, p.s, p.x, p.y - p.t * 30, 18, '#ffe7a6', { w: 900, st: '#5a2a10', lw: 4 }); } g.globalAlpha = 1;
         g.restore();
         // top: the level, the purse, the gear
+        if (tl()) { headTall(Lv); for (const f of fly) { const k = f.t; A.coin(g, mix(f.x, W - 182, k), mix(f.y, 34, k) - Math.sin(k * Math.PI) * 60, 9); } drawBtns(); toast(); if (over) drawCard(); return; }
         g.fillStyle = CREAM; rr(g, 14, 50, 214, 52, 12); g.fill(); g.strokeStyle = EDGE; g.lineWidth = 3; g.stroke();
         txt(g, 'Level ' + lvl, 70, 68, 19, INK, { w: 900, f: A.SER }); txt(g, SJ.CHAPTERS[SJ.chapterOf(lvl)][0], 70, 88, 11, SOFT, { w: 700 });
         let tx = 146; if (Lv.kind === 'hard') { ell(g, RED, tx, 76, 13); A.skull(g, tx, 78, 17); txt(g, 'x3', tx + 24, 77, 13, RED, { w: 900 }); tx += 46; } if (Lv.wet) { A.drop(g, tx, 76, 22); tx += 26; } if (Lv.kind === 'easy') txt(g, 'Easy', tx + 14, 77, 12, '#3f7a2a', { w: 900 });
@@ -328,14 +390,14 @@
         const h = A.jarH(s.cap) - A.NECK, R = h / 2 + A.NECK;
         if (!anim) { const mo = inp.mouse; A.jar(g, mo.x, mo.y + h / 2, B.J[a], B.hid[a], { cap: s.cap, sel: true, urn: s.urn }); return; }
         const b = spotOf(L, anim.b); if (!b) return; const p = anim.t / anim.d, mv = cl(p / 0.22, 0, 1), back = cl((p - 0.85) / 0.15, 0, 1), f = flowK(), th = 1.75 + 0.2 * f;
-        const tt = b.y - A.jarH(b.cap), side = b.x > W - 120 ? -1 : 1, mxp = b.x - side * 6, myp = tt - 16;
+        const tt = b.y - A.jarH(b.cap), side = tl() ? (b.x < W / 2 ? -1 : 1) : b.x > W - 120 ? -1 : 1, mxp = b.x - side * 6, myp = tt - 16;
         const cx = mxp - side * Math.sin(th) * R, cy = myp + Math.cos(th) * R, fx = cx, fy = cy + h / 2;
         const k = mv * (1 - back), x = mix(s.x, fx, k), y = mix(s.y - SJ.TIME.lift, fy, k), tilt = side * mix(0, th, k);
         A.jar(g, x, y, B.J[a], B.hid[a], { cap: s.cap, tilt, tail: { c: anim.c, amt: anim.n * (1 - f) }, urn: s.urn });
         if (f > 0 && f < 1 && mv >= 1) { const top = b.y - 2 - A.LH * (B.J[anim.b].length - anim.n + anim.n * f); g.fillStyle = SJ.SANDS[anim.c][1]; for (let i = 0; i < 22; i++) { const yy = myp + ((i * 9 + t * 260) % Math.max(10, top - myp)); g.fillRect(mxp - 2 + Math.sin(i * 7) * 2, yy, 3, 3); } }
       }
       function drawCard() {
-        g.fillStyle = 'rgba(20,10,6,.55)'; g.fillRect(0, 0, W, H);
+        g.fillStyle = 'rgba(20,10,6,.55)'; g.fillRect(0, 0, W, H); const at2 = cardAt(); g.save(); g.translate(at2[0], at2[1]);
         if (over === 'set') { panel(300, 110, 360, 420, 16); txt(g, 'Settings', 480, 140, 24, INK, { w: 900, f: A.SER }); }
         if (over === 'stuck') { panel(290, 150, 380, 320, 16); txt(g, 'No pours left', 480, 184, 28, RED, { w: 900, f: A.SER }); g.save(); g.translate(480, 296); g.scale(0.7, 0.7); A.jar(g, 0, 0, 'aeb', 0, { tilt: calm() ? 0 : Math.sin(t * 2) * 0.15 }); g.restore(); txt(g, 'Nothing is lost.', 480, 314, 14, SOFT, { w: 700 }); }
         if (over === 'win') {
@@ -345,7 +407,7 @@
           if (res.gift) { A.present(g, 400, 340, 34, false); const [k, v] = res.gift; txt(g, 'A present: ' + (k === 'coins' ? v + ' coins' : '+' + v + ' ' + (k === 'jar' ? '+Jar' : k[0].toUpperCase() + k.slice(1))), 500, 340, 16, INK, { w: 800 }); }
           else if (lvl === SJ.LEVELS.length) txt(g, 'That was the last stall on the road!', 480, 340, 16, RED, { w: 800 });
         }
-        drawBtns();
+        g.restore(); drawBtns();
       }
 
       layout(); music(); chap = Math.max(0, SJ.chapterOf(P.next()));
@@ -359,7 +421,9 @@
         dev: () => (mode === 'play' && B && !B.over ? [{ label: 'Pour the way to win', info: 'the solver plays it', fn: () => { const r = SJ.solve(B.J, B.M, 400000); if (!r.path) return 'No way from here'; for (const [a, b] of r.path) B.pour(a, b); anim = null; heard(); return r.path.length + ' pours'; } }]
           : [{ label: 'Give 1000 coins', fn: () => { const d = P.data(); d.coins += 1000; ctx.save.set('sj', d); return 'Rich'; } }]),
         get test() { return { get B() { return B; }, get mode() { return mode; }, get over() { return over; }, get btns() { return btns; }, get sel() { return sel; }, get anim() { return anim; }, get res() { return res; }, get hintMove() { return hintMove; }, spots, tap, boost, begin, go, P, endAnim, set idle(v) { idle = v; } }; },
-        destroy() { ctx.audio.music.stop(); },
+        tallNow: () => (mode === 'play' && B ? slimW(tallRowsOf() * 146 + 200, 396) : slimW(876, 500)), tallRows: () => -1,
+        onResize() { if (ctx.width > 0 && ctx.height > 0) { drag = null; W = ctx.width; H = ctx.height; layout(); } },
+        destroy() { ctx.audio.music.stop(); W = 960; H = 600; },
       };
     },
   });

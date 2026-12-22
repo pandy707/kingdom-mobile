@@ -133,7 +133,7 @@
   function tallWanted() { try { const v = S.inst && typeof S.inst.tallNow === 'function' && S.inst.tallNow(); return v ? (typeof v === 'number' ? v : true) : false; } catch (e) { return false; } }
 
   // (K11-R) how many rows of shortcut buttons a tall game needs room for on this screen (inst.tallRows; nothing said: all of them)
-  function tallRows() { try { const n = S.inst && typeof S.inst.tallRows === 'function' ? S.inst.tallRows() : null; return Number.isFinite(n) ? Math.max(-1, n) : null; /* (K11-T: -1 is no controls at all, only the two corner buttons) */ } catch (e) { return null; } }
+  function tallRows() { try { const n = S.inst && typeof S.inst.tallRows === 'function' ? S.inst.tallRows() : null; return Number.isFinite(n) ? Math.max(-4, n) : null; /* (K11-T: -1 is no controls at all, only the two corner buttons; K11-U: -4 is one wide button under those) */ } catch (e) { return null; } }
 
   function safe(fn, a, b) {
     if (!S.inst || typeof S.inst[fn] !== 'function') return;
